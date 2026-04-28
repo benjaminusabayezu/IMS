@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Invoice {{ invoice.invoice_number }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .invoice-box {
+            max-width: 800px;
+            margin: auto;
+            padding: 30px;
+            border: 1px solid #eee;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        .title h1 {
+            margin: 0;
+            color: #2563eb;
+            font-size: 24px;
+        }
+        .title .status {
+            display: inline-block;
+            padding: 3px 10px;
+            background: #f3f4f6;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        .parties {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .party h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #2563eb;
+        }
+        .party p {
+            margin: 5px 0;
+            font-size: 13px;
+        }
+        .details {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .detail-card {
+            background: #f9fafb;
+            padding: 10px;
+            text-align: center;
+        }
+        .detail-card .label {
+            font-size: 11px;
+            color: #6b7280;
+            margin-bottom: 5px;
+        }
+        .detail-card .value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2563eb;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        th {
+            background: #f3f4f6;
+            padding: 10px;
+            text-align: left;
+            font-size: 12px;
+            border-bottom: 2px solid #ddd;
+        }
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+        }
+        .summary {
+            max-width: 400px;
+            margin-left: auto;
+            background: #f9fafb;
+            padding: 20px;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+        .summary-row.total {
+            font-weight: 700;
+            font-size: 16px;
+            border-top: 2px solid #ddd;
+            margin-top: 8px;
+            padding-top: 12px;
+        }
+        .notes {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f9fafb;
+        }
+        .print-hide {
+            display: none;
+        }
+        @media print {
+            body { padding: 0; }
+            .invoice-box { border: none; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-box">
+        <div class="header">
+            <div class="title">
+                <h1>PURCHASE INVOICE</h1>
+                <div class="status">{{ invoice.status|upper }}</div>
+            </div>
+            <div class="logo">
+                <h2>INVENTOR</h2>
+            </div>
+        </div>
+        
+        <div class="parties">
+            <div class="party">
+                <h3>Supplier</h3>
+                <p><strong>{{ invoice.supplier_name }}</strong></p>
+                {% if invoice.supplier_contact %}<p>{{ invoice.supplier_contact }}</p>{% endif %}
+                {% if invoice.supplier_address %}<p>{{ invoice.supplier_address|nl2br }}</p>{% endif %}
+                {% if invoice.tax_id %}<p>Tax ID: {{ invoice.tax_id }}</p>{% endif %}
+            </div>
+            <div class="party">
+                <h3>Invoice Details</h3>
+                <p><strong>Invoice #:</strong> {{ invoice.invoice_number }}</p>
+                {% if invoice.reference %}<p><strong>Reference:</strong> {{ invoice.reference }}</p>{% endif %}
+                <p><strong>Date:</strong> {{ invoice.invoice_date.strftime('%Y-%m-%d') if invoice.invoice_date }}</p>
+                <p><strong>Due Date:</strong> {{ invoice.due_date.strftime('%Y-%m-%d') if invoice.due_date }}</p>
+                <p><strong>Payment Terms:</strong> {{ invoice.payment_terms|replace('_', ' ')|title }}</p>
+            </div>
+        </div>
+        
+        <div class="details">
+            <div class="detail-card">
+                <div class="label">Stock</div>
+                <div class="value">{{ invoice.stock.stock_name if invoice.stock else 'N/A' }}</div>
+            </div>
+            <div class="detail-card">
+                <div class="label">Items</div>
+                <div class="value">{{ items|length }}</div>
+            </div>
+            <div class="detail-card">
+                <div class="label">Payment Status</div>
+                <div class="value">{{ invoice.payment_status|title }}</div>
+            </div>
+            <div class="detail-card">
+                <div class="label">Created By</div>
+                <div class="value">{{ creator.full_name if creator else 'System' }}</div>
+            </div>
+        </div>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Description</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th>Discount</th>
+                    <th>Tax</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.item.item_name if item.item else 'Item #' + item.item_id|string }}</td>
+                    <td>{{ item.description or '—' }}</td>
+                    <td>{{ item.quantity }} {{ item.item.unit if item.item else 'pcs' }}</td>
+                    <td>{{ format_currency(item.unit_price) }}</td>
+                    <td>{% if item.discount > 0 %}{{ item.discount }}%{% else %}—{% endif %}</td>
+                    <td>{% if item.tax > 0 %}{{ item.tax }}%{% else %}—{% endif %}</td>
+                    <td>{{ format_currency(item.total) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div class="summary">
+            <div class="summary-row">
+                <span>Subtotal:</span>
+                <span>{{ format_currency(invoice.subtotal) }}</span>
+            </div>
+            {% if invoice.discount_amount > 0 %}
+            <div class="summary-row">
+                <span>Discount:</span>
+                <span>-{{ format_currency(invoice.discount_amount) }}</span>
+            </div>
+            {% endif %}
+            {% if invoice.tax_amount > 0 %}
+            <div class="summary-row">
+                <span>Tax:</span>
+                <span>{{ format_currency(invoice.tax_amount) }}</span>
+            </div>
+            {% endif %}
+            <div class="summary-row total">
+                <span>Total:</span>
+                <span>{{ format_currency(invoice.total_amount) }}</span>
+            </div>
+            {% if invoice.paid_amount > 0 %}
+            <div class="summary-row">
+                <span>Paid:</span>
+                <span>{{ format_currency(invoice.paid_amount) }}</span>
+            </div>
+            <div class="summary-row">
+                <span>Balance:</span>
+                <span>{{ format_currency(invoice.balance) }}</span>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if invoice.notes %}
+        <div class="notes">
+            <h3 style="margin-top:0;">Notes</h3>
+            <p style="margin:0;">{{ invoice.notes }}</p>
+        </div>
+        {% endif %}
+        
+        <div style="text-align: center; margin-top: 30px; font-size: 12px; color: #999;">
+            Generated on {{ now().strftime('%Y-%m-%d %H:%M:%S') }}
+        </div>
+    </div>
+    
+    <div style="text-align: center; margin-top: 20px;" class="print-hide">
+        <button onclick="window.print()">Print</button>
+        <button onclick="window.close()">Close</button>
+    </div>
+</body>
+</html>

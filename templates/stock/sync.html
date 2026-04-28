@@ -1,0 +1,2499 @@
+{% extends "stock/stock_base.html" %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- ===== TOP NAVIGATION - SAME AS OTHER PAGES ===== -->
+    <nav class="top-nav">
+        <button class="navbar-toggler" type="button" onclick="toggleSidebar()" title="Toggle Sidebar">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <a href="/dashboard" class="nav-logo">
+            <img src="/static/images/logo.png" alt="INVENTOR" style="height: 38px; width: auto;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span style="display: none;">INVENTOR</span>
+        </a>
+
+        <div class="search-wrapper enhanced">
+            <form class="search-form" onsubmit="return false;">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="form-control" id="globalSearch" placeholder="Search sync logs, items..."
+                    autocomplete="off">
+                <button type="button" class="search-clear" id="searchClear" style="display: none;">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+                <div class="search-results enhanced" id="searchResults"></div>
+            </form>
+        </div>
+
+        <div class="user-actions">
+            <!-- Theme Switcher -->
+            <div class="theme-switcher">
+                <button class="theme-btn" onclick="toggleThemeDropdown()" title="Switch Theme">
+                    <i class="fas {{ 'fa-sun' if current_theme == 'light' else 'fa-moon' }}"></i>
+                </button>
+                <div class="theme-dropdown" id="themeDropdown">
+                    <div class="theme-option {{ 'active' if current_theme == 'dark' else '' }}"
+                        onclick="switchTheme('dark')">
+                        <i class="fas fa-moon"></i> Dark Mode
+                    </div>
+                    <div class="theme-option {{ 'active' if current_theme == 'light' else '' }}"
+                        onclick="switchTheme('light')">
+                        <i class="fas fa-sun"></i> Light Mode
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Dropdown -->
+            <div class="messages-dropdown-container">
+                <button class="messages-btn" onclick="toggleMessagesDropdown()" title="Messages">
+                    <i class="fas fa-envelope"></i>
+                    {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                    <span class="messages-badge" id="messagesBadge">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </button>
+                <div class="messages-dropdown" id="messagesDropdown">
+                    <div class="dropdown-header">
+                        <h3 class="dropdown-title">
+                            <i class="fas fa-envelope"></i> Messages
+                            {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                            <span class="dropdown-count" id="messagesCount">{{ unread_messages_count }} new</span>
+                            {% endif %}
+                        </h3>
+                        <button class="dropdown-close" onclick="closeMessagesDropdown()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="messages-list" id="messagesList">
+                        {% if recent_messages is defined and recent_messages %}
+                        {% for message in recent_messages %}
+                        <div class="message-item {{ 'unread' if not message.is_read else '' }}"
+                            onclick="viewMessage({{ message.id }})">
+                            <div class="message-avatar">{{ message.sender_initials }}</div>
+                            <div class="message-content">
+                                <div class="message-header">
+                                    <span class="message-sender">{{ message.sender_name }}</span>
+                                    <span class="message-time">{{ message.time_ago }}</span>
+                                </div>
+                                <div class="message-subject">{{ message.subject }}</div>
+                                <div class="message-preview">{{ message.preview }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="empty-state small">
+                            <i class="fas fa-envelope-open"></i>
+                            <p>No messages</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown-footer">
+                        <button class="footer-btn" onclick="markAllMessagesRead()">
+                            <i class="fas fa-check-double"></i> Mark all read
+                        </button>
+                        <button class="footer-btn" onclick="viewAllMessages()">
+                            <i class="fas fa-arrow-right"></i> View all
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications Dropdown -->
+            <div class="notifications-dropdown-container">
+                <button class="notification-btn" onclick="toggleNotificationsDropdown()" title="Notifications">
+                    <i class="fas fa-bell"></i>
+                    {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                    <span class="notification-badge" id="notificationBadge">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </button>
+                <div class="notifications-dropdown" id="notificationsDropdown">
+                    <div class="dropdown-header">
+                        <h3 class="dropdown-title">
+                            <i class="fas fa-bell"></i> Notifications
+                            {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                            <span class="dropdown-count" id="notificationsCount">{{ unread_notifications_count }}
+                                unread</span>
+                            {% endif %}
+                        </h3>
+                        <button class="dropdown-close" onclick="closeNotificationsDropdown()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="notifications-list" id="notificationsList">
+                        {% if recent_notifications is defined and recent_notifications %}
+                        {% for notification in recent_notifications %}
+                        <div class="notification-item {{ 'unread' if not notification.is_read else '' }}"
+                            onclick="viewNotification({{ notification.id }})">
+                            <i class="fas fa-{{ notification.icon }}" style="color: {{ notification.color }};"></i>
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <span class="notification-title">{{ notification.title }}</span>
+                                    <span class="notification-time">{{ notification.time_ago }}</span>
+                                </div>
+                                <div class="notification-message">{{ notification.message }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="empty-state small">
+                            <i class="fas fa-bell-slash"></i>
+                            <p>No notifications</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown-footer">
+                        <button class="footer-btn" onclick="markAllNotificationsRead()">
+                            <i class="fas fa-check-double"></i> Mark all read
+                        </button>
+                        <button class="footer-btn" onclick="viewAllNotifications()">
+                            <i class="fas fa-arrow-right"></i> View all
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Profile -->
+            <div class="user-profile" onclick="window.location.href='/profile'" title="My Profile">
+                <div class="user-avatar" id="userAvatar"
+                    style="background: {{ user.avatar_color if user.avatar_color else 'linear-gradient(45deg, var(--accent-blue), #9d4edd)' }}">
+                    {% if user and user.full_name %}
+                    {{ user.full_name[:2]|upper }}
+                    {% else %}
+                    U
+                    {% endif %}
+                </div>
+                <div class="user-info">
+                    <div class="user-name">
+                        {% if user and user.full_name %}
+                        {{ user.full_name.split(' ')[0] if ' ' in user.full_name else user.full_name }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </div>
+                    <div class="user-role">
+                        {% if user and user.role %}
+                        {{ user.role|capitalize }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== SIDEBAR - COMPLETE WITH SYNC SECTION ACTIVE ===== -->
+    <aside class="sidebar">
+        <div class="sidebar-content">
+            <!-- Main Panel -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-compass"></i> Main
+                    </div>
+                </div>
+                <a href="/dashboard" class="sidebar-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/inventions" class="sidebar-item">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>Inventions</span>
+                    {% if inventions_count is defined and inventions_count > 0 %}
+                    <span class="sidebar-badge" id="inventionsBadge">{{ inventions_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/orders" class="sidebar-item">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span>Orders</span>
+                    {% if pending_orders_count is defined and pending_orders_count > 0 %}
+                    <span class="sidebar-badge" id="ordersBadge">{{ pending_orders_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/expenses" class="sidebar-item">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span>Expenses</span>
+                    {% if pending_expenses_count is defined and pending_expenses_count > 0 %}
+                    <span class="sidebar-badge" id="expensesBadge">{{ pending_expenses_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/messages" class="sidebar-item">
+                    <i class="fas fa-envelope"></i>
+                    <span>Messages</span>
+                    {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                    <span class="sidebar-badge" id="messagesBadgeSidebar">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/reports" class="sidebar-item">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+
+            <!-- Stock Management -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-boxes"></i> Stock
+                    </div>
+                    {% if low_stock_count is defined and low_stock_count > 0 %}
+                    <span class="sidebar-count" id="stockLowCount">{{ low_stock_count }} low</span>
+                    {% endif %}
+                </div>
+                <a href="/stock/dashboard" class="sidebar-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/stock/items" class="sidebar-item">
+                    <i class="fas fa-cubes"></i>
+                    <span>Items</span>
+                    <span class="sidebar-badge" id="stockItemsBadge">{{ total_items if total_items else 0 }}</span>
+                </a>
+                <a href="/stock/transactions" class="sidebar-item">
+                    <i class="fas fa-exchange-alt"></i>
+                    <span>Transactions</span>
+                </a>
+                <a href="/stock/reports" class="sidebar-item">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+
+            <!-- Stock Operations -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-tasks"></i> Ops
+                    </div>
+                </div>
+                <a href="/stock/in" class="sidebar-item">
+                    <i class="fas fa-arrow-down stock-in"></i>
+                    <span>Stock In</span>
+                </a>
+                <a href="/stock/out" class="sidebar-item">
+                    <i class="fas fa-arrow-up stock-out"></i>
+                    <span>Stock Out</span>
+                </a>
+                <a href="/stock/transfers" class="sidebar-item">
+                    <i class="fas fa-exchange-alt stock-transfer"></i>
+                    <span>Transfers</span>
+                </a>
+                <a href="/stock/adjustments" class="sidebar-item">
+                    <i class="fas fa-sliders-h stock-adjust"></i>
+                    <span>Adjust</span>
+                </a>
+                <a href="/stock/returns" class="sidebar-item">
+                    <i class="fas fa-undo-alt stock-return"></i>
+                    <span>Returns</span>
+                </a>
+            </div>
+
+            <!-- Stock Documents -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-file-invoice"></i> Stock Docs
+                    </div>
+                </div>
+                <a href="/stock/purchase-invoices" class="sidebar-item">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>Purchase Invoices</span>
+                    {% if pending_purchase_invoices is defined and pending_purchase_invoices > 0 %}
+                    <span class="sidebar-badge warning" id="purchaseInvoicesBadge">{{ pending_purchase_invoices
+                        }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/sales-invoices" class="sidebar-item">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span>Sales Invoices</span>
+                    {% if pending_sales_invoices is defined and pending_sales_invoices > 0 %}
+                    <span class="sidebar-badge success" id="salesInvoicesBadge">{{ pending_sales_invoices }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/grns" class="sidebar-item">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>GRNs</span>
+                    {% if pending_grns is defined and pending_grns > 0 %}
+                    <span class="sidebar-badge info" id="grnsBadge">{{ pending_grns }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/credit-notes" class="sidebar-item">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>Credit/Debit Notes</span>
+                    {% if pending_credit_notes is defined and pending_credit_notes > 0 %}
+                    <span class="sidebar-badge warning" id="creditNotesBadge">{{ pending_credit_notes }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/write-offs" class="sidebar-item">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>Write-offs</span>
+                    {% if pending_write_offs is defined and pending_write_offs > 0 %}
+                    <span class="sidebar-badge danger" id="writeOffsBadge">{{ pending_write_offs }}</span>
+                    {% endif %}
+                </a>
+            </div>
+
+            <!-- Accounting Documents -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-file-invoice-dollar"></i> Accounting
+                    </div>
+                    <span class="sidebar-count" id="pendingAuditCount">{{ pending_audits if pending_audits else 0
+                        }}</span>
+                </div>
+
+                <!-- Financial Statements -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Financial Statements</div>
+                    <a href="/accounting/journal" class="sidebar-item">
+                        <i class="fas fa-book"></i>
+                        <span>General Journal</span>
+                        <span class="sidebar-badge" id="journalEntriesBadge">{{ journal_entries_count if
+                            journal_entries_count else 0 }}</span>
+                    </a>
+                    <a href="/accounting/ledger" class="sidebar-item">
+                        <i class="fas fa-list-alt"></i>
+                        <span>General Ledger</span>
+                    </a>
+                    <a href="/accounting/trial-balance" class="sidebar-item">
+                        <i class="fas fa-balance-scale"></i>
+                        <span>Trial Balance</span>
+                    </a>
+                </div>
+
+                <!-- Audit Trail -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Audit Trail</div>
+                    <a href="/accounting/audit-log" class="sidebar-item">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Log</span>
+                        <span class="sidebar-badge" id="auditLogBadge">{{ audit_count if audit_count else 0 }}</span>
+                    </a>
+                    <a href="/accounting/fraud-detection" class="sidebar-item">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Fraud Detection</span>
+                        {% if fraud_alerts_count is defined and fraud_alerts_count > 0 %}
+                        <span class="sidebar-badge danger" id="fraudAlertsBadge">{{ fraud_alerts_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/accounting/reconciliation" class="sidebar-item">
+                        <i class="fas fa-check-double"></i>
+                        <span>Reconciliation</span>
+                        {% if reconciliation_count is defined and reconciliation_count > 0 %}
+                        <span class="sidebar-badge warning" id="reconciliationBadge">{{ reconciliation_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+
+            <!-- QR Management -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-qrcode"></i> QR
+                    </div>
+                </div>
+                <a href="#" class="sidebar-item" onclick="openQRGenerator()">
+                    <i class="fas fa-qrcode"></i>
+                    <span>Generator</span>
+                </a>
+                <a href="#" class="sidebar-item" onclick="openQRScanner()">
+                    <i class="fas fa-camera"></i>
+                    <span>Scanner</span>
+                </a>
+                <a href="/stock/qr/manager" class="sidebar-item">
+                    <i class="fas fa-cog"></i>
+                    <span>Manager</span>
+                    <span class="sidebar-badge" id="qrManagerBadge">{{ items_with_qr if items_with_qr else 0 }}</span>
+                </a>
+            </div>
+
+            <!-- Offline & Sync (ACTIVE) -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-cloud-upload-alt"></i> Offline & Sync
+                    </div>
+                    <span class="sidebar-badge warning" id="offlinePending">{{ offline_pending_count if
+                        offline_pending_count else 0 }}</span>
+                </div>
+                <a href="/stock/offline" class="sidebar-item">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>Offline Center</span>
+                </a>
+                <a href="/stock/sync" class="sidebar-item active">
+                    <i class="fas fa-sync-alt"></i>
+                    <span>Sync Center</span>
+                </a>
+            </div>
+
+            <!-- Account -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-user-circle"></i> Account
+                    </div>
+                </div>
+                <a href="/profile" class="sidebar-item">
+                    <i class="fas fa-user"></i>
+                    <span>Profile</span>
+                </a>
+                <a href="/profile?tab=notifications" class="sidebar-item">
+                    <i class="fas fa-bell"></i>
+                    <span>Notifications</span>
+                    {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                    <span class="sidebar-badge" id="notificationsBadge">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/profile?tab=security" class="sidebar-item">
+                    <i class="fas fa-lock"></i>
+                    <span>Security</span>
+                </a>
+                <a href="#" class="sidebar-item" onclick="openModal('logoutModal')">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- System Info Footer -->
+        <div class="sidebar-footer">
+            <div class="system-info">
+                <div class="system-info-item">
+                    <i class="fas fa-code-branch"></i>
+                    <span>v2.5.0</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-calendar"></i>
+                    <span id="currentDate">{{ current_date }}</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-sync-alt"></i>
+                    <span id="syncStatus">Last sync: {{ last_sync_time if last_sync_time else 'Never' }}</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-database"></i>
+                    <span id="syncProgress">Sync {{ sync_progress if sync_progress else '0%' }}</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header fade-in">
+            <div class="page-title-wrapper">
+                <h1 class="page-title">
+                    <i class="fas fa-sync-alt" style="color: var(--accent-blue);"></i>
+                    Sync Center
+                </h1>
+                <div class="action-buttons-group">
+                    <button class="btn btn-primary" onclick="startFullSync()" id="fullSyncBtn">
+                        <i class="fas fa-sync-alt"></i> Full Sync
+                    </button>
+                    <button class="btn btn-success" onclick="startIncrementalSync()" id="incrementalSyncBtn">
+                        <i class="fas fa-cloud-upload-alt"></i> Incremental Sync
+                    </button>
+                    <button class="btn btn-info" onclick="openSyncSchedule()">
+                        <i class="fas fa-clock"></i> Schedule Sync
+                    </button>
+                    <a href="/stock/offline" class="btn btn-secondary">
+                        <i class="fas fa-cloud-upload-alt"></i> Offline Center
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sync Status Banner -->
+        <div class="sync-status-banner" id="syncStatusBanner">
+            <div class="sync-status-icon" id="syncStatusIcon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="sync-status-message" id="syncStatusMessage">
+                <strong>All systems synchronized</strong> - Last full sync: Today at 10:30 AM
+            </div>
+            <div class="sync-status-progress" id="syncStatusProgress" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="syncProgressFill" style="width: 0%;"></div>
+                </div>
+                <span id="syncProgressText">0%</span>
+            </div>
+        </div>
+
+        <!-- Sync Dashboard Stats -->
+        <div class="stats-grid four-cards fade-in">
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon total">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <span class="stat-trend">Pending</span>
+                </div>
+                <div class="stat-value" id="pendingSyncStat">{{ pending_count if pending_count else 0 }}</div>
+                <div class="stat-label">Items to sync</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon active">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <span class="stat-trend">Synced</span>
+                </div>
+                <div class="stat-value" id="syncedStat">{{ synced_count if synced_count else 1245 }}</div>
+                <div class="stat-label">Successful syncs</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <span class="stat-trend">Conflicts</span>
+                </div>
+                <div class="stat-value" id="conflictsStat">{{ conflicts_count if conflicts_count else 2 }}</div>
+                <div class="stat-label">Need resolution</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon qr">
+                        <i class="fas fa-database"></i>
+                    </div>
+                    <span class="stat-trend">Data Size</span>
+                </div>
+                <div class="stat-value" id="dataSizeStat">{{ data_size if data_size else '24.5' }} MB</div>
+                <div class="stat-label">Synced data</div>
+            </div>
+        </div>
+
+        <!-- Sync Tabs -->
+        <div class="tabs-section fade-in">
+            <div class="tabs-header">
+                <button class="tab-btn active" onclick="switchSyncTab('overview')" id="tabOverview">Overview</button>
+                <button class="tab-btn" onclick="switchSyncTab('history')" id="tabHistory">Sync History</button>
+                <button class="tab-btn" onclick="switchSyncTab('conflicts')" id="tabConflicts">Conflicts</button>
+                <button class="tab-btn" onclick="switchSyncTab('schedule')" id="tabSchedule">Schedule</button>
+                <button class="tab-btn" onclick="switchSyncTab('logs')" id="tabLogs">Sync Logs</button>
+            </div>
+        </div>
+
+        <!-- Overview Section -->
+        <div class="content-section minimal fade-in" id="overviewSection">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-chart-pie"></i> Sync Overview
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="refreshOverview()">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <div class="overview-grid">
+                <!-- Data Types Sync Status -->
+                <div class="overview-card">
+                    <h4><i class="fas fa-cubes"></i> Stock Items</h4>
+                    <div class="sync-status-item">
+                        <span class="status-label">Server:</span>
+                        <span class="status-value">1,245 items</span>
+                        <span class="status-badge success">Synced</span>
+                    </div>
+                    <div class="sync-status-item">
+                        <span class="status-label">Local:</span>
+                        <span class="status-value">1,245 items</span>
+                        <span class="status-badge success">In sync</span>
+                    </div>
+                    <div class="sync-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 100%;"></div>
+                        </div>
+                        <span>100%</span>
+                    </div>
+                </div>
+
+                <div class="overview-card">
+                    <h4><i class="fas fa-exchange-alt"></i> Transactions</h4>
+                    <div class="sync-status-item">
+                        <span class="status-label">Server:</span>
+                        <span class="status-value">3,892 transactions</span>
+                        <span class="status-badge success">Synced</span>
+                    </div>
+                    <div class="sync-status-item">
+                        <span class="status-label">Local:</span>
+                        <span class="status-value">3,878 transactions</span>
+                        <span class="status-badge warning">14 pending</span>
+                    </div>
+                    <div class="sync-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 99.6%;"></div>
+                        </div>
+                        <span>99.6%</span>
+                    </div>
+                </div>
+
+                <div class="overview-card">
+                    <h4><i class="fas fa-file-invoice"></i> Invoices</h4>
+                    <div class="sync-status-item">
+                        <span class="status-label">Server:</span>
+                        <span class="status-value">856 invoices</span>
+                        <span class="status-badge success">Synced</span>
+                    </div>
+                    <div class="sync-status-item">
+                        <span class="status-label">Local:</span>
+                        <span class="status-value">852 invoices</span>
+                        <span class="status-badge warning">4 pending</span>
+                    </div>
+                    <div class="sync-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 99.5%;"></div>
+                        </div>
+                        <span>99.5%</span>
+                    </div>
+                </div>
+
+                <div class="overview-card">
+                    <h4><i class="fas fa-qrcode"></i> QR Codes</h4>
+                    <div class="sync-status-item">
+                        <span class="status-label">Server:</span>
+                        <span class="status-value">1,245 QR codes</span>
+                        <span class="status-badge success">Synced</span>
+                    </div>
+                    <div class="sync-status-item">
+                        <span class="status-label">Local:</span>
+                        <span class="status-value">1,245 QR codes</span>
+                        <span class="status-badge success">In sync</span>
+                    </div>
+                    <div class="sync-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 100%;"></div>
+                        </div>
+                        <span>100%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Sync Activity -->
+            <div class="recent-activity">
+                <h4><i class="fas fa-history"></i> Recent Sync Activity</h4>
+                <div class="activity-timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-icon success">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">Full sync completed</div>
+                            <div class="timeline-time">Today, 10:30 AM</div>
+                            <div class="timeline-details">1,245 items, 856 invoices synchronized</div>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-icon warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">Conflict detected - Transaction #TX-2024-0123</div>
+                            <div class="timeline-time">Today, 09:15 AM</div>
+                            <div class="timeline-details">Quantity mismatch between local and server</div>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-icon success">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">Incremental sync completed</div>
+                            <div class="timeline-time">Yesterday, 4:45 PM</div>
+                            <div class="timeline-details">24 new transactions synchronized</div>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-icon success">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">Automatic sync</div>
+                            <div class="timeline-time">Yesterday, 2:30 PM</div>
+                            <div class="timeline-details">Scheduled sync completed successfully</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sync History Section (hidden by default) -->
+        <div class="content-section minimal fade-in" id="historySection" style="display: none;">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-history"></i> Sync History
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="exportHistory()">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button class="btn btn-secondary small" onclick="clearHistory()">
+                        <i class="fas fa-trash-alt"></i> Clear
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table" id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>Sync ID</th>
+                            <th>Type</th>
+                            <th>Started</th>
+                            <th>Completed</th>
+                            <th>Duration</th>
+                            <th>Items</th>
+                            <th>Size</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="mono">#SYNC-2024-0128</td>
+                            <td><span class="badge sync-full">Full</span></td>
+                            <td>2024-01-15 10:30:22</td>
+                            <td>2024-01-15 10:32:45</td>
+                            <td>2m 23s</td>
+                            <td>2,101</td>
+                            <td>24.5 MB</td>
+                            <td><span class="status-badge badge-success">Success</span></td>
+                            <td>
+                                <button class="action-btn" onclick="viewSyncDetails(128)" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="mono">#SYNC-2024-0127</td>
+                            <td><span class="badge sync-incremental">Incremental</span></td>
+                            <td>2024-01-14 16:45:10</td>
+                            <td>2024-01-14 16:45:58</td>
+                            <td>48s</td>
+                            <td>24</td>
+                            <td>1.2 MB</td>
+                            <td><span class="status-badge badge-success">Success</span></td>
+                            <td>
+                                <button class="action-btn" onclick="viewSyncDetails(127)" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="mono">#SYNC-2024-0126</td>
+                            <td><span class="badge sync-scheduled">Scheduled</span></td>
+                            <td>2024-01-14 14:30:00</td>
+                            <td>2024-01-14 14:31:15</td>
+                            <td>1m 15s</td>
+                            <td>56</td>
+                            <td>3.8 MB</td>
+                            <td><span class="status-badge badge-success">Success</span></td>
+                            <td>
+                                <button class="action-btn" onclick="viewSyncDetails(126)" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="mono">#SYNC-2024-0125</td>
+                            <td><span class="badge sync-full">Full</span></td>
+                            <td>2024-01-13 22:15:30</td>
+                            <td>2024-01-13 22:18:45</td>
+                            <td>3m 15s</td>
+                            <td>2,098</td>
+                            <td>24.2 MB</td>
+                            <td><span class="status-badge badge-success">Success</span></td>
+                            <td>
+                                <button class="action-btn" onclick="viewSyncDetails(125)" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="mono">#SYNC-2024-0124</td>
+                            <td><span class="badge sync-incremental">Incremental</span></td>
+                            <td>2024-01-13 09:20:15</td>
+                            <td>2024-01-13 09:21:30</td>
+                            <td>1m 15s</td>
+                            <td>32</td>
+                            <td>2.1 MB</td>
+                            <td><span class="status-badge badge-warning">Partial</span></td>
+                            <td>
+                                <button class="action-btn" onclick="viewSyncDetails(124)" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn" onclick="retrySync(124)" title="Retry">
+                                    <i class="fas fa-redo-alt"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-footer">
+                <div class="pagination-info">
+                    Showing 5 of 128 sync records
+                </div>
+                <div class="pagination">
+                    <button class="pagination-btn" disabled><i class="fas fa-chevron-left"></i></button>
+                    <span class="pagination-current">Page 1 of 26</span>
+                    <button class="pagination-btn"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conflicts Section (hidden by default) -->
+        <div class="content-section minimal fade-in" id="conflictsSection" style="display: none;">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-exclamation-triangle"></i> Sync Conflicts
+                    <span class="item-count-badge danger">{{ conflicts_count if conflicts_count else 2 }}</span>
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-primary small" onclick="resolveAllConflicts()">
+                        <i class="fas fa-check-double"></i> Resolve All
+                    </button>
+                </div>
+            </div>
+
+            <div class="conflicts-list">
+                <div class="conflict-card">
+                    <div class="conflict-header">
+                        <span class="conflict-id">Conflict #CF-2024-001</span>
+                        <span class="conflict-type badge warning">Transaction</span>
+                        <span class="conflict-date">2024-01-15 09:15:22</span>
+                    </div>
+                    <div class="conflict-body">
+                        <div class="conflict-item">
+                            <strong>Item:</strong> Laptop Dell XPS (ID: 1245)
+                        </div>
+                        <div class="conflict-versions">
+                            <div class="version server">
+                                <h5>Server Version</h5>
+                                <p>Quantity: 15 units</p>
+                                <p>Last updated: 2024-01-15 08:30:22</p>
+                            </div>
+                            <div class="version local">
+                                <h5>Local Version</h5>
+                                <p>Quantity: 12 units</p>
+                                <p>Last updated: 2024-01-15 09:15:22 (offline)</p>
+                            </div>
+                        </div>
+                        <div class="conflict-reason">
+                            <i class="fas fa-info-circle"></i>
+                            Quantity mismatch - Local transaction reduced stock while offline
+                        </div>
+                    </div>
+                    <div class="conflict-footer">
+                        <button class="btn btn-primary small" onclick="resolveConflict(1, 'server')">
+                            <i class="fas fa-cloud-upload-alt"></i> Use Server
+                        </button>
+                        <button class="btn btn-warning small" onclick="resolveConflict(1, 'local')">
+                            <i class="fas fa-database"></i> Keep Local
+                        </button>
+                        <button class="btn btn-info small" onclick="resolveConflict(1, 'merge')">
+                            <i class="fas fa-code-branch"></i> Merge
+                        </button>
+                        <button class="btn btn-secondary small" onclick="viewConflictDetails(1)">
+                            <i class="fas fa-eye"></i> Details
+                        </button>
+                    </div>
+                </div>
+
+                <div class="conflict-card">
+                    <div class="conflict-header">
+                        <span class="conflict-id">Conflict #CF-2024-002</span>
+                        <span class="conflict-type badge warning">Invoice</span>
+                        <span class="conflict-date">2024-01-14 16:45:10</span>
+                    </div>
+                    <div class="conflict-body">
+                        <div class="conflict-item">
+                            <strong>Invoice:</strong> PINV-2024-0123
+                        </div>
+                        <div class="conflict-versions">
+                            <div class="version server">
+                                <h5>Server Version</h5>
+                                <p>Status: Paid</p>
+                                <p>Amount: RWF 1,245,000</p>
+                            </div>
+                            <div class="version local">
+                                <h5>Local Version</h5>
+                                <p>Status: Sent</p>
+                                <p>Amount: RWF 1,245,000</p>
+                            </div>
+                        </div>
+                        <div class="conflict-reason">
+                            <i class="fas fa-info-circle"></i>
+                            Status mismatch - Payment was recorded on server while offline
+                        </div>
+                    </div>
+                    <div class="conflict-footer">
+                        <button class="btn btn-primary small" onclick="resolveConflict(2, 'server')">
+                            <i class="fas fa-cloud-upload-alt"></i> Use Server
+                        </button>
+                        <button class="btn btn-warning small" onclick="resolveConflict(2, 'local')">
+                            <i class="fas fa-database"></i> Keep Local
+                        </button>
+                        <button class="btn btn-info small" onclick="resolveConflict(2, 'merge')">
+                            <i class="fas fa-code-branch"></i> Merge
+                        </button>
+                        <button class="btn btn-secondary small" onclick="viewConflictDetails(2)">
+                            <i class="fas fa-eye"></i> Details
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule Section (hidden by default) -->
+        <div class="content-section minimal fade-in" id="scheduleSection" style="display: none;">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-clock"></i> Sync Schedule
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-primary small" onclick="addSchedule()">
+                        <i class="fas fa-plus"></i> Add Schedule
+                    </button>
+                </div>
+            </div>
+
+            <div class="schedule-grid">
+                <div class="schedule-card">
+                    <div class="schedule-header">
+                        <h4><i class="fas fa-sun"></i> Daily Sync</h4>
+                        <span class="schedule-status active">Active</span>
+                    </div>
+                    <div class="schedule-body">
+                        <p><strong>Time:</strong> 02:00 AM</p>
+                        <p><strong>Type:</strong> Full sync</p>
+                        <p><strong>Last run:</strong> Today, 02:00 AM (Success)</p>
+                        <p><strong>Next run:</strong> Tomorrow, 02:00 AM</p>
+                    </div>
+                    <div class="schedule-footer">
+                        <button class="btn btn-secondary small" onclick="editSchedule('daily')">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn btn-secondary small" onclick="toggleSchedule('daily')">
+                            <i class="fas fa-pause"></i> Pause
+                        </button>
+                        <button class="btn btn-danger small" onclick="deleteSchedule('daily')">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+
+                <div class="schedule-card">
+                    <div class="schedule-header">
+                        <h4><i class="fas fa-clock"></i> Hourly Incremental</h4>
+                        <span class="schedule-status active">Active</span>
+                    </div>
+                    <div class="schedule-body">
+                        <p><strong>Interval:</strong> Every hour</p>
+                        <p><strong>Type:</strong> Incremental sync</p>
+                        <p><strong>Last run:</strong> 10:30 AM (Success)</p>
+                        <p><strong>Next run:</strong> 11:30 AM</p>
+                    </div>
+                    <div class="schedule-footer">
+                        <button class="btn btn-secondary small" onclick="editSchedule('hourly')">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn btn-secondary small" onclick="toggleSchedule('hourly')">
+                            <i class="fas fa-pause"></i> Pause
+                        </button>
+                        <button class="btn btn-danger small" onclick="deleteSchedule('hourly')">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+
+                <div class="schedule-card">
+                    <div class="schedule-header">
+                        <h4><i class="fas fa-calendar-week"></i> Weekly Full</h4>
+                        <span class="schedule-status active">Active</span>
+                    </div>
+                    <div class="schedule-body">
+                        <p><strong>Day:</strong> Sunday</p>
+                        <p><strong>Time:</strong> 03:00 AM</p>
+                        <p><strong>Type:</strong> Full sync</p>
+                        <p><strong>Last run:</strong> Last Sunday (Success)</p>
+                        <p><strong>Next run:</strong> In 6 days</p>
+                    </div>
+                    <div class="schedule-footer">
+                        <button class="btn btn-secondary small" onclick="editSchedule('weekly')">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn btn-secondary small" onclick="toggleSchedule('weekly')">
+                            <i class="fas fa-pause"></i> Pause
+                        </button>
+                        <button class="btn btn-danger small" onclick="deleteSchedule('weekly')">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sync Logs Section (hidden by default) -->
+        <div class="content-section minimal fade-in" id="logsSection" style="display: none;">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-list"></i> Sync Logs
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="downloadLogs()">
+                        <i class="fas fa-download"></i> Download
+                    </button>
+                    <button class="btn btn-secondary small" onclick="clearLogs()">
+                        <i class="fas fa-trash-alt"></i> Clear
+                    </button>
+                </div>
+            </div>
+
+            <div class="logs-container">
+                <div class="log-entry error">
+                    <span class="log-time">10:32:45</span>
+                    <span class="log-level error">ERROR</span>
+                    <span class="log-message">Failed to sync transaction #TX-2024-0123 - Network timeout</span>
+                </div>
+                <div class="log-entry warning">
+                    <span class="log-time">10:31:22</span>
+                    <span class="log-level warning">WARN</span>
+                    <span class="log-message">Conflict detected for invoice #PINV-2024-0123</span>
+                </div>
+                <div class="log-entry info">
+                    <span class="log-time">10:30:22</span>
+                    <span class="log-level info">INFO</span>
+                    <span class="log-message">Starting full sync - 2,101 items to process</span>
+                </div>
+                <div class="log-entry success">
+                    <span class="log-time">10:29:15</span>
+                    <span class="log-level success">SUCCESS</span>
+                    <span class="log-message">Previous sync completed successfully</span>
+                </div>
+                <div class="log-entry info">
+                    <span class="log-time">10:28:30</span>
+                    <span class="log-level info">INFO</span>
+                    <span class="log-message">Sync scheduled for 10:30 AM</span>
+                </div>
+                <div class="log-entry error">
+                    <span class="log-time">09:15:22</span>
+                    <span class="log-level error">ERROR</span>
+                    <span class="log-message">Authentication failed - Invalid token</span>
+                </div>
+                <div class="log-entry success">
+                    <span class="log-time">09:14:10</span>
+                    <span class="log-level success">SUCCESS</span>
+                    <span class="log-message">Re-authenticated successfully</span>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ===== SYNC DETAILS MODAL ===== -->
+<div id="syncDetailsModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">
+                <i class="fas fa-info-circle"></i> Sync Details
+            </h3>
+            <button class="modal-close" onclick="closeModal('syncDetailsModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="syncDetailsContent">
+            <!-- Will be populated by JavaScript -->
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('syncDetailsModal')">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== SCHEDULE SYNC MODAL ===== -->
+<div id="scheduleModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">
+                <i class="fas fa-clock"></i> Schedule Sync
+            </h3>
+            <button class="modal-close" onclick="closeModal('scheduleModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="scheduleForm" onsubmit="return false;">
+                <div class="form-group">
+                    <label class="form-label">Schedule Name</label>
+                    <input type="text" class="form-control" id="scheduleName" placeholder="e.g., Daily Full Sync">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Frequency</label>
+                        <select class="form-control" id="scheduleFrequency" onchange="toggleFrequencyFields()">
+                            <option value="hourly">Hourly</option>
+                            <option value="daily" selected>Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Sync Type</label>
+                        <select class="form-control" id="scheduleType">
+                            <option value="full">Full Sync</option>
+                            <option value="incremental" selected>Incremental</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row" id="dailyTimeField">
+                    <div class="form-group">
+                        <label class="form-label">Time</label>
+                        <input type="time" class="form-control" id="scheduleTime" value="02:00">
+                    </div>
+                </div>
+
+                <div class="form-row" id="weeklyFields" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">Day of Week</label>
+                        <select class="form-control" id="scheduleDay">
+                            <option value="0">Sunday</option>
+                            <option value="1">Monday</option>
+                            <option value="2">Tuesday</option>
+                            <option value="3">Wednesday</option>
+                            <option value="4">Thursday</option>
+                            <option value="5">Friday</option>
+                            <option value="6">Saturday</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Time</label>
+                        <input type="time" class="form-control" id="scheduleWeeklyTime" value="02:00">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Data to Sync</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="syncItems" checked> Stock Items
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="syncTransactions" checked> Transactions
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="syncInvoices" checked> Invoices
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="syncQR" checked> QR Codes
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Conflict Resolution</label>
+                    <select class="form-control" id="scheduleConflict">
+                        <option value="server">Server wins</option>
+                        <option value="client">Local wins</option>
+                        <option value="manual">Manual resolution</option>
+                        <option value="timestamp">Newest wins</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('scheduleModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="saveSchedule()">Save Schedule</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingMessage">Synchronizing...</div>
+    </div>
+</div>
+
+<!-- ===== SUCCESS/ERROR/CONFIRMATION MODALS ===== -->
+<div id="successModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="successTitle">Success</h3>
+            <p class="confirmation-message" id="successMessage">Operation completed successfully</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('successModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="errorModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon error">
+                <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="errorTitle">Error</h3>
+            <p class="confirmation-message" id="errorMessage">An error occurred</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('errorModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="confirmationModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div id="confirmationIcon" class="confirmation-icon warning">
+                <i id="confirmationIconElem" class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 id="confirmationTitle" class="confirmation-title">Confirm</h3>
+            <p id="confirmationMessage" class="confirmation-message">Are you sure?</p>
+            <div class="modal-footer">
+                <button id="confirmNoBtn" class="btn btn-secondary"
+                    onclick="closeModal('confirmationModal')">No</button>
+                <button id="confirmYesBtn" class="btn btn-primary">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Modal -->
+<div id="logoutModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon warning">
+                <i class="fas fa-sign-out-alt"></i>
+            </div>
+            <h3 class="confirmation-title">Logout</h3>
+            <p class="confirmation-message">Are you sure you want to logout?</p>
+            <div class="modal-footer">
+                <button onclick="closeModal('logoutModal')" class="btn btn-secondary">No</button>
+                <button onclick="logout()" class="btn btn-primary">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== GLOBAL VARIABLES ====================
+    // Note: currentTheme, pendingAction, searchTimeout inherited from stock_base.html
+    let isOnline = navigator.onLine;
+    let syncInProgress = false;
+
+    // ==================== THEME FUNCTIONS ====================
+    function initTheme() {
+        document.body.setAttribute('data-theme', currentTheme);
+        updateThemeUI();
+    }
+
+    function switchTheme(theme) {
+        currentTheme = theme;
+        document.body.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+        updateThemeUI();
+        closeThemeDropdown();
+        showSuccess('Theme Changed', `${theme === 'dark' ? 'Dark' : 'Light'} mode activated`);
+    }
+
+    function updateThemeUI() {
+        const themeOptions = document.querySelectorAll('.theme-option');
+        themeOptions.forEach(option => {
+            option.classList.remove('active');
+            if (option.textContent.toLowerCase().includes(currentTheme)) {
+                option.classList.add('active');
+            }
+        });
+
+        const themeBtnIcon = document.querySelector('.theme-btn i');
+        if (themeBtnIcon) {
+            themeBtnIcon.className = currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+    }
+
+    // ==================== DROPDOWN FUNCTIONS ====================
+    function toggleThemeDropdown() {
+        document.getElementById('themeDropdown')?.classList.toggle('active');
+        closeMessagesDropdown();
+        closeNotificationsDropdown();
+    }
+
+    function closeThemeDropdown() {
+        document.getElementById('themeDropdown')?.classList.remove('active');
+    }
+
+    function toggleMessagesDropdown() {
+        document.getElementById('messagesDropdown')?.classList.toggle('active');
+        closeThemeDropdown();
+        closeNotificationsDropdown();
+    }
+
+    function closeMessagesDropdown() {
+        document.getElementById('messagesDropdown')?.classList.remove('active');
+    }
+
+    function toggleNotificationsDropdown() {
+        document.getElementById('notificationsDropdown')?.classList.toggle('active');
+        closeThemeDropdown();
+        closeMessagesDropdown();
+    }
+
+    function closeNotificationsDropdown() {
+        document.getElementById('notificationsDropdown')?.classList.remove('active');
+    }
+
+    function viewAllMessages() {
+        window.location.href = '/messages';
+    }
+
+    function viewAllNotifications() {
+        window.location.href = '/notifications';
+    }
+
+    function markAllMessagesRead() {
+        showSuccess('Messages', 'All messages marked as read');
+        closeMessagesDropdown();
+    }
+
+    function markAllNotificationsRead() {
+        showSuccess('Notifications', 'All notifications marked as read');
+        closeNotificationsDropdown();
+    }
+
+    // ==================== MODAL FUNCTIONS ====================
+    function openModal(modalId) {
+        document.getElementById(modalId).classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+
+    // ==================== NOTIFICATION FUNCTIONS ====================
+    function showSuccess(title, message) {
+        document.getElementById('successTitle').textContent = title;
+        document.getElementById('successMessage').textContent = message;
+        openModal('successModal');
+        setTimeout(() => closeModal('successModal'), 2000);
+    }
+
+    function showError(title, message) {
+        document.getElementById('errorTitle').textContent = title;
+        document.getElementById('errorMessage').textContent = message;
+        openModal('errorModal');
+    }
+
+    function showWarning(title, message) {
+        const warningTitle = document.getElementById('warningTitle');
+        const warningMsg = document.getElementById('warningMessage');
+        if (warningTitle) warningTitle.textContent = title;
+        if (warningMsg) warningMsg.textContent = message;
+        openModal('warningModal');
+    }
+
+    function showInfo(title, message) {
+        const infoTitle = document.getElementById('infoTitle');
+        const infoMsg = document.getElementById('infoMessage');
+        if (infoTitle) infoTitle.textContent = title;
+        if (infoMsg) infoMsg.textContent = message;
+        openModal('infoModal');
+    }
+
+    function showConfirmation(title, message, icon = 'warning', onConfirm) {
+        const iconElem = document.getElementById('confirmationIconElem');
+        const iconContainer = document.getElementById('confirmationIcon');
+
+        iconElem.className = icon === 'warning' ? 'fas fa-exclamation-triangle' :
+            (icon === 'success' ? 'fas fa-check-circle' : 'fas fa-info-circle');
+        iconContainer.className = `confirmation-icon ${icon}`;
+
+        document.getElementById('confirmationTitle').textContent = title;
+        document.getElementById('confirmationMessage').textContent = message;
+
+        pendingAction = onConfirm;
+        openModal('confirmationModal');
+    }
+
+    // ==================== LOADER FUNCTIONS ====================
+    function showLoader(message = 'Loading...') {
+        document.getElementById('loadingMessage').textContent = message;
+        document.getElementById('loadingOverlay').classList.add('active');
+    }
+
+    function hideLoader() {
+        document.getElementById('loadingOverlay').classList.remove('active');
+    }
+
+    // ==================== SYNC TAB SWITCHING ====================
+    function switchSyncTab(tab) {
+        // Update tab buttons
+        document.getElementById('tabOverview').classList.remove('active');
+        document.getElementById('tabHistory').classList.remove('active');
+        document.getElementById('tabConflicts').classList.remove('active');
+        document.getElementById('tabSchedule').classList.remove('active');
+        document.getElementById('tabLogs').classList.remove('active');
+
+        document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('active');
+
+        // Show/hide sections
+        document.getElementById('overviewSection').style.display = tab === 'overview' ? 'block' : 'none';
+        document.getElementById('historySection').style.display = tab === 'history' ? 'block' : 'none';
+        document.getElementById('conflictsSection').style.display = tab === 'conflicts' ? 'block' : 'none';
+        document.getElementById('scheduleSection').style.display = tab === 'schedule' ? 'block' : 'none';
+        document.getElementById('logsSection').style.display = tab === 'logs' ? 'block' : 'none';
+    }
+
+    // ==================== SYNC OPERATIONS ====================
+    function startFullSync() {
+        if (!isOnline) {
+            showError('Offline', 'Cannot sync while offline');
+            return;
+        }
+
+        if (syncInProgress) {
+            showWarning('Sync in Progress', 'A sync is already in progress');
+            return;
+        }
+
+        showConfirmation(
+            'Start Full Sync',
+            'This will synchronize all data with the server. Continue?',
+            'info',
+            function () {
+                syncInProgress = true;
+                document.getElementById('fullSyncBtn').disabled = true;
+                document.getElementById('incrementalSyncBtn').disabled = true;
+
+                // Update status banner
+                document.getElementById('syncStatusIcon').innerHTML = '<i class="fas fa-sync-alt fa-spin"></i>';
+                document.getElementById('syncStatusMessage').innerHTML = '<strong>Full sync in progress...</strong> - Please do not close the browser';
+                document.getElementById('syncStatusProgress').style.display = 'flex';
+
+                // Simulate sync progress
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += Math.random() * 10;
+                    if (progress > 100) progress = 100;
+
+                    document.getElementById('syncProgressFill').style.width = progress + '%';
+                    document.getElementById('syncProgressText').textContent = Math.round(progress) + '%';
+                    document.getElementById('syncProgress').textContent = 'Sync ' + Math.round(progress) + '%';
+
+                    if (progress === 100) {
+                        clearInterval(interval);
+                        setTimeout(() => {
+                            syncInProgress = false;
+                            document.getElementById('fullSyncBtn').disabled = false;
+                            document.getElementById('incrementalSyncBtn').disabled = false;
+
+                            // Update status banner
+                            document.getElementById('syncStatusIcon').innerHTML = '<i class="fas fa-check-circle"></i>';
+                            document.getElementById('syncStatusMessage').innerHTML = '<strong>Full sync completed</strong> - All data synchronized';
+                            document.getElementById('syncStatusProgress').style.display = 'none';
+                            document.getElementById('syncProgress').textContent = 'Sync 100%';
+
+                            showSuccess('Sync Complete', 'Full synchronization completed successfully');
+                        }, 1000);
+                    }
+                }, 300);
+            }
+        );
+    }
+
+    function startIncrementalSync() {
+        if (!isOnline) {
+            showError('Offline', 'Cannot sync while offline');
+            return;
+        }
+
+        if (syncInProgress) {
+            showWarning('Sync in Progress', 'A sync is already in progress');
+            return;
+        }
+
+        showLoader('Starting incremental sync...');
+
+        setTimeout(() => {
+            hideLoader();
+            showSuccess('Sync Complete', 'Incremental sync completed successfully');
+        }, 2000);
+    }
+
+    function openSyncSchedule() {
+        openModal('scheduleModal');
+    }
+
+    function toggleFrequencyFields() {
+        const freq = document.getElementById('scheduleFrequency').value;
+
+        document.getElementById('dailyTimeField').style.display = freq === 'daily' ? 'flex' : 'none';
+        document.getElementById('weeklyFields').style.display = freq === 'weekly' ? 'flex' : 'none';
+    }
+
+    function saveSchedule() {
+        showLoader('Saving schedule...');
+
+        setTimeout(() => {
+            hideLoader();
+            closeModal('scheduleModal');
+            showSuccess('Schedule Saved', 'Sync schedule has been created');
+        }, 1000);
+    }
+
+    function addSchedule() {
+        document.getElementById('scheduleForm').reset();
+        document.getElementById('scheduleTime').value = '02:00';
+        toggleFrequencyFields();
+        openModal('scheduleModal');
+    }
+
+    function editSchedule(scheduleId) {
+        showInfo('Edit Schedule', 'Loading schedule details...');
+        openModal('scheduleModal');
+    }
+
+    function toggleSchedule(scheduleId) {
+        showSuccess('Schedule Updated', 'Schedule has been paused');
+    }
+
+    function deleteSchedule(scheduleId) {
+        showConfirmation(
+            'Delete Schedule',
+            'Are you sure you want to delete this schedule?',
+            'warning',
+            function () {
+                showSuccess('Schedule Deleted', 'Sync schedule has been removed');
+            }
+        );
+    }
+
+    // ==================== CONFLICT RESOLUTION ====================
+    function resolveConflict(conflictId, resolution) {
+        showConfirmation(
+            'Resolve Conflict',
+            `Apply ${resolution} version to resolve conflict?`,
+            'info',
+            function () {
+                showLoader('Resolving conflict...');
+                setTimeout(() => {
+                    hideLoader();
+                    showSuccess('Conflict Resolved', 'Conflict has been resolved');
+                    // Remove conflict card
+                    const card = event.target.closest('.conflict-card');
+                    if (card) card.remove();
+                }, 1500);
+            }
+        );
+    }
+
+    function resolveAllConflicts() {
+        showConfirmation(
+            'Resolve All Conflicts',
+            'This will resolve all conflicts using the server version. Continue?',
+            'warning',
+            function () {
+                showLoader('Resolving all conflicts...');
+                setTimeout(() => {
+                    hideLoader();
+                    showSuccess('All Conflicts Resolved', 'All sync conflicts have been resolved');
+                    document.querySelectorAll('.conflict-card').forEach(card => card.remove());
+                }, 2000);
+            }
+        );
+    }
+
+    function viewConflictDetails(conflictId) {
+        showInfo('Conflict Details', 'Loading conflict details...');
+    }
+
+    // ==================== SYNC HISTORY ====================
+    function viewSyncDetails(syncId) {
+        const content = document.getElementById('syncDetailsContent');
+        content.innerHTML = `
+        <div class="sync-details">
+            <div class="detail-row">
+                <strong>Sync ID:</strong> #SYNC-2024-0${syncId}
+            </div>
+            <div class="detail-row">
+                <strong>Type:</strong> Full Sync
+            </div>
+            <div class="detail-row">
+                <strong>Started:</strong> 2024-01-15 10:30:22
+            </div>
+            <div class="detail-row">
+                <strong>Completed:</strong> 2024-01-15 10:32:45
+            </div>
+            <div class="detail-row">
+                <strong>Duration:</strong> 2 minutes 23 seconds
+            </div>
+            <div class="detail-row">
+                <strong>Items synced:</strong> 2,101
+            </div>
+            <div class="detail-row">
+                <strong>Data transferred:</strong> 24.5 MB
+            </div>
+            <div class="detail-row">
+                <strong>Status:</strong> <span class="status-badge badge-success">Success</span>
+            </div>
+            <div class="detail-row">
+                <strong>Details:</strong>
+                <pre>{
+    "items": 1245,
+    "transactions": 856,
+    "invoices": 124,
+    "qr_codes": 1245,
+    "errors": 0,
+    "warnings": 0
+}</pre>
+            </div>
+        </div>
+    `;
+        openModal('syncDetailsModal');
+    }
+
+    function retrySync(syncId) {
+        showConfirmation(
+            'Retry Sync',
+            `Retry sync #SYNC-2024-0${syncId}?`,
+            'info',
+            function () {
+                showLoader('Retrying sync...');
+                setTimeout(() => {
+                    hideLoader();
+                    showSuccess('Sync Retried', 'Sync has been restarted');
+                }, 1500);
+            }
+        );
+    }
+
+    function exportHistory() {
+        showInfo('Export', 'Preparing sync history export...');
+        setTimeout(() => {
+            showSuccess('Export Complete', 'Sync history exported successfully');
+        }, 2000);
+    }
+
+    function clearHistory() {
+        showConfirmation(
+            'Clear History',
+            'Are you sure you want to clear sync history?',
+            'warning',
+            function () {
+                showSuccess('History Cleared', 'Sync history has been cleared');
+            }
+        );
+    }
+
+    // ==================== LOGS ====================
+    function downloadLogs() {
+        showInfo('Download', 'Preparing logs for download...');
+        setTimeout(() => {
+            showSuccess('Download Complete', 'Logs downloaded successfully');
+        }, 1500);
+    }
+
+    function clearLogs() {
+        showConfirmation(
+            'Clear Logs',
+            'Are you sure you want to clear all sync logs?',
+            'warning',
+            function () {
+                document.querySelector('.logs-container').innerHTML = '<div class="empty-state small"><i class="fas fa-check-circle"></i><p>Logs cleared</p></div>';
+                showSuccess('Logs Cleared', 'Sync logs have been cleared');
+            }
+        );
+    }
+
+    // ==================== OVERVIEW ====================
+    function refreshOverview() {
+        showLoader('Refreshing overview...');
+        setTimeout(() => {
+            hideLoader();
+            showSuccess('Overview Updated', 'Sync overview refreshed');
+        }, 1000);
+    }
+
+    // ==================== SEARCH FUNCTIONS ====================
+    function setupSearch() {
+        const searchInput = document.getElementById('globalSearch');
+        const searchClear = document.getElementById('searchClear');
+        const searchResults = document.getElementById('searchResults');
+
+        if (!searchInput) return;
+
+        searchInput.addEventListener('input', function () {
+            const query = this.value.trim();
+            if (searchClear) {
+                searchClear.style.display = query.length > 0 ? 'block' : 'none';
+            }
+
+            clearTimeout(searchTimeout);
+            if (query.length >= 2) {
+                searchTimeout = setTimeout(() => performSearch(query), 300);
+            } else {
+                if (searchResults) searchResults.classList.remove('active');
+            }
+        });
+
+        if (searchClear) {
+            searchClear.addEventListener('click', function () {
+                searchInput.value = '';
+                searchInput.focus();
+                this.style.display = 'none';
+                if (searchResults) searchResults.classList.remove('active');
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            const searchWrapper = document.querySelector('.search-wrapper');
+            if (searchWrapper && !searchWrapper.contains(e.target) && searchResults) {
+                searchResults.classList.remove('active');
+            }
+        });
+    }
+
+    async function performSearch(query) {
+        try {
+            const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&type=stock`);
+            const data = await response.json();
+
+            const resultsContainer = document.getElementById('searchResults');
+            if (!resultsContainer) return;
+
+            if (data.success && data.results && data.results.length > 0) {
+                let html = '';
+                data.results.slice(0, 8).forEach(result => {
+                    html += `
+                    <div class="search-result-item" onclick="window.location.href='${result.url}'">
+                        <div class="search-result-icon">
+                            <i class="fas fa-${result.icon || 'box'}"></i>
+                        </div>
+                        <div class="search-result-content">
+                            <div class="search-result-title">${escapeHtml(result.title)}</div>
+                            <div class="search-result-subtitle">${escapeHtml(result.subtitle)}</div>
+                        </div>
+                    </div>
+                `;
+                });
+                resultsContainer.innerHTML = html;
+                resultsContainer.classList.add('active');
+            } else {
+                resultsContainer.innerHTML = `
+                <div class="search-result-item">
+                    <div class="search-result-content">
+                        <div class="search-result-title">No results found</div>
+                        <div class="search-result-subtitle">Try different keywords</div>
+                    </div>
+                </div>
+            `;
+                resultsContainer.classList.add('active');
+            }
+        } catch (error) {
+            console.error('Search error:', error);
+        }
+    }
+
+    // ==================== UTILITY FUNCTIONS ====================
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function toggleSidebar() {
+        document.querySelector('.sidebar')?.classList.toggle('active');
+    }
+
+    function logout() {
+        window.location.href = '/logout';
+    }
+
+    function openQRGenerator() {
+        window.location.href = '/stock/qr/generator';
+    }
+
+    function openQRScanner() {
+        window.location.href = '/stock/qr/scanner';
+    }
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', function () {
+        initTheme();
+        setupSearch();
+
+        // Set current date
+        const today = new Date();
+        const dateEl = document.getElementById('currentDate');
+        if (dateEl) dateEl.textContent = today.toISOString().split('T')[0];
+
+        // Confirmation modal buttons
+        document.getElementById('confirmYesBtn').addEventListener('click', function () {
+            if (pendingAction) {
+                pendingAction();
+                pendingAction = null;
+            }
+            closeModal('confirmationModal');
+        });
+
+        document.getElementById('confirmNoBtn').addEventListener('click', function () {
+            pendingAction = null;
+            closeModal('confirmationModal');
+        });
+
+        // ESC key handler
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+                    modal.classList.remove('active');
+                });
+                closeThemeDropdown();
+                closeMessagesDropdown();
+                closeNotificationsDropdown();
+            }
+        });
+
+        // Close modals when clicking outside
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', function (e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+        });
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.theme-switcher')) {
+                closeThemeDropdown();
+            }
+            if (!e.target.closest('.messages-dropdown-container')) {
+                closeMessagesDropdown();
+            }
+            if (!e.target.closest('.notifications-dropdown-container')) {
+                closeNotificationsDropdown();
+            }
+        });
+
+        // Close sidebar on mobile
+        if (window.innerWidth <= 768) {
+            document.addEventListener('click', function (e) {
+                const sidebar = document.querySelector('.sidebar');
+                const toggler = document.querySelector('.navbar-toggler');
+
+                if (sidebar && toggler && sidebar.classList.contains('active')) {
+                    if (!sidebar.contains(e.target) && !toggler.contains(e.target)) {
+                        sidebar.classList.remove('active');
+                    }
+                }
+            });
+        }
+    });
+</script>
+
+<style>
+    /* ===== SYNC CENTER SPECIFIC STYLES ===== */
+    .sync-status-banner {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .sync-status-icon {
+        font-size: 24px;
+    }
+
+    .sync-status-icon i.fa-check-circle {
+        color: var(--success);
+    }
+
+    .sync-status-icon i.fa-sync-alt {
+        color: var(--accent-blue);
+    }
+
+    .sync-status-message {
+        flex: 1;
+        color: var(--text-dim);
+    }
+
+    .sync-status-message strong {
+        color: var(--text-light);
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .sync-status-progress {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 200px;
+    }
+
+    .sync-status-progress .progress-bar {
+        flex: 1;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .sync-status-progress .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent-blue), var(--success));
+        border-radius: 4px;
+        transition: width 0.3s ease;
+    }
+
+    .sync-status-progress span {
+        color: var(--text-dim);
+        font-size: 12px;
+        min-width: 45px;
+    }
+
+    /* Overview Grid */
+    .overview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .overview-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 16px;
+    }
+
+    .overview-card h4 {
+        color: var(--accent-blue);
+        font-size: 14px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .sync-status-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        font-size: 12px;
+    }
+
+    .status-label {
+        color: var(--text-dim);
+    }
+
+    .status-value {
+        color: var(--text-light);
+        font-weight: 500;
+    }
+
+    .status-badge {
+        padding: 2px 8px;
+        border-radius: 30px;
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .status-badge.success {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+    }
+
+    .status-badge.warning {
+        background: rgba(255, 209, 102, 0.15);
+        color: var(--warning);
+    }
+
+    .sync-progress {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .sync-progress .progress-bar {
+        flex: 1;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .sync-progress .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent-blue), var(--success));
+        border-radius: 3px;
+    }
+
+    .sync-progress span {
+        color: var(--text-dim);
+        font-size: 11px;
+        min-width: 45px;
+    }
+
+    /* Timeline */
+    .recent-activity {
+        margin-top: 20px;
+    }
+
+    .recent-activity h4 {
+        color: var(--accent-blue);
+        font-size: 14px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .activity-timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+
+    .activity-timeline::before {
+        content: '';
+        position: absolute;
+        left: 11px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(to bottom, var(--border-color), transparent);
+    }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: 20px;
+        display: flex;
+        gap: 15px;
+    }
+
+    .timeline-icon {
+        position: absolute;
+        left: -30px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        z-index: 1;
+    }
+
+    .timeline-icon.success {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+        border: 2px solid var(--card-bg);
+    }
+
+    .timeline-icon.warning {
+        background: rgba(255, 209, 102, 0.15);
+        color: var(--warning);
+        border: 2px solid var(--card-bg);
+    }
+
+    .timeline-content {
+        flex: 1;
+    }
+
+    .timeline-title {
+        font-weight: 600;
+        color: var(--text-light);
+        margin-bottom: 4px;
+    }
+
+    .timeline-time {
+        font-size: 11px;
+        color: var(--text-dim);
+        margin-bottom: 4px;
+    }
+
+    .timeline-details {
+        font-size: 12px;
+        color: var(--text-dim);
+    }
+
+    /* Sync Badges */
+    .badge.sync-full {
+        background: rgba(77, 171, 247, 0.15);
+        color: var(--success);
+    }
+
+    .badge.sync-incremental {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+    }
+
+    .badge.sync-scheduled {
+        background: rgba(255, 209, 102, 0.15);
+        color: var(--warning);
+    }
+
+    /* Conflict Cards */
+    .conflicts-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .conflict-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+    }
+
+    .conflict-header {
+        padding: 12px 16px;
+        background: rgba(255, 107, 107, 0.05);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .conflict-id {
+        font-weight: 600;
+        color: var(--danger);
+    }
+
+    .conflict-type {
+        padding: 2px 8px;
+        border-radius: 30px;
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .conflict-date {
+        margin-left: auto;
+        color: var(--text-dim);
+        font-size: 11px;
+    }
+
+    .conflict-body {
+        padding: 16px;
+    }
+
+    .conflict-item {
+        margin-bottom: 12px;
+    }
+
+    .conflict-versions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin: 15px 0;
+    }
+
+    .version {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 10px;
+    }
+
+    .version h5 {
+        color: var(--accent-blue);
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+
+    .version p {
+        color: var(--text-dim);
+        font-size: 11px;
+        margin: 4px 0;
+    }
+
+    .conflict-reason {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+        background: rgba(255, 209, 102, 0.05);
+        border-radius: var(--radius-sm);
+        color: var(--warning);
+        font-size: 12px;
+    }
+
+    .conflict-footer {
+        padding: 12px 16px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+
+    /* Schedule Grid */
+    .schedule-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .schedule-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+    }
+
+    .schedule-header {
+        padding: 12px 16px;
+        background: rgba(100, 255, 218, 0.05);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .schedule-header h4 {
+        color: var(--accent-blue);
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .schedule-status {
+        padding: 2px 8px;
+        border-radius: 30px;
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .schedule-status.active {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+    }
+
+    .schedule-body {
+        padding: 16px;
+    }
+
+    .schedule-body p {
+        margin: 8px 0;
+        color: var(--text-dim);
+        font-size: 12px;
+    }
+
+    .schedule-body strong {
+        color: var(--text-light);
+        width: 80px;
+        display: inline-block;
+    }
+
+    .schedule-footer {
+        padding: 12px 16px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+
+    /* Logs Container */
+    .logs-container {
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 10px;
+        max-height: 500px;
+        overflow-y: auto;
+        font-family: monospace;
+        font-size: 12px;
+    }
+
+    .log-entry {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .log-entry:last-child {
+        border-bottom: none;
+    }
+
+    .log-time {
+        color: var(--text-dim);
+        min-width: 70px;
+    }
+
+    .log-level {
+        min-width: 70px;
+        font-weight: 600;
+    }
+
+    .log-level.error {
+        color: var(--danger);
+    }
+
+    .log-level.warning {
+        color: var(--warning);
+    }
+
+    .log-level.info {
+        color: var(--accent-blue);
+    }
+
+    .log-level.success {
+        color: var(--success);
+    }
+
+    .log-message {
+        color: var(--text-light);
+        flex: 1;
+    }
+
+    /* Sync Details */
+    .sync-details {
+        padding: 10px;
+    }
+
+    .detail-row {
+        margin-bottom: 12px;
+    }
+
+    .detail-row strong {
+        display: inline-block;
+        width: 130px;
+        color: var(--text-dim);
+    }
+
+    .detail-row pre {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 10px;
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--text-light);
+    }
+
+    /* Pagination */
+    .pagination {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .pagination-info {
+        color: var(--text-dim);
+        font-size: 12px;
+    }
+
+    .pagination-current {
+        color: var(--text-light);
+        font-size: 12px;
+    }
+
+    .pagination-btn {
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-dim);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: var(--transition-base);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pagination-btn:hover:not(:disabled) {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+        border-color: var(--accent-blue);
+    }
+
+    .pagination-btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+
+    /* Checkbox Group */
+    .checkbox-group {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 5px;
+    }
+
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        color: var(--text-dim);
+        font-size: 12px;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .sync-status-banner {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .sync-status-progress {
+            width: 100%;
+        }
+
+        .conflict-versions {
+            grid-template-columns: 1fr;
+        }
+
+        .conflict-footer {
+            flex-wrap: wrap;
+        }
+
+        .schedule-footer {
+            flex-wrap: wrap;
+        }
+
+        .log-entry {
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .log-time {
+            min-width: auto;
+        }
+    }
+</style>
+{% endblock %}

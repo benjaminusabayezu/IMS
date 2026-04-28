@@ -1,0 +1,2510 @@
+{% extends "stock/stock_base.html" %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.3.0/dist/jsQR.js"></script>
+
+<style>
+    /* ===== DASHBOARD-SPECIFIC STYLES ===== */
+    .back-to-dashboard {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        background: rgba(100, 255, 218, 0.1);
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        color: var(--accent-blue);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 16px;
+        transition: all 0.25s ease;
+    }
+
+    .back-to-dashboard:hover {
+        background: rgba(100, 255, 218, 0.2);
+        border-color: var(--accent-blue);
+        transform: translateX(-5px);
+    }
+
+    .control-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+        padding: 16px 20px;
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+    }
+
+    .control-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .control-title h1 {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--accent-blue);
+    }
+
+    .control-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .stat-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 20px;
+        transition: all 0.25s ease;
+    }
+
+    .stat-card:hover {
+        border-color: var(--accent-blue);
+        box-shadow: 0 8px 25px rgba(2, 12, 27, 0.6);
+    }
+
+    .stat-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+    }
+
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    .stat-trend {
+        font-size: 12px;
+        padding: 4px 12px;
+        border-radius: 30px;
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+    }
+
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--text-light);
+        margin: 8px 0 4px;
+    }
+
+    .stat-label {
+        color: var(--text-dim);
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .stat-subtitle {
+        color: var(--text-dim);
+        font-size: 11px;
+        margin-top: 8px;
+    }
+
+    .control-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .control-section {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 20px;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .section-header h3 {
+        color: var(--accent-blue);
+        font-size: 16px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .view-all {
+        color: var(--accent-blue);
+        text-decoration: none;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 30px;
+        transition: all 0.25s ease;
+        cursor: pointer;
+    }
+
+    .view-all:hover {
+        background: rgba(100, 255, 218, 0.1);
+        border-color: var(--accent-blue);
+    }
+
+    .product-table-container {
+        overflow-x: auto;
+        max-height: 400px;
+    }
+
+    .product-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .product-table th {
+        position: sticky;
+        top: 0;
+        background: var(--card-bg);
+        padding: 12px;
+        text-align: left;
+        color: var(--text-dim);
+        font-weight: 600;
+        font-size: 11px;
+        text-transform: uppercase;
+        border-bottom: 2px solid var(--border-color);
+        z-index: 10;
+    }
+
+    .product-table td {
+        padding: 12px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .product-status {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 30px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .status-active {
+        background: rgba(77, 171, 247, 0.15);
+        color: #4dabf7;
+    }
+
+    .status-damaged {
+        background: rgba(255, 107, 107, 0.15);
+        color: #ff6b6b;
+    }
+
+    .status-lost {
+        background: rgba(255, 209, 102, 0.15);
+        color: #f9c74f;
+    }
+
+    .status-sold {
+        background: rgba(157, 78, 221, 0.15);
+        color: #9d4edd;
+    }
+
+    .status-archived {
+        background: rgba(136, 146, 176, 0.15);
+        color: #8892b0;
+    }
+
+    .quantity-low {
+        background: rgba(255, 209, 102, 0.15);
+        color: #ffd166;
+    }
+
+    .action-btn {
+        padding: 4px 8px;
+        border: none;
+        background: none;
+        color: var(--text-dim);
+        cursor: pointer;
+        font-size: 12px;
+        transition: all 0.25s ease;
+    }
+
+    .action-btn:hover {
+        color: var(--accent-blue);
+    }
+
+    .btn {
+        padding: 10px 18px;
+        border: none;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+    }
+
+    .btn-primary {
+        background: var(--accent-blue);
+        color: var(--primary-dark);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(100, 255, 218, 0.3);
+    }
+
+    .btn-secondary {
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-light);
+        border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+        border-color: var(--accent-blue);
+    }
+
+    .btn-success {
+        background: rgba(77, 171, 247, 0.1);
+        color: #4dabf7;
+        border: 1px solid rgba(77, 171, 247, 0.3);
+    }
+
+    .btn-success:hover {
+        background: rgba(77, 171, 247, 0.2);
+    }
+
+    .btn-warning {
+        background: rgba(255, 209, 102, 0.1);
+        color: #ffd166;
+        border: 1px solid rgba(255, 209, 102, 0.3);
+    }
+
+    .btn-warning:hover {
+        background: rgba(255, 209, 102, 0.2);
+    }
+
+    .btn-info {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--info);
+        border: 1px solid rgba(100, 255, 218, 0.3);
+    }
+
+    .btn-info:hover {
+        background: rgba(100, 255, 218, 0.2);
+    }
+
+    .sync-queue {
+        padding: 16px 0;
+    }
+
+    .sync-item {
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 4px;
+        margin-bottom: 8px;
+        font-size: 12px;
+    }
+
+    .sync-state {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 20px;
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+    }
+
+    .audit-log {
+        padding: 12px 0;
+    }
+
+    .audit-entry {
+        padding: 12px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 12px;
+    }
+
+    @media (max-width: 768px) {
+        .control-header {
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .control-actions {
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .control-actions .btn {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .control-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .control-actions {
+            flex-direction: column;
+        }
+
+        .control-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<!-- Create Stock Modal -->
+<div id="createStockModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-plus-circle"></i> Create New Stock</h3>
+            <button class="modal-close" onclick="closeModal('createStockModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="createStockForm">
+                <div class="form-group">
+                    <label class="form-label">Stock Name *</label>
+                    <input type="text" class="form-control" name="stock_name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" name="description" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Stock Term</label>
+                    <select class="form-control" name="stock_term">
+                        <option value="short">Short Term</option>
+                        <option value="long">Long Term</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-primary" onclick="createStock()"><i class="fas fa-save"></i> Create Stock</button>
+            <button class="btn btn-secondary" onclick="closeModal('createStockModal')"><i class="fas fa-times"></i>
+                Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Item Modal -->
+<div id="addItemModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-cube"></i> Add New Item</h3>
+            <button class="modal-close" onclick="closeModal('addItemModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="addItemForm">
+                <div class="form-group">
+                    <label class="form-label">Stock *</label>
+                    <select class="form-control" name="stock_id" id="itemStockSelect" required>
+                        <option value="">Choose Stock</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Item Name *</label>
+                    <input type="text" class="form-control" name="item_name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <input type="text" class="form-control" name="category">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Unit *</label>
+                        <input type="text" class="form-control" name="unit" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Initial Quantity</label>
+                        <input type="number" class="form-control" name="initial_quantity" min="0" step="0.01">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Unit Price (RWF)</label>
+                        <input type="number" class="form-control" name="unit_price" min="0" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Reorder Level</label>
+                        <input type="number" class="form-control" name="reorder_level" min="0" value="5">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" name="description" rows="2"></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-primary" onclick="addItem()"><i class="fas fa-save"></i> Add Item</button>
+            <button class="btn btn-secondary" onclick="closeModal('addItemModal')"><i class="fas fa-times"></i>
+                Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Stock In Modal -->
+<div id="stockInModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-arrow-down" style="color: var(--stock-in);"></i> Stock In</h3><button
+                class="modal-close" onclick="closeModal('stockInModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="stockInForm">
+                <div class="form-group"><label class="form-label">Select Item *</label><select class="form-control"
+                        name="item_id" id="stockInItem" required>
+                        <option value="">Choose Item</option>
+                    </select></div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Quantity *</label><input type="number"
+                            class="form-control" name="quantity" min="1" step="0.01" required></div>
+                    <div class="form-group"><label class="form-label">Unit Price (RWF)</label><input type="number"
+                            class="form-control" name="unit_price" min="0" step="0.01" id="stockInPrice"></div>
+                </div>
+                <div class="form-group"><label class="form-label">Reference / Purchase Invoice</label><input type="text"
+                        class="form-control" name="reference" placeholder="INV-2024-001"></div>
+                <div class="form-group"><label class="form-label">Notes</label><textarea class="form-control"
+                        name="notes" rows="2"></textarea></div>
+            </form>
+        </div>
+        <div class="modal-footer"><button class="btn btn-success" onclick="processStockIn()"><i
+                    class="fas fa-check"></i> Process Stock In</button><button class="btn btn-secondary"
+                onclick="closeModal('stockInModal')"><i class="fas fa-times"></i> Cancel</button></div>
+    </div>
+</div>
+
+<!-- Stock Out Modal -->
+<div id="stockOutModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-arrow-up" style="color: var(--stock-out);"></i> Stock Out</h3><button
+                class="modal-close" onclick="closeModal('stockOutModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="stockOutForm">
+                <div class="form-group"><label class="form-label">Select Item *</label><select class="form-control"
+                        name="item_id" id="stockOutItem" required>
+                        <option value="">Choose Item</option>
+                    </select></div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Quantity *</label><input type="number"
+                            class="form-control" name="quantity" min="1" step="0.01" required></div>
+                    <div class="form-group"><label class="form-label">Available</label><input type="text"
+                            class="form-control" id="stockOutAvailable" readonly></div>
+                </div>
+                <div class="form-group"><label class="form-label">Customer / Destination</label><input type="text"
+                        class="form-control" name="customer"></div>
+                <div class="form-group"><label class="form-label">Reference / Sales Invoice</label><input type="text"
+                        class="form-control" name="reference" placeholder="SINV-2024-001"></div>
+                <div class="form-group"><label class="form-label">Notes</label><textarea class="form-control"
+                        name="notes" rows="2"></textarea></div>
+            </form>
+        </div>
+        <div class="modal-footer"><button class="btn btn-warning" onclick="processStockOut()"><i
+                    class="fas fa-check"></i> Process Stock Out</button><button class="btn btn-secondary"
+                onclick="closeModal('stockOutModal')"><i class="fas fa-times"></i> Cancel</button></div>
+    </div>
+</div>
+
+<!-- QR Code Modal -->
+<div id="qrCodeModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-header">
+            <h3><i class="fas fa-qrcode"></i> Product QR Code</h3><button class="modal-close"
+                onclick="closeModal('qrCodeModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="qr-container" style="text-align: center; padding: 20px;">
+                <div id="qr-code" style="display: flex; justify-content: center;"></div>
+                <div class="qr-data"
+                    style="margin-top: 16px; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 4px; font-family: monospace; font-size: 12px; word-break: break-all;">
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: center; margin-top: 16px;"><button
+                        class="btn btn-secondary" onclick="printQR()"><i class="fas fa-print"></i> Print</button><button
+                        class="btn btn-secondary" onclick="downloadQR()"><i class="fas fa-download"></i>
+                        Download</button></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- QR Scanner Modal -->
+<div id="qrScannerModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-qrcode"></i> Scan Product QR</h3><button class="modal-close"
+                onclick="stopScanner(); closeModal('qrScannerModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="qr-scanner-container"
+                style="position: relative; width: 100%; height: 250px; background: rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden;">
+                <video id="qr-video" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover;"></video>
+                <div class="scanner-overlay"
+                    style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 2px solid var(--accent-blue); pointer-events: none;">
+                </div>
+            </div>
+            <div style="text-align: center; padding: 12px; color: var(--text-dim);" id="scannerStatus">Position QR code
+                within the frame</div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary"
+                onclick="stopScanner(); closeModal('qrScannerModal')"><i class="fas fa-stop"></i> Stop Scanner</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirmationModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body" style="text-align: center; padding: 32px;">
+            <div id="confirmationIcon" class="confirmation-icon warning"><i id="confirmationIconElem"
+                    class="fas fa-exclamation-triangle"></i></div>
+            <h3 id="confirmationTitle" class="confirmation-title">Confirm Action</h3>
+            <p id="confirmationMessage" class="confirmation-message">Are you sure you want to proceed?</p>
+            <div style="display: flex; gap: 16px; justify-content: center;"><button id="confirmYesBtn"
+                    class="btn btn-primary">Yes, Proceed</button><button id="confirmNoBtn" class="btn btn-secondary"
+                    onclick="closeModal('confirmationModal')">Cancel</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Modal -->
+<div id="logoutModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body" style="text-align: center; padding: 32px;">
+            <div class="confirmation-icon warning"><i class="fas fa-sign-out-alt" style="font-size: 36px;"></i></div>
+            <h3 class="confirmation-title">Confirm Logout</h3>
+            <p class="confirmation-message">Are you sure you want to logout?</p>
+            <div style="display: flex; gap: 16px; justify-content: center;"><button
+                    onclick="window.location.href='/logout'" class="btn btn-primary">Yes, Logout</button><button
+                    onclick="closeModal('logoutModal')" class="btn btn-secondary">Cancel</button></div>
+        </div>
+    </div>
+</div>
+
+<a href="/dashboard" class="back-to-dashboard"><i class="fas fa-arrow-left"></i> Back to Main Dashboard</a>
+
+<div class="control-header">
+    <div class="control-title"><i class="fas fa-boxes" style="font-size: 32px; color: var(--accent-blue);"></i>
+        <h1>Stock Control Center</h1>
+    </div>
+    <div class="control-actions"><button class="btn btn-primary" onclick="openModal('createStockModal')"><i
+                class="fas fa-plus-circle"></i> New Stock</button><button class="btn btn-success"
+            onclick="openModal('addItemModal')"><i class="fas fa-cube"></i> Add Item</button><button
+            class="btn btn-info" onclick="openScanner()"><i class="fas fa-camera"></i> Scan QR</button><button
+            class="btn btn-warning" onclick="syncNow()"><i class="fas fa-sync-alt"></i> Sync Now</button></div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon" style="background: rgba(100,255,218,0.1); color: var(--accent-blue);"><i
+                    class="fas fa-warehouse"></i></div><span class="stat-trend">Total</span>
+        </div>
+        <div class="stat-value">{{ total_stocks|default(0) }}</div>
+        <div class="stat-label">Total Stocks</div>
+        <div class="stat-subtitle">{{ active_stocks|default(0) }} active • {{ archived_stocks|default(0) }} archived
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon" style="background: rgba(77,171,247,0.1); color: var(--success);"><i
+                    class="fas fa-box"></i></div><span class="stat-trend">Items</span>
+        </div>
+        <div class="stat-value">{{ total_items|default(0) }}</div>
+        <div class="stat-label">Total Items</div>
+        <div class="stat-subtitle">{{ low_stock_items|length|default(0) }} low • {{ out_of_stock_items|length|default(0)
+            }} out</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon" style="background: rgba(255,209,102,0.1); color: var(--warning);"><i
+                    class="fas fa-money-bill-wave"></i></div><span class="stat-trend">Value</span>
+        </div>
+        <div class="stat-value">{{ format_currency(total_value|default(0)) if format_currency is defined else 'RWF 0' }}
+        </div>
+        <div class="stat-label">Total Value</div>
+        <div class="stat-subtitle">Inventory value</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon" style="background: rgba(100,255,218,0.1); color: var(--accent-blue);"><i
+                    class="fas fa-exchange-alt"></i></div><span class="stat-trend">Pending</span>
+        </div>
+        <div class="stat-value" id="pendingSyncCountStat">0</div>
+        <div class="stat-label">Pending Sync</div>
+        <div class="stat-subtitle">Actions awaiting sync</div>
+    </div>
+</div>
+
+<div class="control-grid">
+    <div class="control-section">
+        <div class="section-header">
+            <h3><i class="fas fa-boxes"></i> Recent Products</h3><a href="/stock/items" class="view-all">View All <i
+                    class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="product-table-container">
+            <table class="product-table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Stock</th>
+                        <th>Qty</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>{% if recent_items is defined and recent_items %}{% for item in recent_items %}<tr>
+                        <td>{{ item.item_name }}</td>
+                        <td>{{ item.stock.stock_name if item.stock else 'N/A' }}</td>
+                        <td>{{ item.current_quantity }} {{ item.unit }}</td>
+                        <td><span class="product-status status-{{ item.status|default('active') }}">{{
+                                item.status|default('active')|capitalize }}</span></td>
+                        <td><button class="action-btn" onclick="viewItem({{ item.id }})" title="View"><i
+                                    class="fas fa-eye"></i></button><button class="action-btn"
+                                onclick="generateItemQR({{ item.id }})" title="QR Code"><i
+                                    class="fas fa-qrcode"></i></button></td>
+                    </tr>{% endfor %}{% else %}<tr>
+                        <td colspan="5" style="text-align:center;padding:20px;"><i class="fas fa-box-open"
+                                style="font-size:32px;color:var(--border-color);margin-bottom:8px;"></i>
+                            <p>No items yet</p>
+                        </td>
+                    </tr>{% endif %}</tbody>
+            </table>
+        </div>
+    </div>
+    <div class="control-section">
+        <div class="section-header">
+            <h3><i class="fas fa-exclamation-triangle" style="color: var(--warning);"></i> Low Stock Alert</h3><a
+                href="/stock/items?status=low" class="view-all">View All</a>
+        </div>
+        <table class="product-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Current</th>
+                    <th>Reorder</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>{% if low_stock_items is defined and low_stock_items %}{% for item in low_stock_items %}<tr>
+                    <td>{{ item.item_name }}</td>
+                    <td>{{ item.current_quantity }} {{ item.unit }}</td>
+                    <td>{{ item.reorder_level }}</td>
+                    <td><span class="product-status quantity-low">Low</span></td>
+                </tr>{% endfor %}{% else %}<tr>
+                    <td colspan="4" style="text-align:center;padding:20px;"><i class="fas fa-check-circle"
+                            style="color:var(--success);font-size:24px;margin-bottom:8px;"></i>
+                        <p>All stock levels good</p>
+                    </td>
+                </tr>{% endif %}</tbody>
+        </table>
+    </div>
+    <div class="control-section">
+        <div class="section-header">
+            <h3><i class="fas fa-exchange-alt"></i> Recent Transactions</h3><a href="/stock/transactions"
+                class="view-all">View All</a>
+        </div>
+        <table class="product-table">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody>{% if recent_transactions is defined and recent_transactions %}{% for transaction in
+                recent_transactions %}<td>
+                <td><span
+                        style="color: {% if transaction.transaction_type == 'in' %}#4dabf7{% elif transaction.transaction_type == 'out' %}#ff6b6b{% else %}#f9c74f{% endif %};"><i
+                            class="fas fa-{% if transaction.transaction_type == 'in' %}arrow-down{% elif transaction.transaction_type == 'out' %}arrow-up{% else %}exchange-alt{% endif %}"></i>
+                        {{ transaction.transaction_type|upper }}</span></td>
+                <td>{{ transaction.item.item_name if transaction.item else 'N/A' }}</td>
+                <td>{{ transaction.quantity }}</td>
+                <td>{% if get_time_ago is defined %}{{ get_time_ago(transaction.created_at) }}{% else %}{{
+                    transaction.created_at.strftime('%Y-%m-%d') if transaction.created_at else 'N/A' }}{% endif %}</td>
+                </tr>{% endfor %}{% else %}<td>
+                <td colspan="4" style="text-align:center;padding:20px;"><i class="fas fa-exchange-alt"
+                        style="font-size:24px;color:var(--border-color);margin-bottom:8px;"></i>
+                    <p>No transactions yet</p>
+                </td>
+                </tr>{% endif %}
+            </tbody>
+        </table>
+    </div>
+    <div class="control-section">
+        <div class="section-header">
+            <h3><i class="fas fa-sync-alt"></i> Sync Queue</h3><span class="sync-state" id="syncStatus"></span>
+        </div>
+        <div id="syncQueue" class="sync-queue">
+            <div style="text-align:center;padding:20px;color:var(--text-dim);"><i class="fas fa-check-circle"
+                    style="color:var(--success);"></i>
+                <p>No pending actions</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="control-section" style="margin-top: 20px;">
+    <div class="section-header">
+        <h3><i class="fas fa-history"></i> Recent Audit Log</h3><a href="#" class="view-all">View Full Log</a>
+    </div>
+    <div class="audit-log" id="auditLog">
+        <div style="text-align:center;padding:20px;color:var(--text-dim);">Loading audit log...</div>
+    </div>
+</div>
+
+<script>
+    // ==================== COMPLETE STOCK CONTROL DASHBOARD SCRIPT ====================
+    // Version: 2.6.0
+    // Includes: Full Stock Operations, QR Code Generation, IndexedDB Sync, Offline Support
+    // Note: Global variables (currentTheme, pendingAction, scanners, db, autoSyncInterval, dbInitialized)
+    // are inherited from parent template stock_base.html
+    const DB_NAME = 'InventorStockDB';
+    const DB_VERSION = 1;
+
+    const STORES = {
+        TRANSACTIONS: 'offline_transactions',
+        ITEMS: 'offline_items',
+        STOCKS: 'offline_stocks',
+        SYNC_QUEUE: 'sync_queue',
+        AUDIT_LOG: 'audit_log'
+    };
+
+    // Declare inherited globals to avoid timing issues with parent template loading
+    let autoSyncInterval = null;
+
+    // ==================== INHERITED FUNCTIONS FROM PARENT TEMPLATE ====================
+    // The following functions are inherited from stock_base.html and should NOT be redefined:
+    // initTheme(), switchTheme(), updateThemeUI(), toggleThemeDropdown(), closeThemeDropdown()
+    // showToast(), escapeHtml(), formatCurrency(), getTimeAgo(), setCurrentDate()
+    // toggleSidebar(), openModal(), closeModal(), showConfirmation()
+
+    // ==================== DASHBOARD-SPECIFIC MODAL OVERRIDE ====================
+    // Override openModal and closeModal for dashboard-specific dropdown data loading
+    const _origOpenModal = window.openModal;
+    function openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        // Load dynamic data based on modal type
+        if (modalId === 'addItemModal') {
+            loadStocksForSelect('itemStockSelect');
+        } else if (modalId === 'stockInModal') {
+            loadItemsForSelect('stockInItem');
+            setupStockInPriceListener();
+        } else if (modalId === 'stockOutModal') {
+            loadItemsForSelect('stockOutItem');
+            setupStockOutQuantityListener();
+        }
+    }
+
+    function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.remove('active');
+        }
+        document.body.style.overflow = 'auto';
+
+        if (modalId === 'qrScannerModal') {
+            stopScanner();
+        }
+    }
+
+    // ==================== DROPDOWN FUNCTIONS ====================
+    async function fetchMessages() {
+        try {
+            const response = await fetch('/api/messages/recent');
+            const data = await response.json();
+            if (data.success) {
+                const unread = (data.messages || []).filter(m => !m.is_read).length;
+                const messagesBadge = document.getElementById('messagesBadge');
+                const sidebarMessageBadge = document.getElementById('sidebarMessageBadge');
+                if (messagesBadge) messagesBadge.textContent = unread || '0';
+                if (sidebarMessageBadge) sidebarMessageBadge.textContent = unread || '';
+                renderMessages(data.messages || []);
+            }
+        } catch (error) {
+            console.error('Fetch messages error:', error);
+        }
+    }
+
+    async function fetchNotifications() {
+        try {
+            const response = await fetch('/api/notifications/recent');
+            const data = await response.json();
+            if (data.success) {
+                const unread = (data.notifications || []).filter(n => !n.is_read).length;
+                const notificationBadge = document.getElementById('notificationBadge');
+                const profileNotificationBadge = document.getElementById('profileNotificationBadge');
+                if (notificationBadge) notificationBadge.textContent = unread || '0';
+                if (profileNotificationBadge) profileNotificationBadge.textContent = unread || '';
+                renderNotifications(data.notifications || []);
+            }
+        } catch (error) {
+            console.error('Fetch notifications error:', error);
+        }
+    }
+
+    function renderMessages(messages) {
+        const container = document.getElementById('messagesList');
+        if (!container) return;
+
+        if (!messages.length) {
+            container.innerHTML = '<div class="empty-state"><i class="fas fa-envelope-open"></i><p>No messages</p></div>';
+            return;
+        }
+
+        let html = '';
+        messages.slice(0, 5).forEach(msg => {
+            html += `
+            <div class="message-item ${!msg.is_read ? 'unread' : ''}" onclick="viewMessage(${msg.id})">
+                <div class="message-avatar">${(msg.sender_name || 'S')[0].toUpperCase()}</div>
+                <div class="message-content">
+                    <div class="message-header">
+                        <span class="message-sender">${escapeHtml(msg.sender_name || 'System')}</span>
+                        <span class="message-time">${typeof getTimeAgo === 'function' ? getTimeAgo(msg.created_at) : new Date(msg.created_at).toLocaleString()}</span>
+                    </div>
+                    <div class="message-subject">${escapeHtml(msg.subject || 'New Message')}</div>
+                    <div class="message-preview">${escapeHtml((msg.content || '').substring(0, 60))}</div>
+                </div>
+            </div>
+        `;
+        });
+        container.innerHTML = html;
+    }
+
+    function renderNotifications(notifications) {
+        const container = document.getElementById('notificationsList');
+        if (!container) return;
+
+        if (!notifications.length) {
+            container.innerHTML = '<div class="empty-state"><i class="fas fa-bell-slash"></i><p>No notifications</p></div>';
+            return;
+        }
+
+        let html = '';
+        notifications.slice(0, 5).forEach(notif => {
+            html += `
+            <div class="notification-item ${!notif.is_read ? 'unread' : ''}" onclick="viewNotification(${notif.id})">
+                <div class="notification-icon"><i class="fas fa-${notif.type || 'bell'}"></i></div>
+                <div class="notification-content">
+                    <div class="notification-header">
+                        <span class="message-sender">${escapeHtml(notif.title || 'Notification')}</span>
+                        <span class="notification-time">${typeof getTimeAgo === 'function' ? getTimeAgo(notif.created_at) : new Date(notif.created_at).toLocaleString()}</span>
+                    </div>
+                    <div class="notification-message">${escapeHtml((notif.message || '').substring(0, 80))}</div>
+                </div>
+            </div>
+        `;
+        });
+        container.innerHTML = html;
+    }
+
+    function toggleMessagesDropdown() {
+        const dropdown = document.getElementById('messagesDropdown');
+        const notificationsDropdown = document.getElementById('notificationsDropdown');
+        if (dropdown) {
+            dropdown.classList.toggle('active');
+            if (notificationsDropdown) notificationsDropdown.classList.remove('active');
+            fetchMessages();
+        }
+    }
+
+    function closeMessagesDropdown() {
+        const dropdown = document.getElementById('messagesDropdown');
+        if (dropdown) dropdown.classList.remove('active');
+    }
+
+    function toggleNotificationsDropdown() {
+        const dropdown = document.getElementById('notificationsDropdown');
+        const messagesDropdown = document.getElementById('messagesDropdown');
+        if (dropdown) {
+            dropdown.classList.toggle('active');
+            if (messagesDropdown) messagesDropdown.classList.remove('active');
+            fetchNotifications();
+        }
+    }
+
+    function closeNotificationsDropdown() {
+        const dropdown = document.getElementById('notificationsDropdown');
+        if (dropdown) dropdown.classList.remove('active');
+    }
+
+    function markAllMessagesRead() {
+        fetch('/api/messages/read-all', { method: 'POST' })
+            .then(() => {
+                fetchMessages();
+                showToast('success', 'Messages', 'All marked read');
+            })
+            .catch(error => console.error('Mark all read error:', error));
+        closeMessagesDropdown();
+    }
+
+    function markAllNotificationsRead() {
+        fetch('/api/notifications/read-all', { method: 'POST' })
+            .then(() => {
+                fetchNotifications();
+                showToast('success', 'Notifications', 'All marked read');
+            })
+            .catch(error => console.error('Mark all read error:', error));
+        closeNotificationsDropdown();
+    }
+
+    function viewAllMessages() {
+        window.location.href = '/messages';
+    }
+
+    function viewAllNotifications() {
+        window.location.href = '/notifications';
+    }
+
+    function viewMessage(id) {
+        window.location.href = `/messages/${id}`;
+    }
+
+    function viewNotification(id) {
+        window.location.href = `/notifications/${id}`;
+    }
+
+    // ==================== SIDEBAR BADGES ====================
+    async function loadSidebarBadges() {
+        try {
+            const response = await fetch('/api/users/badges');
+            const data = await response.json();
+            if (data.success && data.badges) {
+                const b = data.badges;
+                updateBadge('inventionsBadge', b.pending_inventions);
+                updateBadge('ordersBadge', b.pending_orders);
+                updateBadge('expensesBadge', b.pending_expenses);
+                updateBadge('sidebarMessageBadge', b.unread_messages);
+                updateBadge('profileNotificationBadge', b.unread_notifications);
+                updateBadge('messagesBadge', b.unread_messages);
+                updateBadge('notificationBadge', b.unread_notifications);
+
+                const stockLowCount = document.getElementById('stockLowCount');
+                if (stockLowCount) {
+                    if (b.low_stock > 0) {
+                        stockLowCount.textContent = `${b.low_stock} low`;
+                        stockLowCount.style.display = 'inline';
+                    } else {
+                        stockLowCount.style.display = 'none';
+                    }
+                }
+
+                updateBadge('inventoryBadge', b.low_stock, 'warning');
+                updateBadge('budgetsBadge', b.budget_alert, 'warning');
+                updateBadge('approvalsBadge', b.pending_expense_approvals);
+                updateBadge('manageOrdersBadge', b.pending_orders_count);
+                updateBadge('reviewBadge', b.pending_invention_reviews);
+                updateBadge('manufacturingBadge', b.manufacturing_pending);
+                updateBadge('purchaseInvoicesBadge', b.pending_purchase_invoices, 'warning');
+                updateBadge('salesInvoicesBadge', b.pending_sales_invoices);
+                updateBadge('grnsBadge', b.pending_grns);
+                updateBadge('creditNotesBadge', b.pending_credit_notes, 'warning');
+                updateBadge('writeOffsBadge', b.pending_write_offs, 'danger');
+                updateBadge('qrManagerBadge', b.qr_codes_pending);
+                updateBadge('journalEntriesBadge', b.pending_journal_entries);
+                updateBadge('auditLogBadge', b.new_audit_entries);
+                updateBadge('fraudAlertsBadge', b.fraud_alerts, 'danger');
+                updateBadge('reconciliationBadge', b.pending_reconciliation, 'warning');
+                updateBadge('disputesBadge', b.active_disputes, 'danger');
+                updateBadge('unreconciledInvoices', b.unreconciled_invoices, 'warning');
+
+                const pendingAuditCount = document.getElementById('pendingAuditCount');
+                if (pendingAuditCount) {
+                    const total = (b.pending_reconciliation || 0) + (b.fraud_alerts || 0) + (b.active_disputes || 0);
+                    if (total > 0) {
+                        pendingAuditCount.textContent = total;
+                        pendingAuditCount.style.display = 'inline';
+                    } else {
+                        pendingAuditCount.style.display = 'none';
+                    }
+                }
+
+                const manufacturingCount = document.getElementById('manufacturingCount');
+                if (manufacturingCount) {
+                    if (b.manufacturing_pending > 0) {
+                        manufacturingCount.textContent = b.manufacturing_pending;
+                        manufacturingCount.style.display = 'inline';
+                    } else {
+                        manufacturingCount.style.display = 'none';
+                    }
+                }
+
+                const stockItemsBadge = document.getElementById('stockItemsBadge');
+                if (stockItemsBadge && b.total_items) {
+                    stockItemsBadge.textContent = b.total_items;
+                    stockItemsBadge.style.display = 'inline-flex';
+                }
+            }
+        } catch (error) {
+            console.error('Load sidebar badges error:', error);
+        }
+    }
+
+    function updateBadge(id, count, type = 'normal') {
+        const element = document.getElementById(id);
+        if (!element) return;
+
+        const num = parseInt(count) || 0;
+        if (num > 0) {
+            element.textContent = num;
+            element.classList.remove('warning', 'danger', 'success', 'info');
+            if (type === 'warning') element.classList.add('warning');
+            if (type === 'danger') element.classList.add('danger');
+            if (type === 'success') element.classList.add('success');
+            if (type === 'info') element.classList.add('info');
+            element.style.display = 'inline-flex';
+        } else {
+            element.style.display = 'none';
+        }
+    }
+
+    // ==================== STOCK OPERATIONS ====================
+    async function createStock() {
+        const form = document.getElementById('createStockForm');
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+
+        if (!data.stock_name) {
+            showToast('error', 'Error', 'Stock name is required');
+            return;
+        }
+
+        showToast('info', 'Processing', 'Creating stock...');
+
+        try {
+            const response = await fetch('/api/stock/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    stock_name: data.stock_name,
+                    description: data.description,
+                    stock_term: data.stock_term
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                showToast('success', 'Success', 'Stock created successfully');
+                closeModal('createStockModal');
+                form.reset();
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showToast('error', 'Error', result.message || 'Failed to create stock');
+            }
+        } catch (error) {
+            console.error('Create stock error:', error);
+            showToast('error', 'Error', 'Failed to create stock');
+        }
+    }
+
+    async function addItem() {
+        const form = document.getElementById('addItemForm');
+        if (!form || form.tagName !== 'FORM') {
+            showToast('error', 'Error', 'Form not found or invalid');
+            console.error('addItemForm not found or not a form element:', form);
+            return;
+        }
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+
+        if (!data.stock_id) {
+            showToast('error', 'Error', 'Please select a stock');
+            return;
+        }
+
+        if (!data.item_name) {
+            showToast('error', 'Error', 'Item name is required');
+            return;
+        }
+
+        if (!data.unit) {
+            showToast('error', 'Error', 'Unit is required');
+            return;
+        }
+
+        showToast('info', 'Processing', 'Adding item to stock...');
+
+        try {
+            const response = await fetch('/api/stock/items/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    stock_id: parseInt(data.stock_id),
+                    item_name: data.item_name,
+                    category: data.category,
+                    unit: data.unit,
+                    initial_quantity: parseFloat(data.initial_quantity) || 0,
+                    unit_price: parseFloat(data.unit_price) || 0,
+                    reorder_level: parseInt(data.reorder_level) || 5,
+                    description: data.description
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                showToast('success', 'Success', 'Item added successfully');
+                closeModal('addItemModal');
+                form.reset();
+
+                if (result.item_id) {
+                    setTimeout(() => {
+                        generateItemQR(result.item_id);
+                    }, 500);
+                }
+
+                setTimeout(() => location.reload(), 2000);
+            } else {
+                showToast('error', 'Error', result.message || 'Failed to add item');
+            }
+        } catch (error) {
+            console.error('Add item error:', error);
+            showToast('error', 'Error', 'Failed to add item');
+        }
+    }
+
+    async function processStockIn() {
+        const form = document.getElementById('stockInForm');
+        const formData = new FormData(form);
+
+        const itemId = formData.get('item_id');
+        const quantity = parseFloat(formData.get('quantity'));
+        const unitPrice = parseFloat(formData.get('unit_price'));
+        const reference = formData.get('reference');
+        const notes = formData.get('notes');
+
+        if (!itemId) {
+            showToast('error', 'Error', 'Please select an item');
+            return;
+        }
+
+        if (!quantity || quantity <= 0) {
+            showToast('error', 'Error', 'Please enter a valid quantity');
+            return;
+        }
+
+        showToast('info', 'Processing', 'Processing stock in...');
+
+        const transactionData = {
+            item_id: parseInt(itemId),
+            quantity: quantity,
+            unit_price: unitPrice || null,
+            reference: reference,
+            notes: notes,
+            transaction_type: 'in',
+            created_at: new Date().toISOString(),
+            synced: false
+        };
+
+        try {
+            await saveOfflineTransaction(transactionData);
+
+            const response = await fetch('/api/stock/transaction/in', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(transactionData)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                await markTransactionSynced(transactionData);
+                showToast('success', 'Success', 'Stock in processed successfully');
+                closeModal('stockInModal');
+                form.reset();
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showToast('warning', 'Offline Mode', 'Transaction saved locally. Will sync when online.');
+                closeModal('stockInModal');
+                form.reset();
+                updatePendingSyncCount();
+            }
+        } catch (error) {
+            console.error('Stock in error:', error);
+            showToast('warning', 'Offline Mode', 'Transaction saved locally. Will sync when online.');
+            closeModal('stockInModal');
+            form.reset();
+            updatePendingSyncCount();
+        }
+    }
+
+    async function processStockOut() {
+        const form = document.getElementById('stockOutForm');
+        const formData = new FormData(form);
+
+        const itemId = formData.get('item_id');
+        const quantity = parseFloat(formData.get('quantity'));
+        const customer = formData.get('customer');
+        const reference = formData.get('reference');
+        const notes = formData.get('notes');
+
+        if (!itemId) {
+            showToast('error', 'Error', 'Please select an item');
+            return;
+        }
+
+        if (!quantity || quantity <= 0) {
+            showToast('error', 'Error', 'Please enter a valid quantity');
+            return;
+        }
+
+        const select = document.getElementById('stockOutItem');
+        const selectedOption = select.options[select.selectedIndex];
+        const available = parseFloat(selectedOption.getAttribute('data-quantity') || 0);
+
+        if (quantity > available) {
+            showToast('error', 'Error', `Insufficient stock. Available: ${available}`);
+            return;
+        }
+
+        showToast('info', 'Processing', 'Processing stock out...');
+
+        const transactionData = {
+            item_id: parseInt(itemId),
+            quantity: quantity,
+            customer: customer,
+            reference: reference,
+            notes: notes,
+            transaction_type: 'out',
+            created_at: new Date().toISOString(),
+            synced: false
+        };
+
+        try {
+            await saveOfflineTransaction(transactionData);
+
+            const response = await fetch('/api/stock/transaction/out', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(transactionData)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                await markTransactionSynced(transactionData);
+                showToast('success', 'Success', 'Stock out processed successfully');
+                closeModal('stockOutModal');
+                form.reset();
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showToast('warning', 'Offline Mode', 'Transaction saved locally. Will sync when online.');
+                closeModal('stockOutModal');
+                form.reset();
+                updatePendingSyncCount();
+            }
+        } catch (error) {
+            console.error('Stock out error:', error);
+            showToast('warning', 'Offline Mode', 'Transaction saved locally. Will sync when online.');
+            closeModal('stockOutModal');
+            form.reset();
+            updatePendingSyncCount();
+        }
+    }
+
+    // ==================== LOAD DROPDOWN DATA ====================
+    async function loadStocksForSelect(selectId) {
+        try {
+            const response = await fetch('/api/stock/list');
+            const data = await response.json();
+
+            const select = document.getElementById(selectId);
+            if (!select) return;
+
+            select.innerHTML = '<option value="">Choose Stock</option>';
+
+            if (data.success && data.stocks && data.stocks.length > 0) {
+                data.stocks.forEach(stock => {
+                    const option = document.createElement('option');
+                    option.value = stock.id;
+                    option.textContent = `${stock.name} (${stock.item_count || 0} items)`;
+                    select.appendChild(option);
+                });
+            } else {
+                select.innerHTML = '<option value="">No stocks available. Please create a stock first.</option>';
+            }
+        } catch (error) {
+            console.error('Load stocks error:', error);
+            const select = document.getElementById(selectId);
+            if (select) {
+                select.innerHTML = '<option value="">Error loading stocks. Please refresh.</option>';
+            }
+        }
+    }
+
+    async function loadItemsForSelect(selectId) {
+        try {
+            const response = await fetch('/api/stock/items');
+            const data = await response.json();
+
+            const select = document.getElementById(selectId);
+            if (!select) return;
+
+            select.innerHTML = '<option value="">Choose Item</option>';
+
+            if (data.success && data.items && data.items.length > 0) {
+                data.items.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = `${item.item_name} (${item.current_quantity} ${item.unit})`;
+                    option.setAttribute('data-quantity', item.current_quantity);
+                    option.setAttribute('data-price', item.unit_price || 0);
+                    select.appendChild(option);
+                });
+            } else {
+                select.innerHTML = '<option value="">No items available. Please add items first.</option>';
+            }
+        } catch (error) {
+            console.error('Load items error:', error);
+            const select = document.getElementById(selectId);
+            if (select) {
+                select.innerHTML = '<option value="">Error loading items. Please refresh.</option>';
+            }
+        }
+    }
+
+    function setupStockInPriceListener() {
+        const stockInSelect = document.getElementById('stockInItem');
+        if (stockInSelect) {
+            stockInSelect.onchange = function () {
+                const selected = this.options[this.selectedIndex];
+                const price = selected.getAttribute('data-price') || '0';
+                const priceField = document.getElementById('stockInPrice');
+                if (priceField) priceField.value = price;
+            };
+        }
+    }
+
+    function setupStockOutQuantityListener() {
+        const stockOutSelect = document.getElementById('stockOutItem');
+        if (stockOutSelect) {
+            stockOutSelect.onchange = function () {
+                const selected = this.options[this.selectedIndex];
+                const available = selected.getAttribute('data-quantity') || '0';
+                const availableField = document.getElementById('stockOutAvailable');
+                if (availableField) availableField.value = available;
+            };
+        }
+    }
+
+    // ==================== QR CODE FUNCTIONS ====================
+    let currentQRData = null;
+
+    async function generateItemQR(itemId) {
+        try {
+            const response = await fetch(`/api/stock/items/${itemId}`);
+            const result = await response.json();
+
+            if (result.success && result.item) {
+                const item = result.item;
+
+                const qrData = {
+                    type: 'product',
+                    version: '1.0',
+                    item_id: item.id,
+                    item_name: item.item_name,
+                    stock_name: item.stock?.stock_name || 'N/A',
+                    current_quantity: item.current_quantity,
+                    unit: item.unit,
+                    unit_price: item.unit_price,
+                    category: item.category,
+                    status: item.status,
+                    location: item.location || '',
+                    qr_code: item.qr_code || `ITEM-${item.id}`,
+                    generated_at: new Date().toISOString(),
+                    url: `${window.location.origin}/stock/items?item_id=${item.id}`
+                };
+
+                const qrString = JSON.stringify(qrData);
+                const qrContainer = document.getElementById('qr-code');
+                if (qrContainer) {
+                    qrContainer.innerHTML = '';
+
+                    // Create canvas element for QR code
+                    const canvas = document.createElement('canvas');
+                    QRCode.toCanvas(canvas, qrString, {
+                        width: 250,
+                        margin: 2,
+                        color: { dark: '#000000', light: '#ffffff' },
+                        errorCorrectionLevel: 'H'
+                    }).then(() => {
+                        // Success callback
+                        qrContainer.appendChild(canvas);
+
+                        const qrDataDiv = document.querySelector('.qr-data');
+                        if (qrDataDiv) {
+                            qrDataDiv.innerHTML = `
+                            <strong>${typeof escapeHtml === 'function' ? escapeHtml(item.item_name) : item.item_name}</strong><br>
+                            Stock: ${typeof escapeHtml === 'function' ? escapeHtml(item.stock?.stock_name || 'N/A') : (item.stock?.stock_name || 'N/A')}<br>
+                            Quantity: ${item.current_quantity} ${item.unit}<br>
+                            Price: ${typeof formatCurrency === 'function' ? formatCurrency(item.unit_price) : `RWF ${item.unit_price || 0}`}<br>
+                            ID: ${item.id}
+                        `;
+                        }
+
+                        currentQRData = { canvas: canvas, item: item, qrString: qrString };
+                    }).catch((err) => {
+                        console.error('QR generation error:', err);
+                        showToast('error', 'Error', 'Failed to generate QR code');
+                    });
+                }
+
+                openModal('qrCodeModal');
+            } else {
+                showToast('error', 'Error', 'Item not found');
+            }
+        } catch (error) {
+            console.error('QR generation error:', error);
+            showToast('error', 'Error', 'Failed to generate QR code');
+        }
+    }
+
+    function printQR() {
+        if (!currentQRData) return;
+
+        const printWindow = window.open('', '_blank');
+        const item = currentQRData.item;
+        const qrDataUrl = currentQRData.canvas.toDataURL();
+
+        printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>QR Code - ${typeof escapeHtml === 'function' ? escapeHtml(item.item_name) : item.item_name}</title>
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    min-height: 100vh;
+                    margin: 0;
+                    padding: 20px;
+                }
+                .qr-container {
+                    text-align: center;
+                    padding: 20px;
+                    border: 1px solid #ddd;
+                    border-radius: 8px;
+                    max-width: 400px;
+                }
+                .qr-image { margin: 20px 0; }
+                .product-info {
+                    margin-top: 20px;
+                    text-align: left;
+                    border-top: 1px solid #eee;
+                    padding-top: 20px;
+                }
+                h3 { margin: 0 0 10px 0; }
+                p { margin: 5px 0; }
+                @media print {
+                    body { margin: 0; padding: 0; }
+                    .no-print { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="qr-container">
+                <h2>Product QR Code</h2>
+                <div class="qr-image">
+                    <img src="${qrDataUrl}" width="200" height="200">
+                </div>
+                <div class="product-info">
+                    <h3>${typeof escapeHtml === 'function' ? escapeHtml(item.item_name) : item.item_name}</h3>
+                    <p><strong>Stock:</strong> ${typeof escapeHtml === 'function' ? escapeHtml(item.stock?.stock_name || 'N/A') : (item.stock?.stock_name || 'N/A')}</p>
+                    <p><strong>Quantity:</strong> ${item.current_quantity} ${item.unit}</p>
+                    <p><strong>Price:</strong> ${typeof formatCurrency === 'function' ? formatCurrency(item.unit_price) : `RWF ${item.unit_price || 0}`}</p>
+                    <p><strong>ID:</strong> ${item.id}</p>
+                </div>
+                <div class="no-print" style="margin-top: 20px;">
+                    <button onclick="window.print()">Print</button>
+                    <button onclick="window.close()">Close</button>
+                </div>
+            </div>
+        </body>
+        </html>
+    `);
+        printWindow.document.close();
+    }
+
+    function downloadQR() {
+        if (!currentQRData) return;
+
+        const canvas = currentQRData.canvas;
+        const link = document.createElement('a');
+        const itemName = currentQRData.item.item_name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+        link.download = `qr_${itemName}_${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        showToast('success', 'Downloaded', 'QR code saved to your device');
+    }
+
+    // ==================== QR SCANNER FUNCTIONS ====================
+    async function openScanner() {
+        openModal('qrScannerModal');
+
+        try {
+            scanners.stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment' }
+            });
+
+            scanners.video = document.getElementById('qr-video');
+            if (scanners.video) {
+                scanners.video.srcObject = scanners.stream;
+                await scanners.video.play();
+                scanners.active = true;
+                startScanning();
+            }
+        } catch (err) {
+            console.error('Camera error:', err);
+            showToast('error', 'Camera Error', 'Could not access camera');
+        }
+    }
+
+    function stopScanner() {
+        if (scanners.stream) {
+            scanners.stream.getTracks().forEach(track => track.stop());
+            scanners.active = false;
+        }
+    }
+
+    function startScanning() {
+        if (!scanners.active || !scanners.video) return;
+
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+
+        function scan() {
+            if (!scanners.active || !scanners.video || scanners.video.paused || scanners.video.ended) {
+                return;
+            }
+
+            if (scanners.video.readyState === scanners.video.HAVE_ENOUGH_DATA) {
+                canvas.width = scanners.video.videoWidth;
+                canvas.height = scanners.video.videoHeight;
+                context.drawImage(scanners.video, 0, 0, canvas.width, canvas.height);
+
+                const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                    inversionAttempts: "dontInvert",
+                });
+
+                if (code) {
+                    try {
+                        const qrData = JSON.parse(code.data);
+                        if (qrData.type === 'product' && qrData.item_id) {
+                            handleScannedProduct(qrData);
+                            return;
+                        }
+                    } catch (e) {
+                        if (code.data.startsWith('ITEM-')) {
+                            const itemId = code.data.replace('ITEM-', '');
+                            handleScannedProduct({ item_id: parseInt(itemId) });
+                            return;
+                        }
+                    }
+                }
+            }
+
+            requestAnimationFrame(scan);
+        }
+
+        scan();
+    }
+
+    async function handleScannedProduct(qrData) {
+        stopScanner();
+        closeModal('qrScannerModal');
+
+        try {
+            const response = await fetch(`/api/stock/items/${qrData.item_id}`);
+            const result = await response.json();
+
+            if (result.success && result.item) {
+                const item = result.item;
+
+                showToast('success', 'Product Found', `${item.item_name} - Stock: ${item.current_quantity} ${item.unit}`);
+
+                setTimeout(() => {
+                    if (confirm(`View details for ${item.item_name}?`)) {
+                        window.location.href = `/stock/items?item_id=${item.id}`;
+                    }
+                }, 500);
+            } else {
+                showToast('error', 'Error', 'Product not found');
+            }
+        } catch (error) {
+            console.error('Handle scanned product error:', error);
+            showToast('error', 'Error', 'Failed to load product details');
+        }
+    }
+
+    // ==================== INDEXEDDB SYNC SYSTEM ====================
+    function initIndexedDB() {
+        return new Promise((resolve, reject) => {
+            // Check if IndexedDB is available
+            if (!window.indexedDB) {
+                console.warn('IndexedDB not supported in this browser');
+                reject(new Error('IndexedDB not supported'));
+                return;
+            }
+
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+            request.onerror = () => {
+                console.error('IndexedDB error:', request.error);
+                dbInitialized = false;
+                reject(request.error);
+            };
+
+            request.onsuccess = () => {
+                db = request.result;
+                dbInitialized = true;
+                console.log('IndexedDB initialized successfully');
+
+                // Handle database close/reopen events
+                db.onclose = () => {
+                    console.warn('IndexedDB connection closed');
+                    dbInitialized = false;
+                };
+
+                db.onversionchange = () => {
+                    db.close();
+                    console.warn('IndexedDB version change, reloading...');
+                    initIndexedDB();
+                };
+
+                resolve(db);
+            };
+
+            request.onupgradeneeded = (event) => {
+                const database = event.target.result;
+                const oldVersion = event.oldVersion;
+                console.log(`Upgrading IndexedDB from version ${oldVersion} to ${DB_VERSION}`);
+
+                // Create stores if they don't exist
+                if (!database.objectStoreNames.contains(STORES.TRANSACTIONS)) {
+                    const transactionStore = database.createObjectStore(STORES.TRANSACTIONS, {
+                        keyPath: 'id',
+                        autoIncrement: true
+                    });
+                    transactionStore.createIndex('synced', 'synced');
+                    transactionStore.createIndex('created_at', 'created_at');
+                    transactionStore.createIndex('transaction_type', 'transaction_type');
+                }
+
+                if (!database.objectStoreNames.contains(STORES.ITEMS)) {
+                    const itemStore = database.createObjectStore(STORES.ITEMS, {
+                        keyPath: 'id'
+                    });
+                    itemStore.createIndex('stock_id', 'stock_id');
+                    itemStore.createIndex('updated_at', 'updated_at');
+                }
+
+                if (!database.objectStoreNames.contains(STORES.STOCKS)) {
+                    const stockStore = database.createObjectStore(STORES.STOCKS, {
+                        keyPath: 'id'
+                    });
+                    stockStore.createIndex('updated_at', 'updated_at');
+                }
+
+                if (!database.objectStoreNames.contains(STORES.SYNC_QUEUE)) {
+                    const syncStore = database.createObjectStore(STORES.SYNC_QUEUE, {
+                        keyPath: 'id',
+                        autoIncrement: true
+                    });
+                    syncStore.createIndex('type', 'type');
+                    syncStore.createIndex('created_at', 'created_at');
+                    syncStore.createIndex('status', 'status');
+                }
+
+                if (!database.objectStoreNames.contains(STORES.AUDIT_LOG)) {
+                    const auditStore = database.createObjectStore(STORES.AUDIT_LOG, {
+                        keyPath: 'id',
+                        autoIncrement: true
+                    });
+                    auditStore.createIndex('created_at', 'created_at');
+                    auditStore.createIndex('action', 'action');
+                }
+            };
+        });
+    }
+
+    async function saveOfflineTransaction(transaction) {
+        if (!db || !dbInitialized) {
+            try {
+                await initIndexedDB();
+            } catch (e) {
+                console.error('Cannot save offline transaction: IndexedDB not available', e);
+                return null;
+            }
+        }
+
+        if (!db || !dbInitialized || !db.objectStoreNames.contains(STORES.TRANSACTIONS)) {
+            console.error('IndexedDB not available or store missing');
+            return null;
+        }
+
+        return new Promise((resolve, reject) => {
+            try {
+                const transactionObj = db.transaction([STORES.TRANSACTIONS], 'readwrite');
+                const store = transactionObj.objectStore(STORES.TRANSACTIONS);
+
+                const data = {
+                    ...transaction,
+                    synced: false,
+                    retry_count: 0,
+                    saved_at: new Date().toISOString()
+                };
+
+                const request = store.add(data);
+
+                request.onsuccess = () => {
+                    addToSyncQueue('transaction', data);
+                    addToAuditLog('transaction_created', { type: transaction.transaction_type, item_id: transaction.item_id });
+                    updatePendingSyncCount();
+                    resolve(request.result);
+                };
+
+                request.onerror = () => {
+                    console.error('Save offline transaction error:', request.error);
+                    reject(request.error);
+                };
+            } catch (e) {
+                console.error('Exception saving offline transaction:', e);
+                reject(e);
+            }
+        });
+    }
+
+    async function addToSyncQueue(type, data) {
+        if (!db || !dbInitialized) {
+            try {
+                await initIndexedDB();
+            } catch (e) {
+                console.error('Cannot add to sync queue:', e);
+                return;
+            }
+        }
+
+        if (!db || !dbInitialized || !db.objectStoreNames.contains(STORES.SYNC_QUEUE)) return;
+
+        try {
+            const transaction = db.transaction([STORES.SYNC_QUEUE], 'readwrite');
+            const store = transaction.objectStore(STORES.SYNC_QUEUE);
+
+            const syncItem = {
+                type: type,
+                data: data,
+                created_at: new Date().toISOString(),
+                attempts: 0,
+                status: 'pending'
+            };
+
+            store.add(syncItem);
+        } catch (e) {
+            console.error('Add to sync queue error:', e);
+        }
+    }
+
+    async function addToAuditLog(action, details) {
+        if (!db || !dbInitialized) {
+            try {
+                await initIndexedDB();
+            } catch (e) {
+                console.error('Cannot add to audit log:', e);
+                return;
+            }
+        }
+
+        if (!db || !dbInitialized || !db.objectStoreNames.contains(STORES.AUDIT_LOG)) return;
+
+        try {
+            const transaction = db.transaction([STORES.AUDIT_LOG], 'readwrite');
+            const store = transaction.objectStore(STORES.AUDIT_LOG);
+
+            const logEntry = {
+                action: action,
+                details: details,
+                created_at: new Date().toISOString(),
+                user_agent: navigator.userAgent
+            };
+
+            store.add(logEntry);
+        } catch (e) {
+            console.error('Add to audit log error:', e);
+        }
+    }
+
+    async function markTransactionSynced(transaction) {
+        if (!db || !dbInitialized) return;
+
+        try {
+            const transactionObj = db.transaction([STORES.TRANSACTIONS], 'readwrite');
+            const store = transactionObj.objectStore(STORES.TRANSACTIONS);
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                const items = request.result || [];
+                for (const item of items) {
+                    if (item.created_at === transaction.created_at &&
+                        item.item_id === transaction.item_id &&
+                        item.quantity === transaction.quantity) {
+                        item.synced = true;
+                        item.synced_at = new Date().toISOString();
+                        store.put(item);
+                        break;
+                    }
+                }
+            };
+        } catch (e) {
+            console.error('Mark transaction synced error:', e);
+        }
+    }
+
+    async function getPendingSyncCount() {
+        if (!db || !dbInitialized) {
+            try {
+                await initIndexedDB();
+            } catch (e) {
+                console.warn('IndexedDB not available:', e);
+                return 0;
+            }
+        }
+
+        if (!db || !dbInitialized || !db.objectStoreNames.contains(STORES.TRANSACTIONS)) {
+            console.warn('Transactions store not available');
+            return 0;
+        }
+
+        return new Promise((resolve) => {
+            try {
+                const transaction = db.transaction([STORES.TRANSACTIONS], 'readonly');
+                const store = transaction.objectStore(STORES.TRANSACTIONS);
+                const request = store.getAll();
+
+                request.onsuccess = () => {
+                    const items = request.result || [];
+                    const count = items.filter(item => item.synced === false).length;
+                    resolve(count);
+                };
+
+                request.onerror = () => {
+                    console.error('Error getting pending count:', request.error);
+                    resolve(0);
+                };
+            } catch (e) {
+                console.error('Exception in getPendingSyncCount:', e);
+                resolve(0);
+            }
+        });
+    }
+
+    async function updatePendingSyncCount() {
+        try {
+            const count = await getPendingSyncCount();
+            console.log('Pending sync count:', count);
+
+            const pendingElements = document.querySelectorAll('#pendingSyncCount, #pendingSyncCountStat');
+            pendingElements.forEach(element => {
+                if (element) {
+                    element.textContent = count;
+                    if (count > 0) {
+                        element.style.display = 'inline-flex';
+                    } else {
+                        element.style.display = 'none';
+                    }
+                }
+            });
+
+            const syncBadge = document.querySelector('.sync-badge .pending-count');
+            if (syncBadge) {
+                if (count > 0) {
+                    syncBadge.textContent = count;
+                    syncBadge.style.display = 'inline-flex';
+                } else {
+                    syncBadge.style.display = 'none';
+                }
+            }
+
+            const localCount = document.getElementById('localCount');
+            if (localCount) {
+                localCount.textContent = count;
+            }
+
+            await displaySyncQueue();
+        } catch (error) {
+            console.error('Update pending sync count error:', error);
+            const pendingElements = document.querySelectorAll('#pendingSyncCount, #pendingSyncCountStat');
+            pendingElements.forEach(element => {
+                if (element) {
+                    element.textContent = '0';
+                    element.style.display = 'none';
+                }
+            });
+        }
+    }
+
+    async function displaySyncQueue() {
+        const container = document.getElementById('syncQueue');
+        if (!container) return;
+
+        if (!db || !dbInitialized || !db.objectStoreNames.contains(STORES.TRANSACTIONS)) {
+            container.innerHTML = `
+            <div style="text-align:center;padding:20px;color:var(--text-dim);">
+                <i class="fas fa-database" style="font-size:32px;margin-bottom:8px;"></i>
+                <p>Storage not available</p>
+            </div>
+        `;
+            return;
+        }
+
+        try {
+            const transaction = db.transaction([STORES.TRANSACTIONS], 'readonly');
+            const store = transaction.objectStore(STORES.TRANSACTIONS);
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                const items = request.result || [];
+                const pendingItems = items.filter(item => item.synced === false);
+
+                if (pendingItems.length === 0) {
+                    container.innerHTML = `
+                    <div style="text-align:center;padding:20px;color:var(--text-dim);">
+                        <i class="fas fa-check-circle" style="color:var(--success);font-size:32px;margin-bottom:8px;"></i>
+                        <p>All data synced</p>
+                    </div>
+                `;
+                    return;
+                }
+
+                let html = '<div class="sync-queue-list">';
+                pendingItems.slice(0, 10).forEach(item => {
+                    const typeIcon = item.transaction_type === 'in' ? 'arrow-down' : 'arrow-up';
+                    const typeColor = item.transaction_type === 'in' ? '#4dabf7' : '#ff6b6b';
+                    const itemName = item.item_name || `Item #${item.item_id}`;
+                    html += `
+                    <div class="sync-item" style="padding:12px;border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <i class="fas fa-${typeIcon}" style="color:${typeColor}"></i>
+                            <div>
+                                <div style="font-weight:600;">${escapeHtml(itemName)}</div>
+                                <div style="font-size:11px;color:var(--text-dim);">Qty: ${item.quantity} • ${new Date(item.created_at).toLocaleString()}</div>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="sync-status" style="background:rgba(255,209,102,0.15);color:var(--warning);padding:2px 8px;border-radius:12px;font-size:11px;">
+                                <i class="fas fa-clock"></i> Pending
+                            </span>
+                        </div>
+                    </div>
+                `;
+                });
+                if (pendingItems.length > 10) {
+                    html += `<div style="padding:12px;text-align:center;"><small>+${pendingItems.length - 10} more items</small></div>`;
+                }
+                html += '</div>';
+                container.innerHTML = html;
+            };
+
+            request.onerror = () => {
+                container.innerHTML = `
+                <div style="text-align:center;padding:20px;color:var(--text-dim);">
+                    <i class="fas fa-exclamation-triangle" style="font-size:32px;margin-bottom:8px;"></i>
+                    <p>Error loading sync queue</p>
+                </div>
+            `;
+            };
+        } catch (e) {
+            console.error('Display sync queue error:', e);
+            container.innerHTML = `
+            <div style="text-align:center;padding:20px;color:var(--text-dim);">
+                <i class="fas fa-exclamation-triangle" style="font-size:32px;margin-bottom:8px;"></i>
+                <p>Error loading sync queue</p>
+            </div>
+        `;
+        }
+    }
+
+    async function syncNow() {
+        if (!navigator.onLine) {
+            showToast('warning', 'Offline', 'Cannot sync while offline. Please check your connection.');
+            return;
+        }
+
+        showToast('info', 'Syncing', 'Synchronizing data with server...');
+
+        try {
+            if (!db || !dbInitialized) {
+                await initIndexedDB();
+            }
+
+            if (!db || !dbInitialized || !db.objectStoreNames.contains(STORES.TRANSACTIONS)) {
+                showToast('error', 'Sync Failed', 'Storage not available');
+                return;
+            }
+
+            const transaction = db.transaction([STORES.TRANSACTIONS], 'readonly');
+            const store = transaction.objectStore(STORES.TRANSACTIONS);
+            const request = store.getAll();
+
+            request.onsuccess = async () => {
+                const items = request.result || [];
+                const unsyncedItems = items.filter(item => item.synced === false);
+
+                if (unsyncedItems.length === 0) {
+                    showToast('success', 'Sync Complete', 'All data is already synced');
+                    return;
+                }
+
+                let synced = 0;
+                let failed = 0;
+
+                for (const item of unsyncedItems) {
+                    try {
+                        const endpoint = item.transaction_type === 'in'
+                            ? '/api/stock/transaction/in'
+                            : '/api/stock/transaction/out';
+
+                        const response = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(item)
+                        });
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            await markTransactionSynced(item);
+                            synced++;
+                        } else {
+                            failed++;
+                        }
+                    } catch (error) {
+                        console.error('Sync failed for item:', item);
+                        failed++;
+                    }
+                }
+
+                if (failed === 0) {
+                    showToast('success', 'Sync Complete', `${synced} transaction(s) synced successfully`);
+                } else {
+                    showToast('warning', 'Partial Sync', `${synced} synced, ${failed} failed`);
+                }
+
+                await updatePendingSyncCount();
+                await loadDashboardData();
+            };
+
+            request.onerror = () => {
+                showToast('error', 'Sync Failed', 'Could not read offline data');
+            };
+        } catch (error) {
+            console.error('Sync error:', error);
+            showToast('error', 'Sync Failed', 'Could not synchronize data');
+        }
+    }
+
+    function openSyncCenter() {
+        window.location.href = '/stock/sync';
+    }
+
+    // ==================== DASHBOARD DATA FUNCTIONS ====================
+    async function loadDashboardData() {
+        try {
+            const response = await fetch('/api/stock/dashboard-data');
+            const data = await response.json();
+
+            if (data.success) {
+                await cacheDashboardData(data);
+                updateDashboardUI(data);
+            }
+        } catch (error) {
+            console.error('Fetch dashboard error, loading from cache:', error);
+            const cachedData = await getCachedDashboardData();
+            if (cachedData) {
+                updateDashboardUI(cachedData);
+                showToast('info', 'Offline Mode', 'Showing cached data');
+            } else {
+                console.log('No cached data available');
+            }
+        }
+    }
+
+    async function cacheDashboardData(data) {
+        if (!db || !dbInitialized) {
+            try {
+                await initIndexedDB();
+            } catch (e) {
+                return;
+            }
+        }
+
+        if (!db || !dbInitialized) return;
+
+        try {
+            if (db.objectStoreNames.contains(STORES.ITEMS) && data.items) {
+                const transaction = db.transaction([STORES.ITEMS], 'readwrite');
+                const store = transaction.objectStore(STORES.ITEMS);
+                data.items.forEach(item => {
+                    store.put({ ...item, cached_at: new Date().toISOString() });
+                });
+            }
+
+            if (db.objectStoreNames.contains(STORES.STOCKS) && data.stocks) {
+                const transaction = db.transaction([STORES.STOCKS], 'readwrite');
+                const store = transaction.objectStore(STORES.STOCKS);
+                data.stocks.forEach(stock => {
+                    store.put({ ...stock, cached_at: new Date().toISOString() });
+                });
+            }
+        } catch (e) {
+            console.error('Cache dashboard data error:', e);
+        }
+    }
+
+    async function getCachedDashboardData() {
+        if (!db || !dbInitialized) {
+            try {
+                await initIndexedDB();
+            } catch (e) {
+                return null;
+            }
+        }
+
+        if (!db || !dbInitialized) return null;
+
+        return new Promise((resolve) => {
+            const items = [];
+            const stocks = [];
+            let itemsDone = false;
+            let stocksDone = false;
+
+            function checkComplete() {
+                if (itemsDone && stocksDone) {
+                    resolve({ items, stocks, success: true, fromCache: true });
+                }
+            }
+
+            if (db.objectStoreNames.contains(STORES.ITEMS)) {
+                const itemTransaction = db.transaction([STORES.ITEMS], 'readonly');
+                const itemStore = itemTransaction.objectStore(STORES.ITEMS);
+                const itemRequest = itemStore.getAll();
+
+                itemRequest.onsuccess = () => {
+                    items.push(...(itemRequest.result || []));
+                    itemsDone = true;
+                    checkComplete();
+                };
+
+                itemRequest.onerror = () => {
+                    itemsDone = true;
+                    checkComplete();
+                };
+            } else {
+                itemsDone = true;
+                checkComplete();
+            }
+
+            if (db.objectStoreNames.contains(STORES.STOCKS)) {
+                const stockTransaction = db.transaction([STORES.STOCKS], 'readonly');
+                const stockStore = stockTransaction.objectStore(STORES.STOCKS);
+                const stockRequest = stockStore.getAll();
+
+                stockRequest.onsuccess = () => {
+                    stocks.push(...(stockRequest.result || []));
+                    stocksDone = true;
+                    checkComplete();
+                };
+
+                stockRequest.onerror = () => {
+                    stocksDone = true;
+                    checkComplete();
+                };
+            } else {
+                stocksDone = true;
+                checkComplete();
+            }
+        });
+    }
+
+    function updateDashboardUI(data) {
+        if (data.total_stocks !== undefined) {
+            const statValue = document.querySelector('.stat-card:first-child .stat-value');
+            if (statValue) statValue.textContent = data.total_stocks;
+        }
+
+        if (data.total_items !== undefined) {
+            const statValues = document.querySelectorAll('.stat-card');
+            if (statValues[1]) {
+                const statValue = statValues[1].querySelector('.stat-value');
+                if (statValue) statValue.textContent = data.total_items;
+            }
+        }
+
+        if (data.total_value !== undefined) {
+            const statValues = document.querySelectorAll('.stat-card');
+            if (statValues[2]) {
+                const statValue = statValues[2].querySelector('.stat-value');
+                if (statValue) statValue.textContent = typeof formatCurrency === 'function' ? formatCurrency(data.total_value) : `RWF ${data.total_value || 0}`;
+            }
+        }
+
+        if (data.recent_items && data.recent_items.length > 0) {
+            const tbody = document.querySelector('.product-table tbody');
+            if (tbody && tbody.querySelector('td[colspan="5"]')) {
+                let html = '';
+                data.recent_items.slice(0, 5).forEach(item => {
+                    html += `
+                    <tr>
+                        <td>${escapeHtml(item.item_name)}</td>
+                        <td>${escapeHtml(item.stock?.stock_name || 'N/A')}</td>
+                        <td>${item.current_quantity} ${item.unit}</td>
+                        <td><span class="product-status status-${item.status || 'active'}">${(item.status || 'active').toUpperCase()}</span></td>
+                        <td>
+                            <button class="action-btn" onclick="viewItem(${item.id})" title="View"><i class="fas fa-eye"></i></button>
+                            <button class="action-btn" onclick="generateItemQR(${item.id})" title="QR Code"><i class="fas fa-qrcode"></i></button>
+                        </td>
+                    </tr>
+                `;
+                });
+                tbody.innerHTML = html;
+            }
+        }
+
+        if (data.low_stock_items && data.low_stock_items.length > 0) {
+            const lowStockTable = document.querySelector('.control-section:nth-child(2) .product-table tbody');
+            if (lowStockTable) {
+                let html = '';
+                data.low_stock_items.slice(0, 5).forEach(item => {
+                    html += `
+                    <tr>
+                        <td>${escapeHtml(item.item_name)}</td>
+                        <td>${item.current_quantity} ${item.unit}</td>
+                        <td>${item.reorder_level}</td>
+                        <td><span class="product-status quantity-low" style="background:rgba(255,107,107,0.15);color:#ff6b6b;">Low</span></td>
+                    </tr>
+                `;
+                });
+                lowStockTable.innerHTML = html;
+            }
+        }
+    }
+
+    // ==================== NETWORK MONITORING ====================
+    function initNetworkMonitoring() {
+        window.addEventListener('online', async () => {
+            showToast('success', 'Back Online', 'Connection restored. Syncing data...');
+            await syncNow();
+            updateConnectionStatus(true);
+        });
+
+        window.addEventListener('offline', () => {
+            showToast('warning', 'Offline Mode', 'You are offline. Changes will be saved locally.');
+            updateConnectionStatus(false);
+        });
+
+        updateConnectionStatus(navigator.onLine);
+    }
+
+    function updateConnectionStatus(isOnline) {
+        const statusElement = document.getElementById('connectionStatus');
+        if (statusElement) {
+            if (isOnline) {
+                statusElement.className = 'connection-status online';
+                statusElement.innerHTML = '<i class="fas fa-wifi"></i><span>Online</span>';
+            } else {
+                statusElement.className = 'connection-status offline';
+                statusElement.innerHTML = '<i class="fas fa-wifi-slash"></i><span>Offline</span>';
+            }
+        }
+    }
+
+    function startAutoSync() {
+        if (autoSyncInterval) clearInterval(autoSyncInterval);
+        autoSyncInterval = setInterval(() => {
+            if (navigator.onLine) {
+                syncNow();
+            }
+        }, 5 * 60 * 1000); // Sync every 5 minutes
+    }
+
+    // ==================== NAVIGATION FUNCTIONS ====================
+    function viewItem(itemId) {
+        window.location.href = `/stock/items?item_id=${itemId}`;
+    }
+
+    // ==================== AUDIT LOG FUNCTIONS ====================
+    async function loadAuditLog() {
+        const container = document.getElementById('auditLog');
+        if (!container) return;
+
+        try {
+            const response = await fetch('/api/stock/audit-log');
+            const data = await response.json();
+
+            if (data.success && data.activities && data.activities.length > 0) {
+                let html = '<div class="audit-log-list">';
+                data.activities.slice(0, 10).forEach(activity => {
+                    html += `
+                    <div class="audit-item" style="padding:10px;border-bottom:1px solid var(--border-color);display:flex;gap:12px;">
+                        <i class="fas fa-${activity.icon || 'history'}" style="color:${activity.color || 'var(--accent-blue)'}"></i>
+                        <div style="flex:1;">
+                            <div style="font-size:12px;font-weight:500;">${typeof escapeHtml === 'function' ? escapeHtml(activity.action) : activity.action}</div>
+                            <div style="font-size:11px;color:var(--text-dim);">${typeof escapeHtml === 'function' ? escapeHtml(activity.description) : activity.description}</div>
+                            <div style="font-size:10px;color:var(--text-dim);margin-top:4px;">${activity.time_ago || (typeof getTimeAgo === 'function' ? getTimeAgo(activity.created_at) : new Date(activity.created_at).toLocaleString())}</div>
+                        </div>
+                    </div>
+                `;
+                });
+                html += '</div>';
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-dim);"><i class="fas fa-history"></i><p>No audit log entries</p></div>';
+            }
+        } catch (error) {
+            console.error('Load audit log error:', error);
+            container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-dim);"><i class="fas fa-exclamation-triangle"></i><p>Failed to load audit log</p></div>';
+        }
+    }
+
+    function getAuditIcon(action) {
+        const icons = {
+            'transaction_created': 'exchange-alt',
+            'stock_in': 'arrow-down',
+            'stock_out': 'arrow-up',
+            'item_added': 'cube',
+            'stock_created': 'warehouse'
+        };
+        return icons[action] || 'history';
+    }
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', async function () {
+        // Initialize IndexedDB with error handling
+        try {
+            await initIndexedDB();
+            await updatePendingSyncCount();
+            startAutoSync();
+        } catch (e) {
+            console.warn('IndexedDB not available, offline features disabled:', e);
+            // Hide sync-related UI elements
+            const syncBadge = document.querySelector('.sync-badge');
+            if (syncBadge) syncBadge.style.display = 'none';
+            const syncQueue = document.getElementById('syncQueue');
+            if (syncQueue) {
+                syncQueue.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-dim);"><i class="fas fa-database"></i><p>Offline storage not available</p></div>';
+            }
+            const localCount = document.getElementById('localCount');
+            if (localCount) localCount.textContent = '0';
+        }
+
+        // Initialize network monitoring
+        initNetworkMonitoring();
+
+        // Load dashboard data
+        await loadDashboardData();
+        await loadAuditLog();
+
+        // Initialize UI
+        initTheme();
+        fetchMessages();
+        fetchNotifications();
+        loadSidebarBadges();
+        if (typeof setCurrentDate === 'function') setCurrentDate();
+
+        // Set up confirmation modal buttons
+        const confirmYesBtn = document.getElementById('confirmYesBtn');
+        if (confirmYesBtn) {
+            confirmYesBtn.addEventListener('click', function () {
+                if (pendingAction) {
+                    pendingAction();
+                    pendingAction = null;
+                }
+                closeModal('confirmationModal');
+            });
+        }
+
+        const confirmNoBtn = document.getElementById('confirmNoBtn');
+        if (confirmNoBtn) {
+            confirmNoBtn.addEventListener('click', function () {
+                pendingAction = null;
+                closeModal('confirmationModal');
+            });
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.theme-switcher')) closeThemeDropdown();
+            if (!e.target.closest('.messages-dropdown-container')) closeMessagesDropdown();
+            if (!e.target.closest('.notifications-dropdown-container')) closeNotificationsDropdown();
+        });
+
+        // ESC key handler
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(modal => modal.classList.remove('active'));
+                stopScanner();
+                closeThemeDropdown();
+                closeMessagesDropdown();
+                closeNotificationsDropdown();
+                document.body.style.overflow = 'auto';
+            }
+        });
+
+        // Hide loader after page load
+        setTimeout(() => {
+            const loader = document.getElementById('loadingOverlay');
+            if (loader) loader.style.display = 'none';
+        }, 500);
+
+        console.log('Stock Control Dashboard fully initialized');
+    });
+</script>
+
+{% endblock %}

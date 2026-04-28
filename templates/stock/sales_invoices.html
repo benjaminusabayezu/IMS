@@ -1,0 +1,3563 @@
+{% extends "stock/stock_base.html" %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- ===== TOP NAVIGATION - SAME AS OTHER PAGES ===== -->
+    <nav class="top-nav">
+        <button class="navbar-toggler" type="button" onclick="toggleSidebar()" title="Toggle Sidebar">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <a href="/dashboard" class="nav-logo">
+            <img src="/static/images/logo.png" alt="INVENTOR" style="height: 38px; width: auto;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span style="display: none;">INVENTOR</span>
+        </a>
+
+        <div class="search-wrapper enhanced">
+            <form class="search-form" onsubmit="return false;">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="form-control" id="globalSearch"
+                    placeholder="Search invoices by number, customer, or item..." autocomplete="off">
+                <button type="button" class="search-clear" id="searchClear" style="display: none;">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+                <div class="search-results enhanced" id="searchResults"></div>
+            </form>
+        </div>
+
+        <div class="user-actions">
+            <!-- Theme Switcher -->
+            <div class="theme-switcher">
+                <button class="theme-btn" onclick="toggleThemeDropdown()" title="Switch Theme">
+                    <i class="fas {{ 'fa-sun' if current_theme == 'light' else 'fa-moon' }}"></i>
+                </button>
+                <div class="theme-dropdown" id="themeDropdown">
+                    <div class="theme-option {{ 'active' if current_theme == 'dark' else '' }}"
+                        onclick="switchTheme('dark')">
+                        <i class="fas fa-moon"></i> Dark Mode
+                    </div>
+                    <div class="theme-option {{ 'active' if current_theme == 'light' else '' }}"
+                        onclick="switchTheme('light')">
+                        <i class="fas fa-sun"></i> Light Mode
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Dropdown -->
+            <div class="messages-dropdown-container">
+                <button class="messages-btn" onclick="toggleMessagesDropdown()" title="Messages">
+                    <i class="fas fa-envelope"></i>
+                    {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                    <span class="messages-badge" id="messagesBadge">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </button>
+                <div class="messages-dropdown" id="messagesDropdown">
+                    <div class="dropdown-header">
+                        <h3 class="dropdown-title">
+                            <i class="fas fa-envelope"></i> Messages
+                            {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                            <span class="dropdown-count" id="messagesCount">{{ unread_messages_count }} new</span>
+                            {% endif %}
+                        </h3>
+                        <button class="dropdown-close" onclick="closeMessagesDropdown()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="messages-list" id="messagesList">
+                        {% if recent_messages is defined and recent_messages %}
+                        {% for message in recent_messages %}
+                        <div class="message-item {{ 'unread' if not message.is_read else '' }}"
+                            onclick="viewMessage({{ message.id }})">
+                            <div class="message-avatar">{{ message.sender_initials }}</div>
+                            <div class="message-content">
+                                <div class="message-header">
+                                    <span class="message-sender">{{ message.sender_name }}</span>
+                                    <span class="message-time">{{ message.time_ago }}</span>
+                                </div>
+                                <div class="message-subject">{{ message.subject }}</div>
+                                <div class="message-preview">{{ message.preview }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="empty-state small">
+                            <i class="fas fa-envelope-open"></i>
+                            <p>No messages</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown-footer">
+                        <button class="footer-btn" onclick="markAllMessagesRead()">
+                            <i class="fas fa-check-double"></i> Mark all read
+                        </button>
+                        <button class="footer-btn" onclick="viewAllMessages()">
+                            <i class="fas fa-arrow-right"></i> View all
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications Dropdown -->
+            <div class="notifications-dropdown-container">
+                <button class="notification-btn" onclick="toggleNotificationsDropdown()" title="Notifications">
+                    <i class="fas fa-bell"></i>
+                    {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                    <span class="notification-badge" id="notificationBadge">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </button>
+                <div class="notifications-dropdown" id="notificationsDropdown">
+                    <div class="dropdown-header">
+                        <h3 class="dropdown-title">
+                            <i class="fas fa-bell"></i> Notifications
+                            {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                            <span class="dropdown-count" id="notificationsCount">{{ unread_notifications_count }}
+                                unread</span>
+                            {% endif %}
+                        </h3>
+                        <button class="dropdown-close" onclick="closeNotificationsDropdown()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="notifications-list" id="notificationsList">
+                        {% if recent_notifications is defined and recent_notifications %}
+                        {% for notification in recent_notifications %}
+                        <div class="notification-item {{ 'unread' if not notification.is_read else '' }}"
+                            onclick="viewNotification({{ notification.id }})">
+                            <i class="fas fa-{{ notification.icon }}" style="color: {{ notification.color }};"></i>
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <span class="notification-title">{{ notification.title }}</span>
+                                    <span class="notification-time">{{ notification.time_ago }}</span>
+                                </div>
+                                <div class="notification-message">{{ notification.message }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="empty-state small">
+                            <i class="fas fa-bell-slash"></i>
+                            <p>No notifications</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown-footer">
+                        <button class="footer-btn" onclick="markAllNotificationsRead()">
+                            <i class="fas fa-check-double"></i> Mark all read
+                        </button>
+                        <button class="footer-btn" onclick="viewAllNotifications()">
+                            <i class="fas fa-arrow-right"></i> View all
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Profile -->
+            <div class="user-profile" onclick="window.location.href='/profile'" title="My Profile">
+                <div class="user-avatar" id="userAvatar"
+                    style="background: {{ user.avatar_color if user.avatar_color else 'linear-gradient(45deg, var(--accent-blue), #9d4edd)' }}">
+                    {% if user and user.full_name %}
+                    {{ user.full_name[:2]|upper }}
+                    {% else %}
+                    U
+                    {% endif %}
+                </div>
+                <div class="user-info">
+                    <div class="user-name">
+                        {% if user and user.full_name %}
+                        {{ user.full_name.split(' ')[0] if ' ' in user.full_name else user.full_name }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </div>
+                    <div class="user-role">
+                        {% if user and user.role %}
+                        {{ user.role|capitalize }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== SIDEBAR - COMPLETE WITH ACCOUNTING ===== -->
+    <aside class="sidebar">
+        <div class="sidebar-content">
+            <!-- Main Panel -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-compass"></i> Main
+                    </div>
+                </div>
+                <a href="/dashboard" class="sidebar-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/inventions" class="sidebar-item">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>Inventions</span>
+                    {% if inventions_count is defined and inventions_count > 0 %}
+                    <span class="sidebar-badge" id="inventionsBadge">{{ inventions_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/orders" class="sidebar-item">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span>Orders</span>
+                    {% if pending_orders_count is defined and pending_orders_count > 0 %}
+                    <span class="sidebar-badge" id="ordersBadge">{{ pending_orders_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/expenses" class="sidebar-item">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span>Expenses</span>
+                    {% if pending_expenses_count is defined and pending_expenses_count > 0 %}
+                    <span class="sidebar-badge" id="expensesBadge">{{ pending_expenses_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/messages" class="sidebar-item">
+                    <i class="fas fa-envelope"></i>
+                    <span>Messages</span>
+                    {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                    <span class="sidebar-badge" id="messagesBadgeSidebar">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/reports" class="sidebar-item">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+
+            <!-- Stock Management -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-boxes"></i> Stock
+                    </div>
+                    {% if low_stock_count is defined and low_stock_count > 0 %}
+                    <span class="sidebar-count" id="stockLowCount">{{ low_stock_count }} low</span>
+                    {% endif %}
+                </div>
+                <a href="/stock/dashboard" class="sidebar-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/stock/items" class="sidebar-item">
+                    <i class="fas fa-cubes"></i>
+                    <span>Items</span>
+                    <span class="sidebar-badge" id="stockItemsBadge">{{ total_items if total_items else 0 }}</span>
+                </a>
+                <a href="/stock/transactions" class="sidebar-item">
+                    <i class="fas fa-exchange-alt"></i>
+                    <span>Transactions</span>
+                </a>
+                <a href="/stock/reports" class="sidebar-item">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+
+            <!-- Stock Operations -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-tasks"></i> Ops
+                    </div>
+                </div>
+                <a href="/stock/in" class="sidebar-item">
+                    <i class="fas fa-arrow-down stock-in"></i>
+                    <span>Stock In</span>
+                </a>
+                <a href="/stock/out" class="sidebar-item">
+                    <i class="fas fa-arrow-up stock-out"></i>
+                    <span>Stock Out</span>
+                </a>
+                <a href="/stock/transfers" class="sidebar-item">
+                    <i class="fas fa-exchange-alt stock-transfer"></i>
+                    <span>Transfers</span>
+                </a>
+                <a href="/stock/adjustments" class="sidebar-item">
+                    <i class="fas fa-sliders-h stock-adjust"></i>
+                    <span>Adjust</span>
+                </a>
+                <a href="/stock/returns" class="sidebar-item">
+                    <i class="fas fa-undo-alt stock-return"></i>
+                    <span>Returns</span>
+                </a>
+            </div>
+
+            <!-- Stock Documents (ACTIVE) -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-file-invoice"></i> Stock Docs
+                    </div>
+                </div>
+                <a href="/stock/purchase-invoices" class="sidebar-item">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>Purchase Invoices</span>
+                    {% if pending_purchase_invoices is defined and pending_purchase_invoices > 0 %}
+                    <span class="sidebar-badge warning" id="purchaseInvoicesBadge">{{ pending_purchase_invoices
+                        }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/sales-invoices" class="sidebar-item active">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span>Sales Invoices</span>
+                    {% if pending_sales_invoices is defined and pending_sales_invoices > 0 %}
+                    <span class="sidebar-badge success" id="salesInvoicesBadge">{{ pending_sales_invoices }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/grns" class="sidebar-item">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>GRNs</span>
+                </a>
+            </div>
+
+            <!-- Accounting Documents -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-file-invoice-dollar"></i> Accounting
+                    </div>
+                    <span class="sidebar-count" id="pendingAuditCount">{{ pending_audits if pending_audits else 0
+                        }}</span>
+                </div>
+
+                <!-- Financial Statements -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Financial Statements</div>
+                    <a href="/accounting/journal" class="sidebar-item">
+                        <i class="fas fa-book"></i>
+                        <span>General Journal</span>
+                        <span class="sidebar-badge" id="journalEntriesBadge">{{ journal_entries_count if
+                            journal_entries_count else 0 }}</span>
+                    </a>
+                    <a href="/accounting/ledger" class="sidebar-item">
+                        <i class="fas fa-list-alt"></i>
+                        <span>General Ledger</span>
+                    </a>
+                    <a href="/accounting/trial-balance" class="sidebar-item">
+                        <i class="fas fa-balance-scale"></i>
+                        <span>Trial Balance</span>
+                    </a>
+                </div>
+
+                <!-- Audit Trail -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Audit Trail</div>
+                    <a href="/accounting/audit-log" class="sidebar-item">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Log</span>
+                        <span class="sidebar-badge" id="auditLogBadge">{{ audit_count if audit_count else 0 }}</span>
+                    </a>
+                    <a href="/accounting/fraud-detection" class="sidebar-item">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Fraud Detection</span>
+                        {% if fraud_alerts_count is defined and fraud_alerts_count > 0 %}
+                        <span class="sidebar-badge danger" id="fraudAlertsBadge">{{ fraud_alerts_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/accounting/reconciliation" class="sidebar-item">
+                        <i class="fas fa-check-double"></i>
+                        <span>Reconciliation</span>
+                        {% if reconciliation_count is defined and reconciliation_count > 0 %}
+                        <span class="sidebar-badge warning" id="reconciliationBadge">{{ reconciliation_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+
+            <!-- QR Management -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-qrcode"></i> QR
+                    </div>
+                </div>
+                <a href="#" class="sidebar-item" onclick="openQRGenerator()">
+                    <i class="fas fa-qrcode"></i>
+                    <span>Generator</span>
+                </a>
+                <a href="#" class="sidebar-item" onclick="openQRScanner()">
+                    <i class="fas fa-camera"></i>
+                    <span>Scanner</span>
+                </a>
+                <a href="/stock/qr/manager" class="sidebar-item">
+                    <i class="fas fa-cog"></i>
+                    <span>Manager</span>
+                    <span class="sidebar-badge" id="qrManagerBadge">{{ items_with_qr if items_with_qr else 0 }}</span>
+                </a>
+            </div>
+
+            <!-- Account -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-user-circle"></i> Account
+                    </div>
+                </div>
+                <a href="/profile" class="sidebar-item">
+                    <i class="fas fa-user"></i>
+                    <span>Profile</span>
+                </a>
+                <a href="/profile?tab=notifications" class="sidebar-item">
+                    <i class="fas fa-bell"></i>
+                    <span>Notifications</span>
+                    {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                    <span class="sidebar-badge" id="notificationsBadge">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/profile?tab=security" class="sidebar-item">
+                    <i class="fas fa-lock"></i>
+                    <span>Security</span>
+                </a>
+                <a href="#" class="sidebar-item" onclick="openModal('logoutModal')">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- System Info Footer -->
+        <div class="sidebar-footer">
+            <div class="system-info">
+                <div class="system-info-item">
+                    <i class="fas fa-code-branch"></i>
+                    <span>v2.5.0</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-calendar"></i>
+                    <span id="currentDate">{{ current_date }}</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-file-invoice"></i>
+                    <span id="invoiceCount">{{ total_invoices if total_invoices else 0 }} invoices</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-database"></i>
+                    <span id="userAccess">
+                        {% if user and user.role %}
+                        {{ user.role|capitalize }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header fade-in">
+            <div class="page-title-wrapper">
+                <h1 class="page-title">
+                    <i class="fas fa-file-invoice-dollar" style="color: var(--warning);"></i>
+                    Sales Invoices
+                </h1>
+                <div class="action-buttons-group">
+                    <button class="btn btn-primary" onclick="openCreateInvoiceModal()">
+                        <i class="fas fa-plus-circle"></i> Create Sales Invoice
+                    </button>
+                    <a href="/stock/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                    <a href="/stock/items" class="btn btn-secondary">
+                        <i class="fas fa-cubes"></i> Stock Items
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid four-cards fade-in">
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon total">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                    </div>
+                    <span class="stat-trend">Total</span>
+                </div>
+                <div class="stat-value">{{ total_invoices if total_invoices else 0 }}</div>
+                <div class="stat-label">All Invoices</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon active">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <span class="stat-trend">Pending</span>
+                </div>
+                <div class="stat-value">{{ pending_invoices if pending_invoices else 0 }}</div>
+                <div class="stat-label">Awaiting Payment</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <span class="stat-trend">Paid</span>
+                </div>
+                <div class="stat-value">{{ paid_invoices if paid_invoices else 0 }}</div>
+                <div class="stat-label">Completed</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon qr">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <span class="stat-trend">Total Value</span>
+                </div>
+                <div class="stat-value">{{ format_currency(total_value) if total_value else 'RWF 0' }}</div>
+                <div class="stat-label">All Invoices</div>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="filters-section minimal fade-in">
+            <form id="filterForm" onsubmit="return false;">
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-search"></i> Search
+                        </label>
+                        <div class="filter-input-wrapper">
+                            <i class="fas fa-search input-icon"></i>
+                            <input type="text" class="filter-input" id="searchInput"
+                                placeholder="Invoice #, Customer, Reference...">
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-warehouse"></i> Stock
+                        </label>
+                        <select class="filter-select" id="stockFilter">
+                            <option value="">All Stocks</option>
+                            {% if stocks is defined %}
+                            {% for stock in stocks %}
+                            <option value="{{ stock.id }}">{{ stock.stock_name }}</option>
+                            {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-flag"></i> Status
+                        </label>
+                        <select class="filter-select" id="statusFilter">
+                            <option value="">All Status</option>
+                            <option value="draft">Draft</option>
+                            <option value="sent">Sent</option>
+                            <option value="paid">Paid</option>
+                            <option value="overdue">Overdue</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-money-bill"></i> Payment
+                        </label>
+                        <select class="filter-select" id="paymentFilter">
+                            <option value="">All</option>
+                            <option value="pending">Pending</option>
+                            <option value="partial">Partial</option>
+                            <option value="paid">Paid</option>
+                            <option value="overdue">Overdue</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="button" class="btn btn-primary small" onclick="applyFilters()">
+                        <i class="fas fa-filter"></i> Apply Filters
+                    </button>
+                    <button type="button" class="btn btn-secondary small" onclick="clearFilters()">
+                        <i class="fas fa-times"></i> Clear Filters
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Active Filters Display -->
+        <div class="active-filters fade-in" id="activeFilters" style="display: none;">
+            <div class="active-filters-list" id="activeFiltersList"></div>
+            <button class="clear-filters-btn small" onclick="clearFilters()">
+                <i class="fas fa-times"></i> Clear All
+            </button>
+        </div>
+
+        <!-- Invoices Table -->
+        <div class="content-section minimal fade-in">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-file-invoice-dollar"></i> Sales Invoices
+                    <span class="item-count-badge" id="invoicesCount">{{ invoices|length if invoices else 0 }}</span>
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="exportInvoices()">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button class="btn btn-secondary small" onclick="printInvoices()">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                </div>
+            </div>
+
+            {% if invoices is defined and invoices %}
+            <div class="table-responsive">
+                <table class="data-table" id="invoicesTable">
+                    <thead>
+                        <tr>
+                            <th width="40">
+                                <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()">
+                            </th>
+                            <th>Invoice #</th>
+                            <th>Customer</th>
+                            <th>Stock</th>
+                            <th>Date</th>
+                            <th>Due Date</th>
+                            <th>Items</th>
+                            <th>Subtotal</th>
+                            <th>Tax</th>
+                            <th>Total</th>
+                            <th>Paid</th>
+                            <th>Balance</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invoice in invoices %}
+                        <tr data-invoice-id="{{ invoice.id }}" data-invoice-number="{{ invoice.invoice_number }}"
+                            class="status-{{ invoice.status }}">
+                            <td>
+                                <input type="checkbox" class="invoice-checkbox" value="{{ invoice.id }}"
+                                    onchange="updateSelection()">
+                            </td>
+                            <td class="mono">
+                                <strong>{{ invoice.invoice_number }}</strong>
+                                {% if invoice.reference %}
+                                <div class="item-description">Ref: {{ invoice.reference }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ invoice.customer_name }}</strong>
+                                {% if invoice.customer_contact %}
+                                <div class="item-description">{{ invoice.customer_contact }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if invoice.stock %}
+                                <a href="/stock/manage?stock_id={{ invoice.stock.id }}" class="stock-link">
+                                    {{ invoice.stock.stock_name }}
+                                </a>
+                                {% else %}
+                                —
+                                {% endif %}
+                            </td>
+                            <td>{{ invoice.invoice_date.strftime('%Y-%m-%d') if invoice.invoice_date else '—' }}</td>
+                            <td class="{% if invoice.is_overdue %}overdue-text{% endif %}">
+                                {{ invoice.due_date.strftime('%Y-%m-%d') if invoice.due_date else '—' }}
+                                {% if invoice.is_overdue %}
+                                <span class="badge overdue">Overdue</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ invoice.item_count or 0 }}</td>
+                            <td class="mono">{{ format_currency(invoice.subtotal) if invoice.subtotal else '—' }}</td>
+                            <td class="mono">{{ format_currency(invoice.tax_amount) if invoice.tax_amount else '—' }}
+                            </td>
+                            <td class="mono total-value">{{ format_currency(invoice.total_amount) if
+                                invoice.total_amount else '—' }}</td>
+                            <td class="mono">{{ format_currency(invoice.paid_amount) if invoice.paid_amount else 'RWF 0'
+                                }}</td>
+                            <td class="mono {% if invoice.balance > 0 %}warning-text{% endif %}">
+                                {{ format_currency(invoice.balance) if invoice.balance is defined else
+                                format_currency(invoice.total_amount) }}
+                            </td>
+                            <td>
+                                <span class="status-badge badge-{{ invoice.status }}">
+                                    {{ invoice.status|capitalize if invoice.status else 'Draft' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge payment-{{ invoice.payment_status }}">
+                                    {{ invoice.payment_status|capitalize if invoice.payment_status else 'Pending' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn" onclick="viewInvoice({{ invoice.id }})"
+                                        title="View Invoice">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="action-btn" onclick="downloadInvoice({{ invoice.id }})"
+                                        title="Download PDF">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                    <button class="action-btn" onclick="printInvoice({{ invoice.id }})" title="Print">
+                                        <i class="fas fa-print"></i>
+                                    </button>
+                                    {% if invoice.status == 'draft' %}
+                                    <button class="action-btn" onclick="editInvoice({{ invoice.id }})" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="action-btn" onclick="sendInvoice({{ invoice.id }})"
+                                        title="Send to Customer">
+                                        <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                    {% endif %}
+                                    {% if invoice.status != 'paid' and invoice.status != 'cancelled' %}
+                                    <button class="action-btn success" onclick="recordPayment({{ invoice.id }})"
+                                        title="Record Payment">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </button>
+                                    {% endif %}
+                                    {% if invoice.status == 'paid' %}
+                                    <button class="action-btn" onclick="viewJournalEntry({{ invoice.journal_id }})"
+                                        title="View Journal Entry">
+                                        <i class="fas fa-book"></i>
+                                    </button>
+                                    {% endif %}
+                                    {% if invoice.status == 'draft' %}
+                                    <button class="action-btn delete"
+                                        onclick="confirmDeleteInvoice({{ invoice.id }}, '{{ invoice.invoice_number }}')"
+                                        title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table Footer with Pagination -->
+            <div class="table-footer">
+                <div class="pagination-info">
+                    Showing {{ invoices|length }} invoice{% if invoices|length != 1 %}s{% endif %}
+                </div>
+                {% if total_pages and total_pages > 1 %}
+                <div class="pagination">
+                    <button class="pagination-btn" onclick="changePage({{ page-1 }})" {% if page <=1 %}disabled{% endif
+                        %}>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <span class="pagination-current">Page {{ page }} of {{ total_pages }}</span>
+                    <button class="pagination-btn" onclick="changePage({{ page+1 }})" {% if page>= total_pages
+                        %}disabled{% endif %}>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-file-invoice-dollar"></i>
+                <h3>No Sales Invoices</h3>
+                <p>Create your first sales invoice to start tracking customer payments</p>
+                <button class="btn btn-primary" onclick="openCreateInvoiceModal()">
+                    <i class="fas fa-plus"></i> Create Sales Invoice
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+
+<!-- ===== CREATE/EDIT INVOICE MODAL ===== -->
+<div id="invoiceModal" class="modal-overlay">
+    <div class="modal-content large">
+        <div class="modal-header">
+            <h3 class="modal-title" id="invoiceModalTitle">
+                <i class="fas fa-file-invoice-dollar"></i> Create Sales Invoice
+            </h3>
+            <button class="modal-close" onclick="closeModal('invoiceModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="invoiceForm" onsubmit="return false;">
+                <input type="hidden" name="invoice_id" id="invoiceId">
+
+                <!-- Customer Information -->
+                <div class="form-section">
+                    <h4 class="form-section-title">Customer Information</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Customer Name <span class="required">*</span></label>
+                            <input type="text" class="form-control" name="customer_name" id="customerName" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Customer Contact</label>
+                            <input type="text" class="form-control" name="customer_contact" id="customerContact"
+                                placeholder="Email or Phone">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Customer Address</label>
+                            <textarea class="form-control" name="customer_address" id="customerAddress" rows="2"
+                                placeholder="Address..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Tax ID / VAT Number</label>
+                            <input type="text" class="form-control" name="tax_id" id="taxId"
+                                placeholder="e.g., VAT-123456">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Invoice Details -->
+                <div class="form-section">
+                    <h4 class="form-section-title">Invoice Details</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Invoice Number</label>
+                            <input type="text" class="form-control" name="invoice_number" id="invoiceNumber"
+                                placeholder="Auto-generated if empty">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Reference / PO Number</label>
+                            <input type="text" class="form-control" name="reference" id="reference"
+                                placeholder="Customer PO #">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Invoice Date <span class="required">*</span></label>
+                            <input type="date" class="form-control" name="invoice_date" id="invoiceDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Due Date</label>
+                            <input type="date" class="form-control" name="due_date" id="dueDate">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Stock <span class="required">*</span></label>
+                            <select class="form-control" name="stock_id" id="stockId" required>
+                                <option value="">Select Stock</option>
+                                {% if stocks is defined %}
+                                {% for stock in stocks %}
+                                <option value="{{ stock.id }}">{{ stock.stock_name }}</option>
+                                {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Payment Terms</label>
+                            <select class="form-control" name="payment_terms" id="paymentTerms">
+                                <option value="due_on_receipt">Due on Receipt</option>
+                                <option value="net_15">Net 15</option>
+                                <option value="net_30" selected>Net 30</option>
+                                <option value="net_60">Net 60</option>
+                                <option value="net_90">Net 90</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Line Items -->
+                <div class="form-section">
+                    <h4 class="form-section-title">Invoice Items</h4>
+                    <div class="items-table-container">
+                        <table class="items-table" id="invoiceItemsTable">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Description</th>
+                                    <th>Quantity</th>
+                                    <th>Unit Price</th>
+                                    <th>Discount %</th>
+                                    <th>Tax %</th>
+                                    <th>Total</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoiceItemsBody">
+                                <tr class="item-row" data-row="0">
+                                    <td>
+                                        <select class="form-control item-select" onchange="updateItemRow(this)">
+                                            <option value="">Select Item</option>
+                                            {% if items is defined %}
+                                            {% for item in items %}
+                                            <option value="{{ item.id }}" data-price="{{ item.unit_price }}"
+                                                data-name="{{ item.item_name }}">{{ item.item_name }}</option>
+                                            {% endfor %}
+                                            {% endif %}
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control item-description"
+                                            placeholder="Description">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control item-qty" value="1" min="0.01"
+                                            step="0.01" onchange="calculateItemRow(this)">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control item-price" value="0" min="0"
+                                            step="0.01" onchange="calculateItemRow(this)">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control item-discount" value="0" min="0"
+                                            max="100" step="0.1" onchange="calculateItemRow(this)">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control item-tax" value="0" min="0" max="100"
+                                            step="0.1" onchange="calculateItemRow(this)">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control item-total" readonly value="0">
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn-icon" onclick="removeItemRow(this)"
+                                            title="Remove Item">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="items-actions">
+                        <button type="button" class="btn btn-secondary small" onclick="addItemRow()">
+                            <i class="fas fa-plus"></i> Add Item
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="form-section">
+                    <div class="summary-grid">
+                        <div class="summary-row">
+                            <span class="summary-label">Subtotal:</span>
+                            <span class="summary-value" id="summarySubtotal">RWF 0</span>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-label">Total Discount:</span>
+                            <span class="summary-value" id="summaryDiscount">RWF 0</span>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-label">Total Tax:</span>
+                            <span class="summary-value" id="summaryTax">RWF 0</span>
+                        </div>
+                        <div class="summary-row total">
+                            <span class="summary-label">Grand Total:</span>
+                            <span class="summary-value" id="summaryTotal">RWF 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Information -->
+                <div class="form-section">
+                    <h4 class="form-section-title">Additional Information</h4>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" id="invoiceNotes" rows="3"
+                            placeholder="Additional notes for customer..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Terms & Conditions</label>
+                        <textarea class="form-control" name="terms" id="invoiceTerms" rows="2"
+                            placeholder="Payment terms, delivery terms, etc."></textarea>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('invoiceModal')">Cancel</button>
+            <button type="button" class="btn btn-secondary" onclick="saveAsDraft()">Save as Draft</button>
+            <button type="button" class="btn btn-primary" onclick="saveAndSend()">Save & Send</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== PAYMENT MODAL ===== -->
+<div id="paymentModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">
+                <i class="fas fa-money-bill-wave"></i> Record Payment
+            </h3>
+            <button class="modal-close" onclick="closeModal('paymentModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="paymentForm" onsubmit="return false;">
+                <input type="hidden" name="invoice_id" id="paymentInvoiceId">
+
+                <div class="form-group">
+                    <label class="form-label">Invoice #</label>
+                    <input type="text" class="form-control" id="paymentInvoiceNumber" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Customer</label>
+                    <input type="text" class="form-control" id="paymentCustomer" readonly>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Total Amount</label>
+                        <input type="text" class="form-control" id="paymentTotal" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Amount Paid</label>
+                        <input type="text" class="form-control" id="paymentPaid" readonly>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Balance Due</label>
+                        <input type="text" class="form-control" id="paymentBalance" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Payment Amount <span class="required">*</span></label>
+                        <input type="number" class="form-control" name="amount" id="paymentAmount" min="0.01"
+                            step="0.01" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Payment Date</label>
+                        <input type="date" class="form-control" name="payment_date" id="paymentDate">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Payment Method</label>
+                        <select class="form-control" name="payment_method" id="paymentMethod">
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="check">Check</option>
+                            <option value="credit_card">Credit Card</option>
+                            <option value="mobile_money">Mobile Money</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Reference / Transaction ID</label>
+                    <input type="text" class="form-control" name="reference" id="paymentReference"
+                        placeholder="Transaction ID or Reference">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" name="notes" id="paymentNotes" rows="2"
+                        placeholder="Payment notes..."></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('paymentModal')">Cancel</button>
+            <button class="btn btn-success" onclick="processPayment()">Record Payment</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== VIEW INVOICE MODAL ===== -->
+<div id="viewInvoiceModal" class="modal-overlay">
+    <div class="modal-content large">
+        <div class="modal-header">
+            <h3 class="modal-title">
+                <i class="fas fa-file-invoice-dollar"></i> Invoice Details
+            </h3>
+            <button class="modal-close" onclick="closeModal('viewInvoiceModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="invoiceDetailsContent">
+            <!-- Will be populated by JavaScript -->
+            <div class="loading-spinner"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('viewInvoiceModal')">Close</button>
+            <button class="btn btn-primary" onclick="downloadCurrentInvoice()">Download PDF</button>
+            <button class="btn btn-success" onclick="printCurrentInvoice()">Print</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingMessage">Loading...</div>
+    </div>
+</div>
+
+<!-- ===== SUCCESS/ERROR/CONFIRMATION MODALS ===== -->
+<div id="successModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="successTitle">Success</h3>
+            <p class="confirmation-message" id="successMessage">Operation completed successfully</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('successModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="errorModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon error">
+                <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="errorTitle">Error</h3>
+            <p class="confirmation-message" id="errorMessage">An error occurred</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('errorModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="confirmationModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div id="confirmationIcon" class="confirmation-icon warning">
+                <i id="confirmationIconElem" class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 id="confirmationTitle" class="confirmation-title">Confirm</h3>
+            <p id="confirmationMessage" class="confirmation-message">Are you sure?</p>
+            <div class="modal-footer">
+                <button id="confirmNoBtn" class="btn btn-secondary"
+                    onclick="closeModal('confirmationModal')">No</button>
+                <button id="confirmYesBtn" class="btn btn-primary">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Modal -->
+<div id="logoutModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon warning">
+                <i class="fas fa-sign-out-alt"></i>
+            </div>
+            <h3 class="confirmation-title">Logout</h3>
+            <p class="confirmation-message">Are you sure you want to logout?</p>
+            <div class="modal-footer">
+                <button onclick="closeModal('logoutModal')" class="btn btn-secondary">No</button>
+                <button onclick="logout()" class="btn btn-primary">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+
+<script>
+    // ==================== GLOBAL VARIABLES ====================
+    // Note: currentTheme, pendingAction, searchTimeout inherited from stock_base.html
+    let selectedInvoices = new Set();
+    let currentInvoiceData = null;
+    let itemRowCount = 1;
+
+    // ==================== THEME FUNCTIONS ====================
+    function initTheme() {
+        document.body.setAttribute('data-theme', currentTheme);
+        updateThemeUI();
+    }
+
+    function switchTheme(theme) {
+        currentTheme = theme;
+        document.body.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+        updateThemeUI();
+        closeThemeDropdown();
+        showSuccess('Theme Changed', `${theme === 'dark' ? 'Dark' : 'Light'} mode activated`);
+    }
+
+    function updateThemeUI() {
+        const themeOptions = document.querySelectorAll('.theme-option');
+        themeOptions.forEach(option => {
+            option.classList.remove('active');
+            if (option.textContent.toLowerCase().includes(currentTheme)) {
+                option.classList.add('active');
+            }
+        });
+
+        const themeBtnIcon = document.querySelector('.theme-btn i');
+        if (themeBtnIcon) {
+            themeBtnIcon.className = currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+    }
+
+    // ==================== DROPDOWN FUNCTIONS ====================
+    function toggleThemeDropdown() {
+        document.getElementById('themeDropdown')?.classList.toggle('active');
+        closeMessagesDropdown();
+        closeNotificationsDropdown();
+    }
+
+    function closeThemeDropdown() {
+        document.getElementById('themeDropdown')?.classList.remove('active');
+    }
+
+    function toggleMessagesDropdown() {
+        document.getElementById('messagesDropdown')?.classList.toggle('active');
+        closeThemeDropdown();
+        closeNotificationsDropdown();
+    }
+
+    function closeMessagesDropdown() {
+        document.getElementById('messagesDropdown')?.classList.remove('active');
+    }
+
+    function toggleNotificationsDropdown() {
+        document.getElementById('notificationsDropdown')?.classList.toggle('active');
+        closeThemeDropdown();
+        closeMessagesDropdown();
+    }
+
+    function closeNotificationsDropdown() {
+        document.getElementById('notificationsDropdown')?.classList.remove('active');
+    }
+
+    function viewAllMessages() {
+        window.location.href = '/messages';
+    }
+
+    function viewAllNotifications() {
+        window.location.href = '/notifications';
+    }
+
+    function markAllMessagesRead() {
+        showToast('success', 'Messages', 'All messages marked as read');
+        document.getElementById('messagesBadge').style.display = 'none';
+        closeMessagesDropdown();
+    }
+
+    function markAllNotificationsRead() {
+        showToast('success', 'Notifications', 'All notifications marked as read');
+        document.getElementById('notificationBadge').style.display = 'none';
+        closeNotificationsDropdown();
+    }
+
+    // ==================== MODAL FUNCTIONS ====================
+    function openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+
+            // Add animation class
+            modal.classList.add('fade-in');
+        }
+    }
+
+    function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+
+            // Reset forms if needed
+            if (modalId === 'invoiceModal') {
+                resetInvoiceForm();
+            } else if (modalId === 'paymentModal') {
+                resetPaymentForm();
+            }
+        }
+    }
+
+    function closeAllModals() {
+        const modals = document.querySelectorAll('.modal-overlay');
+        modals.forEach(modal => {
+            modal.style.display = 'none';
+        });
+        document.body.style.overflow = 'auto';
+    }
+
+    // ==================== TOAST NOTIFICATIONS ====================
+    function showToast(type, title, message, duration = 4000) {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const toastId = 'toast-' + Date.now();
+
+        const icons = {
+            success: 'check-circle',
+            error: 'exclamation-circle',
+            warning: 'exclamation-triangle',
+            info: 'info-circle'
+        };
+
+        const toast = document.createElement('div');
+        toast.id = toastId;
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `
+        <div class="toast-icon">
+            <i class="fas fa-${icons[type]}"></i>
+        </div>
+        <div class="toast-content">
+            <div class="toast-title">${title}</div>
+            <div class="toast-message">${message}</div>
+        </div>
+        <button class="toast-close" onclick="hideToast('${toastId}')">
+            <i class="fas fa-times"></i>
+        </button>
+    `;
+
+        container.appendChild(toast);
+
+        // Auto hide after duration
+        setTimeout(() => {
+            hideToast(toastId);
+        }, duration);
+    }
+
+    function hideToast(toastId) {
+        const toast = document.getElementById(toastId);
+        if (toast) {
+            toast.style.animation = 'slideOutRight 0.3s ease';
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 300);
+        }
+    }
+
+    // ==================== SUCCESS/ERROR/CONFIRMATION MODALS ====================
+    function showSuccess(title, message) {
+        const modal = document.getElementById('successModal');
+        if (!modal) return;
+
+        document.getElementById('successTitle').textContent = title;
+        document.getElementById('successMessage').textContent = message;
+
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+
+        setTimeout(() => {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }, 2000);
+    }
+
+    function showError(title, message) {
+        const modal = document.getElementById('errorModal');
+        if (!modal) return;
+
+        document.getElementById('errorTitle').textContent = title;
+        document.getElementById('errorMessage').textContent = message;
+
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function showConfirmation(title, message, icon = 'warning', onConfirm) {
+        const modal = document.getElementById('confirmationModal');
+        if (!modal) return;
+
+        const iconElem = document.getElementById('confirmationIconElem');
+        const iconContainer = document.getElementById('confirmationIcon');
+
+        if (icon === 'warning') {
+            iconElem.className = 'fas fa-exclamation-triangle';
+            iconContainer.className = 'confirmation-icon warning';
+        } else if (icon === 'success') {
+            iconElem.className = 'fas fa-check-circle';
+            iconContainer.className = 'confirmation-icon success';
+        } else {
+            iconElem.className = 'fas fa-info-circle';
+            iconContainer.className = 'confirmation-icon info';
+        }
+
+        document.getElementById('confirmationTitle').textContent = title;
+        document.getElementById('confirmationMessage').textContent = message;
+
+        // Store the confirmation action
+        pendingAction = onConfirm;
+
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    // ==================== LOADER FUNCTIONS ====================
+    function showLoader(message = 'Loading...') {
+        const overlay = document.getElementById('loadingOverlay');
+        const messageEl = document.getElementById('loadingMessage');
+
+        if (overlay && messageEl) {
+            messageEl.textContent = message;
+            overlay.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function hideLoader() {
+        const overlay = document.getElementById('loadingOverlay');
+        if (overlay) {
+            overlay.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    // ==================== INVOICE MODAL OPERATIONS ====================
+    function openCreateInvoiceModal() {
+        resetInvoiceForm();
+
+        // Set default dates
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        const todayStr = `${yyyy}-${mm}-${dd}`;
+
+        document.getElementById('invoiceDate').value = todayStr;
+
+        // Set default due date (30 days from now)
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 30);
+        const dueYyyy = dueDate.getFullYear();
+        const dueMm = String(dueDate.getMonth() + 1).padStart(2, '0');
+        const dueDd = String(dueDate.getDate()).padStart(2, '0');
+        document.getElementById('dueDate').value = `${dueYyyy}-${dueMm}-${dueDd}`;
+
+        // Add first empty row
+        addItemRow();
+
+        document.getElementById('invoiceModalTitle').innerHTML = '<i class="fas fa-file-invoice-dollar"></i> Create Sales Invoice';
+        openModal('invoiceModal');
+    }
+
+    function resetInvoiceForm() {
+        const form = document.getElementById('invoiceForm');
+        if (form) {
+            form.reset();
+        }
+
+        document.getElementById('invoiceId').value = '';
+        document.getElementById('invoiceItemsBody').innerHTML = '';
+
+        // Reset summary
+        document.getElementById('summarySubtotal').textContent = 'RWF 0';
+        document.getElementById('summaryDiscount').textContent = 'RWF 0';
+        document.getElementById('summaryTax').textContent = 'RWF 0';
+        document.getElementById('summaryTotal').textContent = 'RWF 0';
+
+        itemRowCount = 1;
+    }
+
+    function addItemRow() {
+        const tbody = document.getElementById('invoiceItemsBody');
+        if (!tbody) return;
+
+        const row = document.createElement('tr');
+        row.className = 'item-row';
+        row.dataset.row = itemRowCount;
+
+        // Get items options from the template
+        let itemsOptions = '<option value="">Select Item</option>';
+
+        // Check if items are defined in template
+        {% if items is defined and items %}
+        {% for item in items %}
+        itemsOptions += `<option value="{{ item.id }}" data-price="{{ item.unit_price }}" data-name="{{ item.item_name|escapejs }}">{{ item.item_name }}</option>`;
+        {% endfor %}
+        {% endif %}
+
+        row.innerHTML = `
+        <td>
+            <select class="form-control item-select" onchange="updateItemRow(this)" required>
+                ${itemsOptions}
+            </select>
+        </td>
+        <td>
+            <input type="text" class="form-control item-description" placeholder="Description">
+        </td>
+        <td>
+            <input type="number" class="form-control item-qty" value="1" min="0.01" step="0.01" onchange="calculateItemRow(this)" required>
+        </td>
+        <td>
+            <input type="number" class="form-control item-price" value="0" min="0" step="0.01" onchange="calculateItemRow(this)" required>
+        </td>
+        <td>
+            <input type="number" class="form-control item-discount" value="0" min="0" max="100" step="0.1" onchange="calculateItemRow(this)">
+        </td>
+        <td>
+            <input type="number" class="form-control item-tax" value="0" min="0" max="100" step="0.1" onchange="calculateItemRow(this)">
+        </td>
+        <td>
+            <input type="text" class="form-control item-total" readonly value="0">
+        </td>
+        <td>
+            <button type="button" class="btn-icon" onclick="removeItemRow(this)" title="Remove Item">
+                <i class="fas fa-times"></i>
+            </button>
+        </td>
+    `;
+
+        tbody.appendChild(row);
+        itemRowCount++;
+    }
+
+    function updateItemRow(select) {
+        const row = select.closest('tr');
+        const selected = select.options[select.selectedIndex];
+
+        if (selected && selected.value) {
+            const price = selected.dataset.price || 0;
+            const name = selected.dataset.name || '';
+
+            const priceInput = row.querySelector('.item-price');
+            if (priceInput) priceInput.value = price;
+
+            const descInput = row.querySelector('.item-description');
+            if (descInput && !descInput.value) descInput.value = name;
+        }
+
+        calculateItemRow(select);
+    }
+
+    function calculateItemRow(element) {
+        const row = element.closest('tr');
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        const discount = parseFloat(row.querySelector('.item-discount').value) || 0;
+        const tax = parseFloat(row.querySelector('.item-tax').value) || 0;
+
+        const subtotal = qty * price;
+        const discountAmount = subtotal * (discount / 100);
+        const afterDiscount = subtotal - discountAmount;
+        const taxAmount = afterDiscount * (tax / 100);
+        const total = afterDiscount + taxAmount;
+
+        row.querySelector('.item-total').value = total.toFixed(2);
+
+        calculateSummary();
+    }
+
+    function calculateSummary() {
+        let subtotal = 0;
+        let totalDiscount = 0;
+        let totalTax = 0;
+        let grandTotal = 0;
+
+        document.querySelectorAll('.item-row').forEach(row => {
+            const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+            const price = parseFloat(row.querySelector('.item-price').value) || 0;
+            const discount = parseFloat(row.querySelector('.item-discount').value) || 0;
+            const tax = parseFloat(row.querySelector('.item-tax').value) || 0;
+
+            const rowSubtotal = qty * price;
+            const discountAmount = rowSubtotal * (discount / 100);
+            const afterDiscount = rowSubtotal - discountAmount;
+            const taxAmount = afterDiscount * (tax / 100);
+            const rowTotal = afterDiscount + taxAmount;
+
+            subtotal += rowSubtotal;
+            totalDiscount += discountAmount;
+            totalTax += taxAmount;
+            grandTotal += rowTotal;
+        });
+
+        document.getElementById('summarySubtotal').textContent = formatCurrency(subtotal);
+        document.getElementById('summaryDiscount').textContent = formatCurrency(totalDiscount);
+        document.getElementById('summaryTax').textContent = formatCurrency(totalTax);
+        document.getElementById('summaryTotal').textContent = formatCurrency(grandTotal);
+    }
+
+    function removeItemRow(btn) {
+        const row = btn.closest('tr');
+        if (document.querySelectorAll('.item-row').length > 1) {
+            row.remove();
+            calculateSummary();
+        } else {
+            showToast('warning', 'Cannot Remove', 'At least one item is required');
+        }
+    }
+
+    function saveAsDraft() {
+        saveInvoice('draft');
+    }
+
+    function saveAndSend() {
+        saveInvoice('sent');
+    }
+
+    function validateInvoiceForm() {
+        const customer = document.getElementById('customerName').value.trim();
+        const invoiceDate = document.getElementById('invoiceDate').value;
+        const stockId = document.getElementById('stockId').value;
+
+        if (!customer) {
+            showToast('error', 'Validation Error', 'Customer name is required');
+            document.getElementById('customerName').focus();
+            return false;
+        }
+
+        if (!invoiceDate) {
+            showToast('error', 'Validation Error', 'Invoice date is required');
+            document.getElementById('invoiceDate').focus();
+            return false;
+        }
+
+        if (!stockId) {
+            showToast('error', 'Validation Error', 'Please select a stock');
+            document.getElementById('stockId').focus();
+            return false;
+        }
+
+        // Check if at least one item has quantity > 0
+        let hasItems = false;
+        let validItems = true;
+
+        document.querySelectorAll('.item-row').forEach(row => {
+            const select = row.querySelector('.item-select');
+            const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+            const price = parseFloat(row.querySelector('.item-price').value) || 0;
+
+            if (select.value) {
+                if (qty <= 0) {
+                    showToast('error', 'Validation Error', 'Quantity must be greater than 0');
+                    row.querySelector('.item-qty').focus();
+                    validItems = false;
+                    return;
+                }
+                if (price <= 0) {
+                    showToast('error', 'Validation Error', 'Unit price must be greater than 0');
+                    row.querySelector('.item-price').focus();
+                    validItems = false;
+                    return;
+                }
+                hasItems = true;
+            }
+        });
+
+        if (!validItems) return false;
+
+        if (!hasItems) {
+            showToast('error', 'Validation Error', 'At least one item is required');
+            return false;
+        }
+
+        return true;
+    }
+
+    function saveInvoice(status) {
+        if (!validateInvoiceForm()) {
+            return;
+        }
+
+        showLoader('Saving invoice...');
+
+        // Collect form data
+        const formData = {
+            customer_name: document.getElementById('customerName').value.trim(),
+            customer_contact: document.getElementById('customerContact').value.trim(),
+            customer_address: document.getElementById('customerAddress').value.trim(),
+            tax_id: document.getElementById('taxId').value.trim(),
+            invoice_number: document.getElementById('invoiceNumber').value.trim(),
+            reference: document.getElementById('reference').value.trim(),
+            invoice_date: document.getElementById('invoiceDate').value,
+            due_date: document.getElementById('dueDate').value,
+            stock_id: parseInt(document.getElementById('stockId').value),
+            payment_terms: document.getElementById('paymentTerms').value,
+            notes: document.getElementById('invoiceNotes').value.trim(),
+            terms: document.getElementById('invoiceTerms').value.trim(),
+            status: status,
+            items: [],
+            subtotal: parseFloat(document.getElementById('summarySubtotal').textContent.replace(/[^0-9.-]+/g, '')),
+            discount: parseFloat(document.getElementById('summaryDiscount').textContent.replace(/[^0-9.-]+/g, '')),
+            tax: parseFloat(document.getElementById('summaryTax').textContent.replace(/[^0-9.-]+/g, '')),
+            total: parseFloat(document.getElementById('summaryTotal').textContent.replace(/[^0-9.-]+/g, ''))
+        };
+
+        // Collect items
+        document.querySelectorAll('.item-row').forEach(row => {
+            const select = row.querySelector('.item-select');
+            if (select.value) {
+                formData.items.push({
+                    item_id: parseInt(select.value),
+                    description: row.querySelector('.item-description').value.trim(),
+                    quantity: parseFloat(row.querySelector('.item-qty').value) || 0,
+                    unit_price: parseFloat(row.querySelector('.item-price').value) || 0,
+                    discount: parseFloat(row.querySelector('.item-discount').value) || 0,
+                    tax: parseFloat(row.querySelector('.item-tax').value) || 0,
+                    total: parseFloat(row.querySelector('.item-total').value) || 0
+                });
+            }
+        });
+
+        // Simulate API call
+        setTimeout(() => {
+            hideLoader();
+            closeModal('invoiceModal');
+            showToast('success', 'Success', `Invoice saved as ${status}`);
+
+            // Refresh page after 1.5 seconds
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        }, 1500);
+
+        // Uncomment for actual API call
+        /*
+        fetch('/api/sales-invoices/save', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideLoader();
+            if (data.success) {
+                closeModal('invoiceModal');
+                showToast('success', 'Success', `Invoice saved as ${status}`);
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                showToast('error', 'Error', data.message || 'Failed to save invoice');
+            }
+        })
+        .catch(error => {
+            hideLoader();
+            showToast('error', 'Error', 'Network error occurred');
+        });
+        */
+    }
+
+    // ==================== VIEW INVOICE MODAL ====================
+    function viewInvoice(invoiceId) {
+        showLoader('Loading invoice details...');
+
+        // Simulate API call
+        setTimeout(() => {
+            hideLoader();
+
+            // Populate modal with invoice data
+            const content = document.getElementById('invoiceDetailsContent');
+            content.innerHTML = `
+            <div class="invoice-view">
+                <div class="invoice-header">
+                    <div class="invoice-logo">
+                        <h2><i class="fas fa-file-invoice-dollar" style="color: var(--warning); margin-right: 10px;"></i>SALES INVOICE</h2>
+                    </div>
+                    <div class="invoice-dates">
+                        <div><strong>Invoice #:</strong> SINV-2024-001</div>
+                        <div><strong>Date:</strong> 2024-01-15</div>
+                        <div><strong>Due Date:</strong> 2024-02-14</div>
+                    </div>
+                </div>
+                
+                <div class="invoice-parties">
+                    <div class="supplier">
+                        <h4><i class="fas fa-building" style="margin-right: 5px;"></i> From:</h4>
+                        <p>
+                            <strong>Your Company Name</strong><br>
+                            <i class="fas fa-envelope" style="width: 16px;"></i> info@yourcompany.com<br>
+                            <i class="fas fa-phone" style="width: 16px;"></i> +250 788 123 456<br>
+                            <i class="fas fa-map-marker-alt" style="width: 16px;"></i> Kigali, Rwanda
+                        </p>
+                    </div>
+                    <div class="buyer">
+                        <h4><i class="fas fa-user" style="margin-right: 5px;"></i> Bill To:</h4>
+                        <p>
+                            <strong>ABC Customer Ltd.</strong><br>
+                            <i class="fas fa-envelope" style="width: 16px;"></i> contact@abccustomer.com<br>
+                            <i class="fas fa-phone" style="width: 16px;"></i> +250 789 456 123<br>
+                            <i class="fas fa-map-marker-alt" style="width: 16px;"></i> Kigali, Rwanda
+                        </p>
+                    </div>
+                </div>
+                
+                <table class="invoice-items">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Description</th>
+                            <th>Qty</th>
+                            <th>Unit Price</th>
+                            <th>Discount</th>
+                            <th>Tax</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Laptop Dell XPS</td>
+                            <td>15-inch, 16GB RAM, 512GB SSD</td>
+                            <td>2</td>
+                            <td>RWF 1,500,000</td>
+                            <td>0%</td>
+                            <td>18%</td>
+                            <td>RWF 3,540,000</td>
+                        </tr>
+                        <tr>
+                            <td>Wireless Mouse</td>
+                            <td>Logitech MX Master 3</td>
+                            <td>5</td>
+                            <td>RWF 55,000</td>
+                            <td>5%</td>
+                            <td>18%</td>
+                            <td>RWF 307,175</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="invoice-summary">
+                    <div class="summary-row">
+                        <span>Subtotal:</span>
+                        <span>RWF 3,275,000</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Discount:</span>
+                        <span>- RWF 13,750</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Tax (18%):</span>
+                        <span>RWF 587,025</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Grand Total:</span>
+                        <span>RWF 3,847,175</span>
+                    </div>
+                </div>
+                
+                <div class="invoice-notes">
+                    <h4><i class="fas fa-sticky-note"></i> Notes:</h4>
+                    <p>Payment due within 30 days. Please include invoice number with payment.</p>
+                </div>
+                
+                <div class="invoice-footer" style="margin-top: 20px; text-align: center; color: var(--text-dim); font-size: 11px;">
+                    <p>Thank you for your business!</p>
+                </div>
+            </div>
+        `;
+
+            openModal('viewInvoiceModal');
+        }, 1000);
+
+        // Uncomment for actual API call
+        /*
+        fetch(`/api/sales-invoices/${invoiceId}`)
+            .then(response => response.json())
+            .then(data => {
+                hideLoader();
+                if (data.success) {
+                    renderInvoiceDetails(data.invoice);
+                    openModal('viewInvoiceModal');
+                } else {
+                    showToast('error', 'Error', 'Failed to load invoice');
+                }
+            })
+            .catch(error => {
+                hideLoader();
+                showToast('error', 'Error', 'Network error occurred');
+            });
+        */
+    }
+
+    function downloadCurrentInvoice() {
+        showToast('info', 'Download', 'Preparing PDF...');
+        setTimeout(() => {
+            showToast('success', 'Download', 'Invoice downloaded successfully');
+        }, 1500);
+    }
+
+    function printCurrentInvoice() {
+        window.print();
+    }
+
+    // ==================== INVOICE ACTIONS ====================
+    function downloadInvoice(invoiceId) {
+        showToast('info', 'Download', 'Preparing PDF...');
+        setTimeout(() => {
+            showToast('success', 'Download', 'Invoice downloaded successfully');
+        }, 1500);
+    }
+
+    function printInvoice(invoiceId) {
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+            printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Invoice ${invoiceId}</title>
+                    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+                    <style>
+                        body { font-family: 'Inter', sans-serif; padding: 20px; }
+                        .invoice-header { display: flex; justify-content: space-between; }
+                        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+                        th { background: #f5f5f5; }
+                    </style>
+                </head>
+                <body>
+                    <h2>Invoice #SINV-2024-001</h2>
+                    <p>Loading invoice details...</p>
+                </body>
+            </html>
+        `);
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+        } else {
+            showToast('error', 'Print', 'Unable to open print window');
+        }
+    }
+
+    function editInvoice(invoiceId) {
+        showToast('info', 'Edit', 'Loading invoice for editing...');
+
+        // In real app, fetch invoice data and populate form
+        setTimeout(() => {
+            openCreateInvoiceModal();
+            // Populate with invoice data
+            document.getElementById('customerName').value = 'ABC Customer Ltd.';
+            document.getElementById('customerContact').value = 'contact@abccustomer.com';
+            document.getElementById('customerAddress').value = 'Kigali, Rwanda';
+            document.getElementById('invoiceNumber').value = `SINV-2024-${String(invoiceId).padStart(3, '0')}`;
+        }, 1000);
+    }
+
+    function sendInvoice(invoiceId) {
+        showConfirmation(
+            'Send Invoice',
+            'Send this invoice to the customer?',
+            'info',
+            function () {
+                showLoader('Sending invoice...');
+                setTimeout(() => {
+                    hideLoader();
+                    showToast('success', 'Success', 'Invoice sent successfully to customer');
+                }, 1500);
+            }
+        );
+    }
+
+    function recordPayment(invoiceId) {
+        // Set payment modal data
+        document.getElementById('paymentInvoiceId').value = invoiceId;
+        document.getElementById('paymentInvoiceNumber').value = `SINV-2024-${String(invoiceId).padStart(3, '0')}`;
+        document.getElementById('paymentCustomer').value = 'ABC Customer Ltd.';
+        document.getElementById('paymentTotal').value = 'RWF 3,847,175';
+        document.getElementById('paymentPaid').value = 'RWF 0';
+        document.getElementById('paymentBalance').value = 'RWF 3,847,175';
+
+        // Set default payment date
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        document.getElementById('paymentDate').value = `${yyyy}-${mm}-${dd}`;
+
+        openModal('paymentModal');
+    }
+
+    function resetPaymentForm() {
+        document.getElementById('paymentForm').reset();
+        document.getElementById('paymentAmount').value = '';
+        document.getElementById('paymentReference').value = '';
+        document.getElementById('paymentNotes').value = '';
+    }
+
+    function processPayment() {
+        const amount = parseFloat(document.getElementById('paymentAmount').value);
+        const balanceText = document.getElementById('paymentBalance').value;
+        const balance = parseFloat(balanceText.replace(/[^0-9.-]+/g, ''));
+
+        if (!amount || amount <= 0) {
+            showToast('error', 'Invalid Amount', 'Please enter a valid payment amount');
+            document.getElementById('paymentAmount').focus();
+            return;
+        }
+
+        if (amount > balance) {
+            showToast('error', 'Invalid Amount', 'Payment amount exceeds balance');
+            document.getElementById('paymentAmount').focus();
+            return;
+        }
+
+        showConfirmation(
+            'Record Payment',
+            `Record payment of ${formatCurrency(amount)}?`,
+            'info',
+            function () {
+                showLoader('Recording payment...');
+
+                // Simulate API call
+                setTimeout(() => {
+                    hideLoader();
+                    closeModal('paymentModal');
+                    showToast('success', 'Success', 'Payment recorded successfully');
+
+                    // Refresh page after 1.5 seconds
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                }, 1500);
+            }
+        );
+    }
+
+    function viewJournalEntry(journalId) {
+        window.location.href = `/accounting/journal/${journalId}`;
+    }
+
+    function confirmDeleteInvoice(invoiceId, invoiceNumber) {
+        showConfirmation(
+            'Delete Invoice',
+            `Are you sure you want to delete invoice ${invoiceNumber}?`,
+            'warning',
+            function () {
+                deleteInvoice(invoiceId);
+            }
+        );
+    }
+
+    function deleteInvoice(invoiceId) {
+        showLoader('Deleting invoice...');
+
+        // Simulate API call
+        setTimeout(() => {
+            hideLoader();
+            showToast('success', 'Success', 'Invoice deleted successfully');
+
+            // Refresh page after 1.5 seconds
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        }, 1500);
+    }
+
+    // ==================== BULK SELECTION FUNCTIONS ====================
+    function toggleSelectAll() {
+        const selectAll = document.getElementById('selectAllCheckbox');
+        const checkboxes = document.querySelectorAll('.invoice-checkbox');
+
+        checkboxes.forEach(cb => {
+            cb.checked = selectAll.checked;
+            if (cb.checked) {
+                selectedInvoices.add(cb.value);
+            } else {
+                selectedInvoices.delete(cb.value);
+            }
+        });
+
+        updateSelection();
+    }
+
+    function updateSelection() {
+        const checkboxes = document.querySelectorAll('.invoice-checkbox');
+        selectedInvoices.clear();
+
+        checkboxes.forEach(cb => {
+            if (cb.checked) {
+                selectedInvoices.add(cb.value);
+            }
+        });
+
+        const selectAll = document.getElementById('selectAllCheckbox');
+        if (selectAll) {
+            selectAll.checked = checkboxes.length === selectedInvoices.size && selectedInvoices.size > 0;
+        }
+
+        // Update UI with selection count
+        const selectionCount = selectedInvoices.size;
+        if (selectionCount > 0) {
+            // You could show a selection toolbar here
+            console.log(`${selectionCount} invoices selected`);
+        }
+    }
+
+    // ==================== FILTER FUNCTIONS ====================
+    function applyFilters() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const stock = document.getElementById('stockFilter').value;
+        const status = document.getElementById('statusFilter').value;
+        const payment = document.getElementById('paymentFilter').value;
+
+        const rows = document.querySelectorAll('#invoicesTable tbody tr');
+        let visibleCount = 0;
+        const activeFilters = [];
+
+        rows.forEach(row => {
+            let show = true;
+
+            if (search) {
+                const text = row.textContent.toLowerCase();
+                if (!text.includes(search)) show = false;
+            }
+
+            if (show && stock) {
+                const stockCell = row.querySelector('td:nth-child(4)')?.textContent || '';
+                const stockOption = document.querySelector(`#stockFilter option[value="${stock}"]`);
+                const stockName = stockOption ? stockOption.textContent : '';
+                if (!stockCell.includes(stockName)) show = false;
+            }
+
+            if (show && status) {
+                const statusCell = row.querySelector('td:nth-child(13)')?.textContent.toLowerCase() || '';
+                if (!statusCell.includes(status)) show = false;
+            }
+
+            if (show && payment) {
+                const paymentCell = row.querySelector('td:nth-child(14)')?.textContent.toLowerCase() || '';
+                if (!paymentCell.includes(payment)) show = false;
+            }
+
+            row.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+        });
+
+        document.getElementById('invoicesCount').textContent = visibleCount;
+
+        // Show active filters
+        if (search) activeFilters.push(`Search: "${search}"`);
+        if (stock) {
+            const stockOption = document.querySelector(`#stockFilter option[value="${stock}"]`);
+            activeFilters.push(`Stock: ${stockOption ? stockOption.textContent : stock}`);
+        }
+        if (status) {
+            const statusOption = document.querySelector(`#statusFilter option[value="${status}"]`);
+            activeFilters.push(`Status: ${statusOption ? statusOption.textContent : status}`);
+        }
+        if (payment) {
+            const paymentOption = document.querySelector(`#paymentFilter option[value="${payment}"]`);
+            activeFilters.push(`Payment: ${paymentOption ? paymentOption.textContent : payment}`);
+        }
+
+        const activeFiltersDiv = document.getElementById('activeFilters');
+        const activeFiltersList = document.getElementById('activeFiltersList');
+
+        if (activeFilters.length > 0) {
+            activeFiltersList.innerHTML = activeFilters.map(filter =>
+                `<span class="active-filter-badge">${filter} <i class="fas fa-times-circle" onclick="removeFilter('${filter.split(':')[0].toLowerCase().trim()}')"></i></span>`
+            ).join('');
+            activeFiltersDiv.style.display = 'flex';
+        } else {
+            activeFiltersDiv.style.display = 'none';
+        }
+    }
+
+    function clearFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('stockFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('paymentFilter').value = '';
+        applyFilters();
+    }
+
+    function removeFilter(filterName) {
+        if (filterName === 'search') document.getElementById('searchInput').value = '';
+        if (filterName === 'stock') document.getElementById('stockFilter').value = '';
+        if (filterName === 'status') document.getElementById('statusFilter').value = '';
+        if (filterName === 'payment') document.getElementById('paymentFilter').value = '';
+        applyFilters();
+    }
+
+    // ==================== SEARCH FUNCTIONS ====================
+    function setupSearch() {
+        const searchInput = document.getElementById('globalSearch');
+        const searchClear = document.getElementById('searchClear');
+        const searchResults = document.getElementById('searchResults');
+
+        if (!searchInput) return;
+
+        searchInput.addEventListener('input', function () {
+            const query = this.value.trim();
+            if (searchClear) {
+                searchClear.style.display = query.length > 0 ? 'block' : 'none';
+            }
+
+            clearTimeout(searchTimeout);
+            if (query.length >= 2) {
+                searchTimeout = setTimeout(() => performSearch(query), 300);
+            } else {
+                if (searchResults) searchResults.classList.remove('active');
+            }
+        });
+
+        if (searchClear) {
+            searchClear.addEventListener('click', function () {
+                searchInput.value = '';
+                searchInput.focus();
+                this.style.display = 'none';
+                if (searchResults) searchResults.classList.remove('active');
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            const searchWrapper = document.querySelector('.search-wrapper');
+            if (searchWrapper && !searchWrapper.contains(e.target) && searchResults) {
+                searchResults.classList.remove('active');
+            }
+        });
+    }
+
+    function performSearch(query) {
+        // Simulate search results
+        const resultsContainer = document.getElementById('searchResults');
+        if (!resultsContainer) return;
+
+        // Mock search results
+        const mockResults = [
+            { title: 'SINV-2024-0015', subtitle: 'Sales Invoice · ABC Customer Ltd. · RWF 3,847,175', icon: 'file-invoice-dollar', url: '#' },
+            { title: 'Laptop Dell XPS', subtitle: 'Item · 15 in stock', icon: 'box', url: '#' },
+            { title: 'ABC Customer Ltd.', subtitle: 'Customer · 3 invoices', icon: 'user', url: '#' },
+            { title: 'Main Stock', subtitle: 'Stock · 245 items', icon: 'warehouse', url: '#' }
+        ];
+
+        let html = '';
+        mockResults.slice(0, 5).forEach(result => {
+            html += `
+            <div class="search-result-item" onclick="window.location.href='${result.url}'">
+                <div class="search-result-icon">
+                    <i class="fas fa-${result.icon}"></i>
+                </div>
+                <div class="search-result-content">
+                    <div class="search-result-title">${escapeHtml(result.title)}</div>
+                    <div class="search-result-subtitle">${escapeHtml(result.subtitle)}</div>
+                </div>
+            </div>
+        `;
+        });
+
+        resultsContainer.innerHTML = html;
+        resultsContainer.classList.add('active');
+
+        // Uncomment for actual API call
+        /*
+        fetch(`/api/search?q=${encodeURIComponent(query)}&type=sales`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.results && data.results.length > 0) {
+                    let html = '';
+                    data.results.slice(0, 8).forEach(result => {
+                        html += `
+                            <div class="search-result-item" onclick="window.location.href='${result.url}'">
+                                <div class="search-result-icon">
+                                    <i class="fas fa-${result.icon || 'file-invoice-dollar'}"></i>
+                                </div>
+                                <div class="search-result-content">
+                                    <div class="search-result-title">${escapeHtml(result.title)}</div>
+                                    <div class="search-result-subtitle">${escapeHtml(result.subtitle)}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    resultsContainer.innerHTML = html;
+                    resultsContainer.classList.add('active');
+                } else {
+                    resultsContainer.innerHTML = `
+                        <div class="search-result-item">
+                            <div class="search-result-content">
+                                <div class="search-result-title">No results found</div>
+                                <div class="search-result-subtitle">Try different keywords</div>
+                            </div>
+                        </div>
+                    `;
+                    resultsContainer.classList.add('active');
+                }
+            })
+            .catch(error => {
+                console.error('Search error:', error);
+            });
+        */
+    }
+
+    // ==================== EXPORT FUNCTIONS ====================
+    function exportInvoices() {
+        showToast('info', 'Export', 'Preparing export...');
+        setTimeout(() => {
+            showToast('success', 'Export', 'Invoices exported successfully');
+        }, 1500);
+    }
+
+    function printInvoices() {
+        window.print();
+    }
+
+    // ==================== UTILITY FUNCTIONS ====================
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('en-RW', {
+            style: 'currency',
+            currency: 'RWF',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(amount || 0);
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function toggleSidebar() {
+        const sidebar = document.querySelector('.sidebar');
+        if (sidebar) {
+            sidebar.classList.toggle('active');
+        }
+    }
+
+    function logout() {
+        showConfirmation(
+            'Logout',
+            'Are you sure you want to logout?',
+            'warning',
+            function () {
+                window.location.href = '/logout';
+            }
+        );
+    }
+
+    function changePage(page) {
+        if (page < 1) return;
+        window.location.href = `/stock/sales-invoices?page=${page}`;
+    }
+
+    // ==================== QR CODE FUNCTIONS ====================
+    function openQRGenerator() {
+        showToast('info', 'QR Generator', 'Opening QR code generator...');
+        // Implement QR generator modal
+    }
+
+    function openQRScanner() {
+        showToast('info', 'QR Scanner', 'Opening QR code scanner...');
+        // Implement QR scanner
+    }
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', function () {
+        initTheme();
+        setupSearch();
+        applyFilters();
+
+        // Set up filter listeners
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(applyFilters, 300);
+            });
+        }
+
+        const stockFilter = document.getElementById('stockFilter');
+        if (stockFilter) stockFilter.addEventListener('change', applyFilters);
+
+        const statusFilter = document.getElementById('statusFilter');
+        if (statusFilter) statusFilter.addEventListener('change', applyFilters);
+
+        const paymentFilter = document.getElementById('paymentFilter');
+        if (paymentFilter) paymentFilter.addEventListener('change', applyFilters);
+
+        // Set current date
+        const today = new Date();
+        const dateEl = document.getElementById('currentDate');
+        if (dateEl) {
+            dateEl.textContent = today.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        // Confirmation modal buttons
+        const confirmYesBtn = document.getElementById('confirmYesBtn');
+        if (confirmYesBtn) {
+            confirmYesBtn.addEventListener('click', function () {
+                if (pendingAction) {
+                    pendingAction();
+                    pendingAction = null;
+                }
+                closeModal('confirmationModal');
+            });
+        }
+
+        const confirmNoBtn = document.getElementById('confirmNoBtn');
+        if (confirmNoBtn) {
+            confirmNoBtn.addEventListener('click', function () {
+                pendingAction = null;
+                closeModal('confirmationModal');
+            });
+        }
+
+        // ESC key handler
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay').forEach(modal => {
+                    if (modal.style.display === 'flex') {
+                        modal.style.display = 'none';
+                    }
+                });
+                document.body.style.overflow = 'auto';
+                closeThemeDropdown();
+                closeMessagesDropdown();
+                closeNotificationsDropdown();
+            }
+        });
+
+        // Close modals when clicking outside
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', function (e) {
+                if (e.target === this) {
+                    this.style.display = 'none';
+                    document.body.style.overflow = 'auto';
+                }
+            });
+        });
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.theme-switcher')) {
+                closeThemeDropdown();
+            }
+            if (!e.target.closest('.messages-dropdown-container')) {
+                closeMessagesDropdown();
+            }
+            if (!e.target.closest('.notifications-dropdown-container')) {
+                closeNotificationsDropdown();
+            }
+        });
+
+        // Close sidebar on mobile
+        if (window.innerWidth <= 768) {
+            document.addEventListener('click', function (e) {
+                const sidebar = document.querySelector('.sidebar');
+                const toggler = document.querySelector('.navbar-toggler');
+
+                if (sidebar && toggler && sidebar.classList.contains('active')) {
+                    if (!sidebar.contains(e.target) && !toggler.contains(e.target)) {
+                        sidebar.classList.remove('active');
+                    }
+                }
+            });
+        }
+
+        // Initialize DataTables if present
+        if (typeof $.fn !== 'undefined' && $.fn.DataTable) {
+            $('.data-table').each(function () {
+                if (!$.fn.DataTable.isDataTable(this)) {
+                    $(this).DataTable({
+                        pageLength: 25,
+                        order: [[0, 'desc']],
+                        responsive: true,
+                        autoWidth: false,
+                        searching: false, // Disable built-in search since we have custom filters
+                        paging: true,
+                        info: true,
+                        language: {
+                            search: "Search:",
+                            lengthMenu: "Show _MENU_ entries",
+                            info: "Showing _START_ to _END_ of _TOTAL_ entries",
+                            infoEmpty: "Showing 0 to 0 of 0 entries",
+                            infoFiltered: "(filtered from _MAX_ total entries)",
+                            paginate: {
+                                first: '<i class="fas fa-angle-double-left"></i>',
+                                previous: '<i class="fas fa-angle-left"></i>',
+                                next: '<i class="fas fa-angle-right"></i>',
+                                last: '<i class="fas fa-angle-double-right"></i>'
+                            }
+                        }
+                    });
+                }
+            });
+        }
+    });
+</script>
+
+<style>
+    /* ===== SALES INVOICES PAGE WITH COMPLETE DASHBOARD STYLING ===== */
+
+    /* Page Header */
+    .page-header {
+        margin-bottom: 24px;
+    }
+
+    .page-title-wrapper {
+        background: linear-gradient(105deg, rgba(100, 255, 218, 0.08) 0%, rgba(157, 78, 221, 0.08) 100%);
+        padding: 20px 24px;
+        border-left: 4px solid var(--warning);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        transition: var(--transition);
+    }
+
+    .page-title-wrapper:hover {
+        border-color: var(--warning);
+        box-shadow: var(--card-shadow);
+    }
+
+    .page-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--text-light);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+    }
+
+    .page-title i {
+        color: var(--warning);
+        font-size: 28px;
+    }
+
+    .action-buttons-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    /* Stats Cards - Four Card Layout */
+    .stats-grid.four-cards {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .stat-card.minimal {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        padding: 20px;
+        transition: var(--transition);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card.minimal::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, var(--warning), var(--accent-purple));
+        transform: scaleX(0);
+        transition: transform 0.3s ease;
+        transform-origin: left;
+    }
+
+    .stat-card.minimal:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--card-shadow);
+        border-color: var(--warning);
+    }
+
+    .stat-card.minimal:hover::before {
+        transform: scaleX(1);
+    }
+
+    .stat-card.minimal .stat-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    .stat-card.minimal .stat-icon {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--border-radius-sm);
+        font-size: 18px;
+    }
+
+    .stat-card.minimal .stat-icon.total {
+        background: rgba(255, 209, 102, 0.1);
+        color: var(--warning);
+    }
+
+    .stat-card.minimal .stat-icon.active {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+    }
+
+    .stat-card.minimal .stat-icon.warning {
+        background: rgba(77, 171, 247, 0.1);
+        color: var(--success);
+    }
+
+    .stat-card.minimal .stat-icon.qr {
+        background: rgba(157, 78, 221, 0.1);
+        color: var(--accent-purple);
+    }
+
+    .stat-card.minimal .stat-trend {
+        font-size: 11px;
+        padding: 4px 10px;
+        background: rgba(255, 209, 102, 0.1);
+        color: var(--warning);
+        border-radius: 30px;
+        font-weight: 600;
+    }
+
+    .stat-card.minimal .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--text-light);
+        line-height: 1.2;
+        margin-bottom: 4px;
+    }
+
+    .stat-card.minimal .stat-label {
+        font-size: 12px;
+        color: var(--text-dim);
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Filters Section */
+    .filters-section.minimal {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        padding: 20px;
+        margin-bottom: 20px;
+        transition: var(--transition);
+    }
+
+    .filters-section.minimal:hover {
+        border-color: var(--warning);
+        box-shadow: var(--card-shadow);
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    .filter-group {
+        position: relative;
+    }
+
+    .filter-label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--warning);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .filter-label i {
+        margin-right: 5px;
+        font-size: 11px;
+    }
+
+    .filter-input-wrapper {
+        position: relative;
+    }
+
+    .filter-input-wrapper .input-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-dim);
+        font-size: 13px;
+        z-index: 1;
+    }
+
+    .filter-input {
+        width: 100%;
+        padding: 10px 12px 10px 36px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-sm);
+        color: var(--text-light);
+        font-size: 13px;
+        transition: var(--transition);
+    }
+
+    .filter-select {
+        width: 100%;
+        padding: 10px 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-sm);
+        color: var(--text-light);
+        font-size: 13px;
+        cursor: pointer;
+        transition: var(--transition);
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238892b0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+        background-size: 14px;
+    }
+
+    .filter-select option {
+        background: var(--card-bg);
+        color: var(--text-light);
+    }
+
+    .filter-input:focus,
+    .filter-select:focus {
+        border-color: var(--warning);
+        outline: none;
+        background: rgba(255, 209, 102, 0.05);
+        box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.1);
+    }
+
+    .filter-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        border-top: 1px solid var(--border-color);
+        padding-top: 16px;
+    }
+
+    .btn.small {
+        padding: 6px 12px;
+        font-size: 11px;
+    }
+
+    .btn-success {
+        background: rgba(77, 171, 247, 0.15);
+        color: var(--success);
+        border: 1px solid rgba(77, 171, 247, 0.3);
+    }
+
+    .btn-success:hover {
+        background: rgba(77, 171, 247, 0.25);
+        transform: translateY(-2px);
+        border-color: var(--success);
+    }
+
+    /* Active Filters */
+    .active-filters {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        padding: 12px 16px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .active-filters-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        flex: 1;
+    }
+
+    .active-filter-badge {
+        background: rgba(255, 209, 102, 0.1);
+        border: 1px solid var(--border-color);
+        color: var(--warning);
+        padding: 5px 10px;
+        border-radius: 30px;
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 500;
+    }
+
+    .active-filter-badge i {
+        cursor: pointer;
+        font-size: 11px;
+        color: var(--text-dim);
+        transition: var(--transition);
+    }
+
+    .active-filter-badge i:hover {
+        color: var(--danger);
+    }
+
+    .clear-filters-btn.small {
+        background: none;
+        border: 1px solid var(--border-color);
+        color: var(--text-dim);
+        padding: 5px 12px;
+        border-radius: 30px;
+        font-size: 11px;
+        cursor: pointer;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .clear-filters-btn.small:hover {
+        background: rgba(255, 107, 107, 0.1);
+        color: var(--danger);
+        border-color: var(--danger);
+    }
+
+    /* Content Section */
+    .content-section.minimal {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        padding: 20px;
+        transition: var(--transition);
+    }
+
+    .content-section.minimal:hover {
+        border-color: var(--warning);
+        box-shadow: var(--card-shadow);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .section-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--warning);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .section-title i {
+        color: var(--warning);
+    }
+
+    .item-count-badge {
+        background: rgba(255, 209, 102, 0.1);
+        color: var(--warning);
+        padding: 2px 10px;
+        border-radius: 30px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .section-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    /* Table Styles */
+    .table-responsive {
+        overflow-x: auto;
+        margin-bottom: 16px;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1400px;
+    }
+
+    .data-table thead th {
+        padding: 14px 12px;
+        text-align: left;
+        color: var(--text-dim);
+        font-weight: 600;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        background: rgba(255, 255, 255, 0.02);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .data-table tbody td {
+        padding: 14px 12px;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-light);
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    .data-table tbody tr {
+        transition: var(--transition);
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(255, 209, 102, 0.03);
+    }
+
+    .data-table tbody tr.status-paid {
+        background: rgba(100, 255, 218, 0.02);
+    }
+
+    .mono {
+        font-family: 'Courier New', monospace;
+        font-weight: 500;
+    }
+
+    .total-value {
+        font-weight: 600;
+        color: var(--warning);
+    }
+
+    .warning-text {
+        color: var(--warning);
+        font-weight: 600;
+    }
+
+    /* Status Badges */
+    .status-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 30px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-draft {
+        background: rgba(136, 146, 176, 0.15);
+        color: var(--text-dim);
+        border: 1px solid rgba(136, 146, 176, 0.3);
+    }
+
+    .badge-sent {
+        background: rgba(77, 171, 247, 0.15);
+        color: var(--success);
+        border: 1px solid rgba(77, 171, 247, 0.3);
+    }
+
+    .badge-paid {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+        border: 1px solid rgba(100, 255, 218, 0.3);
+    }
+
+    .badge-overdue {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+        border: 1px solid rgba(255, 107, 107, 0.3);
+    }
+
+    .badge-cancelled {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+        border: 1px solid rgba(255, 107, 107, 0.3);
+    }
+
+    /* Payment Badges */
+    .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        font-size: 10px;
+        font-weight: 600;
+        border-radius: 30px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge.payment-pending {
+        background: rgba(255, 209, 102, 0.15);
+        color: var(--warning);
+        border: 1px solid rgba(255, 209, 102, 0.3);
+    }
+
+    .badge.payment-partial {
+        background: rgba(77, 171, 247, 0.15);
+        color: var(--success);
+        border: 1px solid rgba(77, 171, 247, 0.3);
+    }
+
+    .badge.payment-paid {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+        border: 1px solid rgba(100, 255, 218, 0.3);
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .action-btn {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-dim);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+    }
+
+    .action-btn:hover {
+        background: rgba(255, 209, 102, 0.1);
+        color: var(--warning);
+        border-color: var(--warning);
+        transform: translateY(-1px);
+    }
+
+    .action-btn.success:hover {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+        border-color: var(--accent-blue);
+    }
+
+    .action-btn.delete:hover {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+        border-color: var(--danger);
+    }
+
+    /* Stock Link */
+    .stock-link {
+        color: var(--warning);
+        text-decoration: none;
+        transition: var(--transition);
+    }
+
+    .stock-link:hover {
+        text-decoration: underline;
+        color: var(--accent-purple);
+    }
+
+    /* Table Footer */
+    .table-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .pagination-info {
+        color: var(--text-dim);
+        font-size: 12px;
+    }
+
+    .pagination {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .pagination-current {
+        color: var(--text-light);
+        font-size: 12px;
+        padding: 0 8px;
+    }
+
+    .pagination-btn {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-dim);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pagination-btn:hover:not(:disabled) {
+        background: rgba(255, 209, 102, 0.1);
+        color: var(--warning);
+        border-color: var(--warning);
+    }
+
+    .pagination-btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+
+    /* Item Description */
+    .item-description {
+        font-size: 11px;
+        color: var(--text-dim);
+        margin-top: 2px;
+    }
+
+    /* Checkbox Styles */
+    .data-table input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        accent-color: var(--warning);
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 48px 20px;
+        color: var(--text-dim);
+    }
+
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 16px;
+        color: var(--border-color);
+    }
+
+    .empty-state h3 {
+        font-size: 18px;
+        margin-bottom: 8px;
+        color: var(--text-light);
+    }
+
+    .empty-state p {
+        font-size: 13px;
+        color: var(--text-dim);
+        margin-bottom: 20px;
+    }
+
+    /* Form Sections */
+    .form-section {
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .form-section:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .form-section-title {
+        color: var(--warning);
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .form-section-title i {
+        font-size: 16px;
+    }
+
+    /* Items Table */
+    .items-table-container {
+        overflow-x: auto;
+        margin-bottom: 12px;
+    }
+
+    .items-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1000px;
+    }
+
+    .items-table thead th {
+        padding: 12px 8px;
+        text-align: left;
+        color: var(--text-dim);
+        font-weight: 600;
+        font-size: 11px;
+        text-transform: uppercase;
+        background: rgba(255, 255, 255, 0.02);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .items-table tbody td {
+        padding: 8px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .items-table .form-control {
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .items-table .form-control:focus {
+        border-color: var(--warning);
+    }
+
+    .btn-icon {
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-dim);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+    }
+
+    .btn-icon:hover {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+        border-color: var(--danger);
+        transform: translateY(-1px);
+    }
+
+    .items-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 10px;
+    }
+
+    /* Summary Grid */
+    .summary-grid {
+        max-width: 400px;
+        margin-left: auto;
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: var(--border-radius-md);
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        font-size: 13px;
+        color: var(--text-dim);
+    }
+
+    .summary-row.total {
+        margin-top: 8px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-color);
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--warning);
+    }
+
+    .summary-value {
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+    }
+
+    /* Invoice View */
+    .invoice-view {
+        padding: 20px;
+    }
+
+    .invoice-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid var(--border-color);
+    }
+
+    .invoice-logo h2 {
+        font-size: 28px;
+        color: var(--warning);
+        margin: 0;
+    }
+
+    .invoice-dates {
+        text-align: right;
+    }
+
+    .invoice-dates div {
+        margin: 5px 0;
+        color: var(--text-dim);
+        font-size: 13px;
+    }
+
+    .invoice-parties {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        margin-bottom: 30px;
+    }
+
+    .invoice-parties h4 {
+        color: var(--warning);
+        margin-bottom: 10px;
+        font-size: 14px;
+    }
+
+    .invoice-parties p {
+        color: var(--text-dim);
+        line-height: 1.6;
+        font-size: 13px;
+    }
+
+    .invoice-items {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 30px;
+    }
+
+    .invoice-items th {
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.02);
+        color: var(--text-dim);
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .invoice-items td {
+        padding: 12px;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-light);
+        font-size: 13px;
+    }
+
+    .invoice-summary {
+        max-width: 400px;
+        margin-left: auto;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: var(--border-radius-md);
+    }
+
+    .invoice-notes {
+        margin-top: 30px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: var(--border-radius-md);
+    }
+
+    .invoice-notes h4 {
+        color: var(--warning);
+        margin-bottom: 10px;
+        font-size: 14px;
+    }
+
+    .invoice-notes p {
+        color: var(--text-dim);
+        line-height: 1.6;
+        font-size: 13px;
+    }
+
+    /* Required Field */
+    .required {
+        color: var(--danger);
+        margin-left: 2px;
+    }
+
+    /* Form Row */
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1200px) {
+        .stats-grid.four-cards {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .filter-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 992px) {
+        .filter-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .invoice-parties {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stats-grid.four-cards {
+            grid-template-columns: 1fr;
+        }
+
+        .page-title-wrapper {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .action-buttons-group {
+            width: 100%;
+            justify-content: flex-start;
+        }
+
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .section-actions {
+            width: 100%;
+            justify-content: flex-start;
+        }
+
+        .table-footer {
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .invoice-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .invoice-dates {
+            text-align: left;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .filter-actions {
+            flex-direction: column;
+        }
+
+        .action-buttons-group {
+            flex-direction: column;
+        }
+
+        .action-buttons-group .btn {
+            width: 100%;
+        }
+
+        .section-actions {
+            flex-direction: column;
+        }
+
+        .section-actions .btn {
+            width: 100%;
+        }
+
+        .action-buttons {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+    }
+
+    /* Light Theme Adjustments */
+    [data-theme="light"] .stat-card.minimal {
+        background: #ffffff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    }
+
+    [data-theme="light"] .filter-input,
+    [data-theme="light"] .filter-select {
+        background: #ffffff;
+        border-color: #e2e8f0;
+        color: #1e293b;
+    }
+
+    [data-theme="light"] .filter-select option {
+        background: #ffffff;
+        color: #1e293b;
+    }
+
+    [data-theme="light"] .data-table tbody tr.status-paid {
+        background: #f0fdf4;
+    }
+
+    [data-theme="light"] .action-btn {
+        background: #ffffff;
+        border-color: #e2e8f0;
+        color: #64748b;
+    }
+
+    [data-theme="light"] .items-table .form-control,
+    [data-theme="light"] .summary-grid {
+        background: #f8fafc;
+    }
+
+    [data-theme="light"] .invoice-summary,
+    [data-theme="light"] .invoice-notes {
+        background: #f8fafc;
+    }
+
+    /* Print Styles */
+    @media print {
+
+        .top-nav,
+        .sidebar,
+        .action-buttons-group,
+        .filters-section,
+        .section-actions,
+        .action-buttons,
+        .table-footer,
+        .pagination,
+        .btn {
+            display: none !important;
+        }
+
+        .main-content {
+            margin: 0 !important;
+            padding: 20px !important;
+        }
+
+        .content-section.minimal {
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .data-table {
+            border: 1px solid #ddd;
+        }
+
+        .data-table th {
+            background: #f5f5f5 !important;
+            color: #333 !important;
+        }
+
+        .data-table td {
+            color: #333 !important;
+        }
+
+        .status-badge {
+            border: 1px solid #ddd;
+            background: #f5f5f5 !important;
+            color: #333 !important;
+        }
+    }
+</style>
+{% endblock %}

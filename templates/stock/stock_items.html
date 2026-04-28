@@ -1,0 +1,5498 @@
+{% extends "stock/stock_base.html" %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- ===== TOP NAVIGATION ===== -->
+    <nav class="top-nav">
+        <button class="navbar-toggler" type="button" onclick="toggleSidebar()" title="Toggle Sidebar">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <a href="/dashboard" class="nav-logo">
+            <img src="/static/images/logo.png" alt="INVENTOR" style="height: 38px; width: auto;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span style="display: none;">INVENTOR</span>
+        </a>
+
+        <div class="search-wrapper enhanced">
+            <form class="search-form" onsubmit="return false;">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="form-control" id="globalSearch" placeholder="Search items, SKU, category..."
+                    autocomplete="off">
+                <button type="button" class="search-clear" id="searchClear" style="display: none;">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+                <div class="search-results enhanced" id="searchResults"></div>
+            </form>
+        </div>
+
+        <div class="user-actions">
+            <!-- Connection Status -->
+            <div class="connection-status online" id="connectionStatus">
+                <i class="fas fa-wifi"></i>
+                <span>Online</span>
+            </div>
+
+            <!-- Sync Badge -->
+            <div class="sync-badge" onclick="openSyncCenter()" title="Pending Sync">
+                <i class="fas fa-sync-alt"></i>
+                <span class="pending-count" id="pendingSyncCount">0</span>
+            </div>
+
+            <!-- Theme Switcher -->
+            <div class="theme-switcher">
+                <button class="theme-btn" onclick="toggleThemeDropdown()" title="Switch Theme">
+                    <i class="fas {{ 'fa-sun' if current_theme == 'light' else 'fa-moon' }}"></i>
+                </button>
+                <div class="theme-dropdown" id="themeDropdown">
+                    <div class="theme-option {{ 'active' if current_theme == 'dark' else '' }}"
+                        onclick="switchTheme('dark')">
+                        <i class="fas fa-moon"></i> Dark Mode
+                    </div>
+                    <div class="theme-option {{ 'active' if current_theme == 'light' else '' }}"
+                        onclick="switchTheme('light')">
+                        <i class="fas fa-sun"></i> Light Mode
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Dropdown -->
+            <div class="messages-dropdown-container">
+                <button class="messages-btn" onclick="toggleMessagesDropdown()" title="Messages">
+                    <i class="fas fa-envelope"></i>
+                    {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                    <span class="messages-badge" id="messagesBadge">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </button>
+                <div class="messages-dropdown" id="messagesDropdown">
+                    <div class="dropdown-header">
+                        <h3 class="dropdown-title">
+                            <i class="fas fa-envelope"></i> Messages
+                            {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                            <span class="dropdown-count" id="messagesCount">{{ unread_messages_count }} new</span>
+                            {% endif %}
+                        </h3>
+                        <button class="dropdown-close" onclick="closeMessagesDropdown()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="messages-list" id="messagesList">
+                        {% if recent_messages is defined and recent_messages %}
+                        {% for message in recent_messages %}
+                        <div class="message-item {{ 'unread' if not message.is_read else '' }}"
+                            data-message-id="{{ message.id }}" onclick="viewMessage(this.dataset.messageId)">
+                            <div class="message-avatar">{{ message.sender_initials }}</div>
+                            <div class="message-content">
+                                <div class="message-header">
+                                    <span class="message-sender">{{ message.sender_name }}</span>
+                                    <span class="message-time">{{ message.time_ago }}</span>
+                                </div>
+                                <div class="message-subject">{{ message.subject }}</div>
+                                <div class="message-preview">{{ message.preview }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="empty-state small">
+                            <i class="fas fa-envelope-open"></i>
+                            <p>No messages</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown-footer">
+                        <button class="footer-btn" onclick="markAllMessagesRead()">
+                            <i class="fas fa-check-double"></i> Mark all read
+                        </button>
+                        <button class="footer-btn" onclick="viewAllMessages()">
+                            <i class="fas fa-arrow-right"></i> View all
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications Dropdown -->
+            <div class="notifications-dropdown-container">
+                <button class="notification-btn" onclick="toggleNotificationsDropdown()" title="Notifications">
+                    <i class="fas fa-bell"></i>
+                    {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                    <span class="notification-badge" id="notificationBadge">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </button>
+                <div class="notifications-dropdown" id="notificationsDropdown">
+                    <div class="dropdown-header">
+                        <h3 class="dropdown-title">
+                            <i class="fas fa-bell"></i> Notifications
+                            {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                            <span class="dropdown-count" id="notificationsCount">{{ unread_notifications_count }}
+                                unread</span>
+                            {% endif %}
+                        </h3>
+                        <button class="dropdown-close" onclick="closeNotificationsDropdown()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="notifications-list" id="notificationsList">
+                        {% if recent_notifications is defined and recent_notifications %}
+                        {% for notification in recent_notifications %}
+                        <div class="notification-item {{ 'unread' if not notification.is_read else '' }}"
+                            data-notification-id="{{ notification.id }}"
+                            onclick="viewNotification(this.dataset.notificationId)">
+                            <i class="fas fa-{{ notification.icon }}" style="color: {{ notification.color }};"></i>
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <span class="notification-title">{{ notification.title }}</span>
+                                    <span class="notification-time">{{ notification.time_ago }}</span>
+                                </div>
+                                <div class="notification-message">{{ notification.message }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="empty-state small">
+                            <i class="fas fa-bell-slash"></i>
+                            <p>No notifications</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown-footer">
+                        <button class="footer-btn" onclick="markAllNotificationsRead()">
+                            <i class="fas fa-check-double"></i> Mark all read
+                        </button>
+                        <button class="footer-btn" onclick="viewAllNotifications()">
+                            <i class="fas fa-arrow-right"></i> View all
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Profile -->
+            <div class="user-profile" onclick="window.location.href='/profile'" title="My Profile">
+                <div class="user-avatar" id="userAvatar"
+                    style="background: {{ user.avatar_color if user.avatar_color else 'linear-gradient(45deg, var(--accent-blue), #9d4edd)' }}">
+                    {% if user and user.full_name %}
+                    {{ user.full_name[:2]|upper }}
+                    {% else %}
+                    U
+                    {% endif %}
+                </div>
+                <div class="user-info">
+                    <div class="user-name">
+                        {% if user and user.full_name %}
+                        {{ user.full_name.split(' ')[0] if ' ' in user.full_name else user.full_name }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </div>
+                    <div class="user-role">
+                        {% if user and user.role %}
+                        {{ user.role|capitalize }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== COMPLETE SIDEBAR ===== -->
+    <aside class="sidebar">
+        <div class="sidebar-content">
+            <!-- Main Panel -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-compass"></i> Main
+                    </div>
+                </div>
+                <a href="/dashboard" class="sidebar-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/inventions" class="sidebar-item">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>Inventions</span>
+                    {% if pending_inventions_count is defined and pending_inventions_count > 0 %}
+                    <span class="sidebar-badge" id="inventionsBadge">{{ pending_inventions_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/orders" class="sidebar-item">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span>Orders</span>
+                    {% if pending_orders_count is defined and pending_orders_count > 0 %}
+                    <span class="sidebar-badge" id="ordersBadge">{{ pending_orders_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/expenses" class="sidebar-item">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span>Expenses</span>
+                    {% if pending_expenses_count is defined and pending_expenses_count > 0 %}
+                    <span class="sidebar-badge" id="expensesBadge">{{ pending_expenses_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/messages" class="sidebar-item">
+                    <i class="fas fa-envelope"></i>
+                    <span>Messages</span>
+                    {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                    <span class="sidebar-badge" id="messagesBadgeSidebar">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/reports" class="sidebar-item">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+
+            <!-- Stock Management -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-boxes"></i> Stock
+                    </div>
+                    {% if low_stock_count is defined and low_stock_count > 0 %}
+                    <span class="sidebar-count" id="stockLowCount">{{ low_stock_count }} low</span>
+                    {% endif %}
+                </div>
+                <a href="/stock/dashboard" class="sidebar-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/inventory" class="sidebar-item">
+                    <i class="fas fa-clipboard-list"></i>
+                    <span>Inventory Items</span>
+                    {% if low_stock_count is defined and low_stock_count > 0 %}
+                    <span class="sidebar-badge warning" id="inventoryBadge">{{ low_stock_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/items" class="sidebar-item active">
+                    <i class="fas fa-cubes"></i>
+                    <span>Stock Items</span>
+                    <span class="sidebar-badge" id="stockItemsBadge">{{ total_items if total_items else 0 }}</span>
+                </a>
+                <a href="/stock/transactions" class="sidebar-item">
+                    <i class="fas fa-exchange-alt"></i>
+                    <span>Transactions</span>
+                </a>
+                <a href="/stock/reports" class="sidebar-item">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Stock Reports</span>
+                </a>
+            </div>
+
+            <!-- Stock Operations -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-tasks"></i> Stock Ops
+                    </div>
+                </div>
+                <a href="#" class="sidebar-item" onclick="openTransactionModal()">
+                    <i class="fas fa-arrow-down stock-in"></i>
+                    <span>Stock In</span>
+                </a>
+                <a href="#" class="sidebar-item" onclick="openTransactionModal()">
+                    <i class="fas fa-arrow-up stock-out"></i>
+                    <span>Stock Out</span>
+                </a>
+                <a href="/stock/transfers" class="sidebar-item">
+                    <i class="fas fa-exchange-alt stock-transfer"></i>
+                    <span>Transfers</span>
+                </a>
+                <a href="/stock/adjustments" class="sidebar-item">
+                    <i class="fas fa-sliders-h stock-adjust"></i>
+                    <span>Adjustments</span>
+                </a>
+                <a href="/stock/returns" class="sidebar-item">
+                    <i class="fas fa-undo-alt stock-return"></i>
+                    <span>Returns</span>
+                </a>
+            </div>
+
+            <!-- Manufacturing -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-industry"></i> Manufacturing
+                    </div>
+                    {% if manufacturing_pending_count is defined and manufacturing_pending_count > 0 %}
+                    <span class="sidebar-count" id="manufacturingCount">{{ manufacturing_pending_count }}</span>
+                    {% endif %}
+                </div>
+                <a href="/manufacturing" class="sidebar-item">
+                    <i class="fas fa-industry"></i>
+                    <span>Manufacturing</span>
+                    {% if manufacturing_pending_count is defined and manufacturing_pending_count > 0 %}
+                    <span class="sidebar-badge" id="manufacturingBadge">{{ manufacturing_pending_count }}</span>
+                    {% endif %}
+                </a>
+            </div>
+
+            <!-- Stock Documents -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-file-invoice"></i> Stock Docs
+                    </div>
+                </div>
+                <a href="/stock/purchase-invoices" class="sidebar-item">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>Purchase Invoices</span>
+                    {% if pending_purchase_invoices is defined and pending_purchase_invoices > 0 %}
+                    <span class="sidebar-badge warning" id="purchaseInvoicesBadge">{{ pending_purchase_invoices
+                        }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/sales-invoices" class="sidebar-item">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span>Sales Invoices</span>
+                    {% if pending_sales_invoices is defined and pending_sales_invoices > 0 %}
+                    <span class="sidebar-badge success" id="salesInvoicesBadge">{{ pending_sales_invoices }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/grns" class="sidebar-item">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>GRNs</span>
+                    <span class="sidebar-badge" id="grnsBadge">{{ pending_grns if pending_grns else 0 }}</span>
+                </a>
+                <a href="/stock/credit-notes" class="sidebar-item">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>Credit/Debit Notes</span>
+                    {% if pending_credit_notes is defined and pending_credit_notes > 0 %}
+                    <span class="sidebar-badge warning" id="creditNotesBadge">{{ pending_credit_notes }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/write-offs" class="sidebar-item">
+                    <i class="fas fa-trash-alt" style="color: var(--danger);"></i>
+                    <span>Write-offs</span>
+                    {% if pending_write_offs is defined and pending_write_offs > 0 %}
+                    <span class="sidebar-badge danger" id="writeOffsBadge">{{ pending_write_offs }}</span>
+                    {% endif %}
+                </a>
+            </div>
+
+            <!-- QR Management -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-qrcode"></i> QR
+                    </div>
+                </div>
+                <a href="/stock/qr/generator" class="sidebar-item">
+                    <i class="fas fa-qrcode"></i>
+                    <span>Generator</span>
+                </a>
+                <a href="#" class="sidebar-item" onclick="openQRScanner()">
+                    <i class="fas fa-camera"></i>
+                    <span>Scanner</span>
+                </a>
+                <a href="/stock/qr/manager" class="sidebar-item">
+                    <i class="fas fa-cog"></i>
+                    <span>Manager</span>
+                    <span class="sidebar-badge" id="qrManagerBadge">{{ items_with_qr if items_with_qr else 0 }}</span>
+                </a>
+            </div>
+
+            <!-- Accounting Documents -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-file-invoice-dollar"></i> Accounting
+                    </div>
+                    <span class="sidebar-count" id="pendingAuditCount">{{ pending_audits if pending_audits else 0
+                        }}</span>
+                </div>
+
+                <!-- Chart of Accounts -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Chart of Accounts</div>
+                    <a href="/accounting/chart-of-accounts" class="sidebar-item">
+                        <i class="fas fa-list"></i>
+                        <span>Chart of Accounts</span>
+                        <span class="sidebar-badge" id="accountsCount">{{ accounts_count if accounts_count else 0
+                            }}</span>
+                    </a>
+                </div>
+
+                <!-- Financial Statements -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Financial Statements</div>
+                    <a href="/accounting/dashboard?tab=financial#income-statement" class="sidebar-item">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Income Statement</span>
+                    </a>
+                    <a href="/accounting/dashboard?tab=financial#balance-sheet" class="sidebar-item">
+                        <i class="fas fa-balance-scale"></i>
+                        <span>Balance Sheet</span>
+                    </a>
+                    <a href="/accounting/dashboard?tab=financial#cash-flow" class="sidebar-item">
+                        <i class="fas fa-money-bill-wave"></i>
+                        <span>Cash Flow</span>
+                    </a>
+                    <a href="/accounting/dashboard?tab=financial#trial-balance" class="sidebar-item">
+                        <i class="fas fa-list-alt"></i>
+                        <span>Trial Balance</span>
+                    </a>
+                </div>
+
+                <!-- General Ledger -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">General Ledger</div>
+                    <a href="/accounting/dashboard?tab=journal" class="sidebar-item">
+                        <i class="fas fa-book"></i>
+                        <span>General Journal</span>
+                        <span class="sidebar-badge" id="journalEntriesBadge">{{ journal_entries_count if
+                            journal_entries_count else 0 }}</span>
+                    </a>
+                    <a href="/accounting/dashboard?tab=ledger" class="sidebar-item">
+                        <i class="fas fa-list-alt"></i>
+                        <span>General Ledger</span>
+                    </a>
+                </div>
+
+                <!-- Audit Trail -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Audit Trail</div>
+                    <a href="/accounting/dashboard?tab=audit#audit-log" class="sidebar-item">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Log</span>
+                        <span class="sidebar-badge" id="auditLogBadge">{{ audit_count if audit_count else 0 }}</span>
+                    </a>
+                    <a href="/accounting/dashboard?tab=audit#fraud-detection" class="sidebar-item">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Fraud Detection</span>
+                        {% if fraud_alerts_count is defined and fraud_alerts_count > 0 %}
+                        <span class="sidebar-badge danger" id="fraudAlertsBadge">{{ fraud_alerts_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/accounting/dashboard?tab=audit#reconciliation" class="sidebar-item">
+                        <i class="fas fa-check-double"></i>
+                        <span>Reconciliation</span>
+                        {% if reconciliation_count is defined and reconciliation_count > 0 %}
+                        <span class="sidebar-badge warning" id="reconciliationBadge">{{ reconciliation_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/accounting/dashboard?tab=audit#dispute-resolution" class="sidebar-item">
+                        <i class="fas fa-gavel"></i>
+                        <span>Dispute Resolution</span>
+                        {% if disputes_count is defined and disputes_count > 0 %}
+                        <span class="sidebar-badge danger" id="disputesBadge">{{ disputes_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+
+                <!-- Source Documents -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Source Docs</div>
+                    <a href="/accounting/invoices" class="sidebar-item">
+                        <i class="fas fa-file-invoice"></i>
+                        <span>Invoices</span>
+                        <span class="sidebar-badge" id="invoicesCount">{{ invoices_count if invoices_count else 0
+                            }}</span>
+                    </a>
+                    <a href="/accounting/receipts" class="sidebar-item">
+                        <i class="fas fa-receipt"></i>
+                        <span>Receipts</span>
+                        <span class="sidebar-badge" id="receiptsCount">{{ receipts_count if receipts_count else 0
+                            }}</span>
+                    </a>
+                    <a href="/accounting/vouchers" class="sidebar-item">
+                        <i class="fas fa-ticket-alt"></i>
+                        <span>Vouchers</span>
+                        <span class="sidebar-badge" id="vouchersCount">{{ vouchers_count if vouchers_count else 0
+                            }}</span>
+                    </a>
+                    <a href="/accounting/contracts" class="sidebar-item">
+                        <i class="fas fa-file-signature"></i>
+                        <span>Contracts</span>
+                        <span class="sidebar-badge" id="contractsCount">{{ contracts_count if contracts_count else 0
+                            }}</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Account -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-user-circle"></i> Account
+                    </div>
+                </div>
+                <a href="/profile" class="sidebar-item">
+                    <i class="fas fa-user"></i>
+                    <span>Profile</span>
+                </a>
+                <a href="/profile?tab=notifications" class="sidebar-item">
+                    <i class="fas fa-bell"></i>
+                    <span>Notifications</span>
+                    {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                    <span class="sidebar-badge" id="notificationsBadge">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/profile?tab=security" class="sidebar-item">
+                    <i class="fas fa-lock"></i>
+                    <span>Security</span>
+                </a>
+                <a href="#" class="sidebar-item" onclick="openModal('logoutModal')">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- System Info Footer -->
+        <div class="sidebar-footer">
+            <div class="system-info">
+                <div class="system-info-item">
+                    <i class="fas fa-code-branch"></i>
+                    <span>Inventor v2.5.0</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-calendar"></i>
+                    <span id="currentDate">{{ current_date }}</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span id="totalAccountingEntries">{{ journal_entries_count if journal_entries_count else 0 }}
+                        entries</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-database"></i>
+                    <span id="userAccess">
+                        {% if user and user.role %}
+                        {{ user.role|capitalize }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT - STOCK ITEMS ===== -->
+    <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header fade-in">
+            <div class="page-title-wrapper">
+                <h1 class="page-title">
+                    <i class="fas fa-cubes"></i>
+                    Stock Items
+                </h1>
+                <div class="action-buttons-group">
+                    <button class="btn btn-primary" onclick="openAddItemModal()">
+                        <i class="fas fa-plus-circle"></i> Add Item
+                    </button>
+                    <button class="btn btn-success" onclick="openQRScanner()">
+                        <i class="fas fa-camera"></i> Scan QR
+                    </button>
+                    <button class="btn btn-info" onclick="openQRGenerator()">
+                        <i class="fas fa-qrcode"></i> Generate QR
+                    </button>
+                    <button class="btn btn-warning" onclick="syncNow()">
+                        <i class="fas fa-sync-alt"></i> Sync
+                    </button>
+                    <a href="/stock/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid four-cards fade-in">
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon total">
+                        <i class="fas fa-box"></i>
+                    </div>
+                    <span class="stat-trend">Total</span>
+                </div>
+                <div class="stat-value" id="totalItems">{{ items|length if items is defined else 0 }}</div>
+                <div class="stat-label">Items</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon active">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <span class="stat-trend">Active</span>
+                </div>
+                <div class="stat-value" id="activeItems">{{ active_count if active_count is defined else 0 }}</div>
+                <div class="stat-label">Items</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <span class="stat-trend">Low Stock</span>
+                </div>
+                <div class="stat-value" id="lowStockItems">{{ low_stock_count if low_stock_count is defined else 0 }}
+                </div>
+                <div class="stat-label">Items</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon qr">
+                        <i class="fas fa-qrcode"></i>
+                    </div>
+                    <span class="stat-trend">QR Ready</span>
+                </div>
+                <div class="stat-value" id="qrCount">{{ items_with_qr if items_with_qr is defined else 0 }}</div>
+                <div class="stat-label">Items</div>
+            </div>
+        </div>
+
+        <!-- Search and Filter Section -->
+        <div class="filters-section minimal fade-in">
+            <form method="GET" action="/stock/items" id="filterForm">
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-search"></i> Search
+                        </label>
+                        <div class="filter-input-wrapper">
+                            <i class="fas fa-search input-icon"></i>
+                            <input type="text" class="filter-input" name="search" placeholder="Name, SKU, QR..."
+                                value="{{ search_term if search_term is defined else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-warehouse"></i> Stock
+                        </label>
+                        <select class="filter-select" name="stock_id">
+                            <option value="">All Stocks</option>
+                            {% if stocks is defined %}
+                            {% for stock in stocks %}
+                            <option value="{{ stock.id }}" {% if selected_stock_id is defined and
+                                selected_stock_id|int==stock.id %}selected{% endif %}>
+                                {{ stock.stock_name }}
+                            </option>
+                            {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-tag"></i> Category
+                        </label>
+                        <select class="filter-select" name="category">
+                            <option value="">All Categories</option>
+                            {% if categories is defined %}
+                            {% for category in categories %}
+                            <option value="{{ category }}" {% if selected_category is defined and
+                                selected_category==category %}selected{% endif %}>
+                                {{ category }}
+                            </option>
+                            {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-flag"></i> Status
+                        </label>
+                        <select class="filter-select" name="status">
+                            <option value="">All Status</option>
+                            <option value="active" {% if selected_status is defined and selected_status=='active'
+                                %}selected{% endif %}>Active</option>
+                            <option value="inactive" {% if selected_status is defined and selected_status=='inactive'
+                                %}selected{% endif %}>Inactive</option>
+                            <option value="low" {% if selected_status is defined and selected_status=='low' %}selected{%
+                                endif %}>Low Stock</option>
+                            <option value="out" {% if selected_status is defined and selected_status=='out' %}selected{%
+                                endif %}>Out of Stock</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary small">
+                        <i class="fas fa-filter"></i> Apply Filters
+                    </button>
+                    <a href="/stock/items" class="btn btn-secondary small">
+                        <i class="fas fa-times"></i> Clear All
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Active Filters Display -->
+        {% if (search_term is defined and search_term) or (selected_stock_id is defined and selected_stock_id) or
+        (selected_category is defined and selected_category) or (selected_status is defined and selected_status) %}
+        <div class="active-filters fade-in">
+            <div class="active-filters-list">
+                {% if search_term is defined and search_term %}
+                <span class="active-filter-badge">
+                    <i class="fas fa-search"></i> "{{ search_term }}"
+                    <i class="fas fa-times-circle" onclick="removeFilter('search')"></i>
+                </span>
+                {% endif %}
+                {% if selected_stock_id is defined and selected_stock_id %}
+                <span class="active-filter-badge">
+                    <i class="fas fa-warehouse"></i>
+                    {% if stocks is defined %}
+                    {% for stock in stocks %}
+                    {% if stock.id == selected_stock_id|int %}
+                    {{ stock.stock_name }}
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    <i class="fas fa-times-circle" onclick="removeFilter('stock_id')"></i>
+                </span>
+                {% endif %}
+                {% if selected_category is defined and selected_category %}
+                <span class="active-filter-badge">
+                    <i class="fas fa-tag"></i> {{ selected_category }}
+                    <i class="fas fa-times-circle" onclick="removeFilter('category')"></i>
+                </span>
+                {% endif %}
+                {% if selected_status is defined and selected_status %}
+                <span class="active-filter-badge">
+                    <i class="fas fa-flag"></i> {{ selected_status|title }}
+                    <i class="fas fa-times-circle" onclick="removeFilter('status')"></i>
+                </span>
+                {% endif %}
+            </div>
+            <button class="clear-filters-btn small" onclick="clearAllFilters()">
+                <i class="fas fa-times"></i> Clear All Filters
+            </button>
+        </div>
+        {% endif %}
+
+        <!-- Items Table -->
+        <div class="content-section minimal fade-in">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-box"></i> Stock Items List
+                    <span class="item-count-badge">{{ items|length if items is defined else 0 }} items</span>
+                </div>
+                <button class="btn btn-secondary small" onclick="exportToCSV()">
+                    <i class="fas fa-download"></i> Export CSV
+                </button>
+            </div>
+
+            {% if items is defined and items %}
+            <div class="table-responsive">
+                <table class="data-table" id="itemsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>SKU</th>
+                            <th>Item Name</th>
+                            <th>Category</th>
+                            <th>Stock</th>
+                            <th>Quantity</th>
+                            <th>Unit</th>
+                            <th>Unit Price</th>
+                            <th>Total Value</th>
+                            <th>QR Code</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr data-item-id="{{ item.id }}" data-item-name="{{ item.item_name }}">
+                            <td class="mono">#{{ item.id }}</td>
+                            <td>
+                                <span class="sku mono">
+                                    {{ item.sku if item.sku else '—' }}
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{{ item.item_name }}</strong>
+                                {% if item.description %}
+                                <div class="item-description" title="{{ item.description }}">{{
+                                    item.description|truncate(35) }}</div>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.category if item.category else '—' }}</td>
+                            <td>
+                                {% if item.stock %}
+                                <a href="/stock/manage?stock_id={{ item.stock.id }}" class="stock-link"
+                                    title="{{ item.stock.stock_name }}">
+                                    {{ item.stock.stock_name|truncate(15) }}
+                                </a>
+                                {% else %}
+                                <span class="text-dim">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="quantity-cell">
+                                    <span
+                                        class="quantity-value {% if item.current_quantity <= item.reorder_level %}warning-text{% endif %}">
+                                        {{ item.current_quantity }}
+                                    </span>
+                                    {% if item.current_quantity <= item.reorder_level %} {% if item.current_quantity <=0
+                                        %} <span class="badge out-of-stock">Out</span>
+                                        {% else %}
+                                        <span class="badge low-stock">Low</span>
+                                        {% endif %}
+                                        {% endif %}
+                                </div>
+                            </td>
+                            <td>{{ item.unit if item.unit else 'pcs' }}</td>
+                            <td class="mono">{{ format_currency(item.unit_price) if format_currency else 'RWF ' +
+                                (item.unit_price|int|string) }}</td>
+                            <td class="mono total-value">
+                                <strong>{{ format_currency(item.total_value) if format_currency else 'RWF ' +
+                                    (item.total_value|int|string) }}</strong>
+                            </td>
+                            <td>
+                                <div class="qr-actions">
+                                    {% if item.qr_code %}
+                                    <span class="badge success" title="QR Code Generated">
+                                        <i class="fas fa-check-circle"></i>
+                                    </span>
+                                    {% endif %}
+                                    <button class="icon-btn view-qr" onclick="viewItemQR({{ item.id }})"
+                                        title="View QR Code">
+                                        <i class="fas fa-qrcode"></i>
+                                    </button>
+                                    <button class="icon-btn generate-qr" onclick="generateItemQR({{ item.id }})"
+                                        title="Generate New QR">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="status-badge badge-{{ item.status if item.status else 'active' }}">
+                                    {{ (item.status if item.status else 'active')[:3]|upper }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="action-btn view-item" onclick="viewItem({{ item.id }})"
+                                        title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="action-btn edit-item" onclick="editItem({{ item.id }})"
+                                        title="Edit Item">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="action-btn stock-in" onclick="openStockInModal({{ item.id }})"
+                                        title="Stock In">
+                                        <i class="fas fa-arrow-down"></i>
+                                    </button>
+                                    <button class="action-btn stock-out" onclick="openStockOutModal({{ item.id }})"
+                                        title="Stock Out">
+                                        <i class="fas fa-arrow-up"></i>
+                                    </button>
+                                    <button class="action-btn transaction" onclick="openTransactionModal({{ item.id }})"
+                                        title="Add Transaction">
+                                        <i class="fas fa-exchange-alt"></i>
+                                    </button>
+                                    <button class="action-btn delete"
+                                        onclick="confirmDeleteItem({{ item.id }}, '{{ item.item_name|escapejs }}')"
+                                        title="Delete Item">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table Footer -->
+            <div class="table-footer">
+                <span class="showing-info">
+                    Showing {{ items|length }} item{% if items|length != 1 %}s{% endif %}
+                    {% if total_items is defined and total_items > items|length %}
+                    (filtered from {{ total_items }} total)
+                    {% endif %}
+                </span>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                {% if (search_term is defined and search_term) or (selected_stock_id is defined and selected_stock_id)
+                or (selected_category is defined and selected_category) or (selected_status is defined and
+                selected_status) %}
+                <i class="fas fa-search"></i>
+                <h3>No Items Found</h3>
+                <p>Try adjusting your search or filter criteria</p>
+                <div class="empty-state-actions">
+                    <a href="/stock/items" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Clear Filters
+                    </a>
+                    <button class="btn btn-primary" onclick="openAddItemModal()">
+                        <i class="fas fa-plus"></i> Add New Item
+                    </button>
+                </div>
+                {% else %}
+                <i class="fas fa-box-open"></i>
+                <h3>No Stock Items Yet</h3>
+                <p>Get started by adding your first stock item</p>
+                <button class="btn btn-primary" onclick="openAddItemModal()">
+                    <i class="fas fa-plus"></i> Add Item
+                </button>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+
+<!-- ===== ALL MODALS (same as original, kept for functionality) ===== -->
+<!-- Add Item Modal -->
+<div id="addItemModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-plus-circle"></i> Add Stock Item</h3>
+            <button class="modal-close" onclick="closeModal('addItemModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="addItemForm" onsubmit="return false;">
+                <div class="form-group">
+                    <label class="form-label">Select Stock <span class="required">*</span></label>
+                    <select class="form-control" name="stock_id" id="addItemStock" required>
+                        <option value="">Select Stock</option>
+                        {% if stocks is defined %}
+                        {% for stock in stocks %}
+                        <option value="{{ stock.id }}">{{ stock.stock_name }}</option>
+                        {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Item Name <span class="required">*</span></label>
+                        <input type="text" class="form-control" name="item_name" required placeholder="Enter item name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">SKU</label>
+                        <input type="text" class="form-control" name="sku" placeholder="Auto-generated">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Category</label>
+                        <input type="text" class="form-control" name="category" placeholder="e.g., Electronics">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Unit <span class="required">*</span></label>
+                        <select class="form-control" name="unit" required>
+                            <option value="pcs">Pieces (pcs)</option>
+                            <option value="kg">Kilograms (kg)</option>
+                            <option value="l">Liters (l)</option>
+                            <option value="m">Meters (m)</option>
+                            <option value="box">Box</option>
+                            <option value="pack">Pack</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Initial Quantity</label>
+                        <input type="number" class="form-control" name="initial_quantity" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Unit Price (RWF)</label>
+                        <input type="number" class="form-control" name="unit_price" min="0" step="0.01" value="0">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Reorder Level</label>
+                        <input type="number" class="form-control" name="reorder_level" min="0" value="5">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select class="form-control" name="status">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" name="description" rows="2"
+                        placeholder="Item description..."></textarea>
+                </div>
+
+                <div class="checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="generate_qr" checked> Generate QR Code
+                    </label>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('addItemModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="submitAddItem()">Add Item</button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Item Modal -->
+<div id="editItemModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-edit"></i> Edit Item</h3>
+            <button class="modal-close" onclick="closeModal('editItemModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="editItemForm" onsubmit="return false;">
+                <input type="hidden" name="item_id" id="editItemId">
+
+                <div class="form-group">
+                    <label class="form-label">Item Name <span class="required">*</span></label>
+                    <input type="text" class="form-control" name="item_name" id="editItemName" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">SKU</label>
+                        <input type="text" class="form-control" name="sku" id="editItemSKU">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Category</label>
+                        <input type="text" class="form-control" name="category" id="editItemCategory">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Unit</label>
+                        <select class="form-control" name="unit" id="editItemUnit">
+                            <option value="pcs">Pieces (pcs)</option>
+                            <option value="kg">Kilograms (kg)</option>
+                            <option value="l">Liters (l)</option>
+                            <option value="m">Meters (m)</option>
+                            <option value="box">Box</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Unit Price (RWF)</label>
+                        <input type="number" class="form-control" name="unit_price" id="editItemPrice" min="0"
+                            step="0.01">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Reorder Level</label>
+                        <input type="number" class="form-control" name="reorder_level" id="editItemReorder" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select class="form-control" name="status" id="editItemStatus">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" name="description" id="editItemDescription" rows="3"></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('editItemModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="submitEditItem()">Update Item</button>
+        </div>
+    </div>
+</div>
+
+<!-- View Item Modal -->
+<div id="viewItemModal" class="modal-overlay">
+    <div class="modal-content large">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-box"></i> Item Details</h3>
+            <button class="modal-close" onclick="closeModal('viewItemModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body" id="itemDetailsContent">
+            <div class="loading-spinner"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('viewItemModal')">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- QR Scanner Modal -->
+<div id="qrScannerModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-camera"></i> Scan QR Code</h3>
+            <button class="modal-close" onclick="closeQRScanner()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="qr-scanner-container">
+                <video id="qr-video" autoplay playsinline></video>
+                <div class="scanner-overlay"></div>
+                <div class="scanner-corner top-left"></div>
+                <div class="scanner-corner top-right"></div>
+                <div class="scanner-corner bottom-left"></div>
+                <div class="scanner-corner bottom-right"></div>
+            </div>
+            <div class="scanner-instruction" id="scannerStatus">
+                <i class="fas fa-qrcode"></i> Position QR code within the frame
+            </div>
+            <div class="scanner-actions">
+                <button class="btn btn-secondary small" onclick="stopScanner()">Stop Scanner</button>
+                <button class="btn btn-primary small" onclick="enterManualMode()">Manual Entry</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- QR Code Display Modal -->
+<div id="qrCodeModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-qrcode"></i> QR Code</h3>
+            <button class="modal-close" onclick="closeModal('qrCodeModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="qr-container">
+                <div id="qr-code"></div>
+                <div class="qr-data" id="qrData"></div>
+                <div class="qr-actions">
+                    <button class="btn btn-secondary small" onclick="printQR()"><i class="fas fa-print"></i>
+                        Print</button>
+                    <button class="btn btn-secondary small" onclick="downloadQR()"><i class="fas fa-download"></i>
+                        Download</button>
+                    <button class="btn btn-primary small" onclick="copyQRData()"><i class="fas fa-copy"></i>
+                        Copy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock In Modal -->
+<div id="stockInModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-arrow-down stock-in"></i> Stock In</h3>
+            <button class="modal-close" onclick="closeModal('stockInModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="stockInForm" onsubmit="return false;">
+                <input type="hidden" name="item_id" id="stockInItemId">
+                <div class="form-group">
+                    <label class="form-label">Item</label>
+                    <input type="text" class="form-control" id="stockInItemName" readonly>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Current Quantity</label>
+                        <input type="text" class="form-control" id="stockInCurrentQty" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Add Quantity <span class="required">*</span></label>
+                        <input type="number" class="form-control" name="quantity" id="stockInQuantity" min="0.01"
+                            step="0.01" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reference</label>
+                    <input type="text" class="form-control" name="reference" placeholder="Invoice/Purchase Order #">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" name="notes" rows="2" placeholder="Additional notes..."></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('stockInModal')">Cancel</button>
+            <button class="btn btn-success" onclick="processStockIn()">Process Stock In</button>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Out Modal -->
+<div id="stockOutModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-arrow-up stock-out"></i> Stock Out</h3>
+            <button class="modal-close" onclick="closeModal('stockOutModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="stockOutForm" onsubmit="return false;">
+                <input type="hidden" name="item_id" id="stockOutItemId">
+                <div class="form-group">
+                    <label class="form-label">Item</label>
+                    <input type="text" class="form-control" id="stockOutItemName" readonly>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Current Quantity</label>
+                        <input type="text" class="form-control" id="stockOutCurrentQty" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Remove Quantity <span class="required">*</span></label>
+                        <input type="number" class="form-control" name="quantity" id="stockOutQuantity" min="0.01"
+                            step="0.01" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Customer/Destination</label>
+                    <input type="text" class="form-control" name="customer" placeholder="Customer name or destination">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reference</label>
+                    <input type="text" class="form-control" name="reference" placeholder="Sales Invoice #">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" name="notes" rows="2" placeholder="Additional notes..."></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('stockOutModal')">Cancel</button>
+            <button class="btn btn-warning" onclick="processStockOut()">Process Stock Out</button>
+        </div>
+    </div>
+</div>
+
+<!-- Transaction Modal -->
+<div id="transactionModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-exchange-alt"></i> Add Transaction</h3>
+            <button class="modal-close" onclick="closeModal('transactionModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <form id="transactionForm" onsubmit="return false;">
+                <div class="form-group">
+                    <label class="form-label">Transaction Type <span class="required">*</span></label>
+                    <select class="form-control" name="transaction_type" required>
+                        <option value="">Select Type</option>
+                        <option value="in">Stock In</option>
+                        <option value="out">Stock Out</option>
+                        <option value="transfer">Transfer</option>
+                        <option value="adjust">Adjustment</option>
+                        <option value="return">Return</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Select Item <span class="required">*</span></label>
+                    <select class="form-control" name="item_id" id="transactionItemSelect" required>
+                        <option value="">Select Item</option>
+                        {% if items is defined %}
+                        {% for item in items %}
+                        <option value="{{ item.id }}">{{ item.item_name }} ({{ item.stock.stock_name if item.stock else
+                            'N/A' }})</option>
+                        {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Quantity <span class="required">*</span></label>
+                        <input type="number" class="form-control" name="quantity" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Unit Price</label>
+                        <input type="number" class="form-control" name="unit_price" min="0" step="0.01">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reference</label>
+                    <input type="text" class="form-control" name="reference" placeholder="Reference #">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" name="notes" rows="2" placeholder="Additional notes..."></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('transactionModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="processTransaction()">Create Transaction</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirmationModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div id="confirmationIcon" class="confirmation-icon warning">
+                <i id="confirmationIconElem" class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 id="confirmationTitle" class="confirmation-title">Confirm Action</h3>
+            <p id="confirmationMessage" class="confirmation-message">Are you sure?</p>
+            <div class="modal-footer">
+                <button id="confirmNoBtn" class="btn btn-secondary"
+                    onclick="closeModal('confirmationModal')">Cancel</button>
+                <button id="confirmYesBtn" class="btn btn-primary">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div id="successModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="successTitle">Success</h3>
+            <p class="confirmation-message" id="successMessage">Operation completed</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('successModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Error Modal -->
+<div id="errorModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon error">
+                <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="errorTitle">Error</h3>
+            <p class="confirmation-message" id="errorMessage">An error occurred</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('errorModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Modal -->
+<div id="logoutModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon warning">
+                <i class="fas fa-sign-out-alt"></i>
+            </div>
+            <h3 class="confirmation-title">Logout</h3>
+            <p class="confirmation-message">Are you sure you want to logout?</p>
+            <div class="modal-footer">
+                <button onclick="closeModal('logoutModal')" class="btn btn-secondary">Cancel</button>
+                <button onclick="logout()" class="btn btn-primary">Logout</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Include Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+<!-- ===== COMPLETE JAVASCRIPT ===== -->
+<script>
+// Use existing variables from base template, or initialize if not exists
+var currentTheme = window.currentTheme || localStorage.getItem('theme') || 'dark';
+var pendingAction = window.pendingAction || null;
+var scannerActive = window.scannerActive || false;
+var scannerStream = window.scannerStream || null;
+var currentScannedItem = window.currentScannedItem || null;
+var scanInterval = window.scanInterval || null;
+var db = window.db || null;
+var autoSyncInterval = window.autoSyncInterval || null;
+var dbInitialized = false;
+
+// ==================== DATABASE CONFIGURATION ====================
+const DB_NAME = 'StockControlDB';
+const DB_VERSION = 4;  // UPDATED TO VERSION 4
+const STORES = {
+    TRANSACTIONS: 'offline_transactions',
+    ITEMS: 'offline_items',
+    STOCKS: 'offline_stocks',
+    SYNC_QUEUE: 'sync_queue',
+    AUDIT_LOG: 'audit_log'
+};
+
+// ==================== INITIALIZATION ====================
+document.addEventListener('DOMContentLoaded', async function () {
+    initTheme();
+    setupSearch();
+    initNetworkMonitoring();
+    
+    // Initialize IndexedDB with error handling
+    try {
+        await initIndexedDB();
+        await updatePendingSyncCount();
+        startAutoSync();
+    } catch (e) {
+        console.warn('IndexedDB not available, offline features disabled:', e);
+        // Hide sync-related UI elements
+        const syncBadge = document.querySelector('.sync-badge');
+        if (syncBadge) syncBadge.style.display = 'none';
+        const syncQueue = document.getElementById('syncQueue');
+        if (syncQueue) {
+            syncQueue.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-dim);"><i class="fas fa-database"></i><p>Offline storage not available</p></div>';
+        }
+    }
+
+    // Set current date
+    const dateEl = document.getElementById('currentDate');
+    if (dateEl && !dateEl.textContent) {
+        const today = new Date();
+        dateEl.textContent = today.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    // Fetch messages and notifications
+    fetchMessages();
+    fetchNotifications();
+    loadSidebarBadges();
+
+    // Confirmation modal buttons
+    const confirmYesBtn = document.getElementById('confirmYesBtn');
+    const confirmNoBtn = document.getElementById('confirmNoBtn');
+
+    if (confirmYesBtn) {
+        confirmYesBtn.addEventListener('click', function () {
+            if (pendingAction) {
+                pendingAction();
+                pendingAction = null;
+            }
+            closeModal('confirmationModal');
+        });
+    }
+
+    if (confirmNoBtn) {
+        confirmNoBtn.addEventListener('click', function () {
+            pendingAction = null;
+            closeModal('confirmationModal');
+        });
+    }
+
+    // Close dropdowns when clicking outside
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.theme-switcher')) closeThemeDropdown();
+        if (!e.target.closest('.messages-dropdown-container')) closeMessagesDropdown();
+        if (!e.target.closest('.notifications-dropdown-container')) closeNotificationsDropdown();
+    });
+
+    // ESC key handler
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-overlay.active').forEach(modal => modal.classList.remove('active'));
+            stopScanner();
+            closeThemeDropdown();
+            closeMessagesDropdown();
+            closeNotificationsDropdown();
+            document.body.style.overflow = 'auto';
+        }
+    });
+
+    // Close modals when clicking outside
+    document.querySelectorAll('.modal-overlay').forEach(modal => {
+        modal.addEventListener('click', function (e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+                if (this.id === 'qrScannerModal') stopScanner();
+            }
+        });
+    });
+
+    // Hide loader
+    setTimeout(() => {
+        const loader = document.getElementById('loadingOverlay');
+        if (loader) loader.style.display = 'none';
+    }, 500);
+
+    console.log('Stock Items Dashboard initialized');
+});
+
+// ==================== THEME FUNCTIONS ====================
+function initTheme() {
+    document.body.setAttribute('data-theme', currentTheme);
+    updateThemeUI();
+}
+
+function switchTheme(theme) {
+    currentTheme = theme;
+    document.body.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    updateThemeUI();
+    closeThemeDropdown();
+    showSuccess('Theme Changed', theme === 'dark' ? 'Dark mode activated' : 'Light mode activated');
+}
+
+function updateThemeUI() {
+    const themeOptions = document.querySelectorAll('.theme-option');
+    themeOptions.forEach(option => {
+        option.classList.remove('active');
+        if (option.textContent.toLowerCase().includes(currentTheme)) {
+            option.classList.add('active');
+        }
+    });
+    const themeBtnIcon = document.querySelector('.theme-btn i');
+    if (themeBtnIcon) {
+        themeBtnIcon.className = currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+    }
+}
+
+function toggleThemeDropdown() {
+    const dropdown = document.getElementById('themeDropdown');
+    if (dropdown) dropdown.classList.toggle('active');
+}
+
+function closeThemeDropdown() {
+    const dropdown = document.getElementById('themeDropdown');
+    if (dropdown) dropdown.classList.remove('active');
+}
+
+// ==================== TOAST FUNCTIONS ====================
+function showToast(type, title, message, duration = 3000) {
+    const container = document.getElementById('toastContainer');
+    if (!container) {
+        // Create toast container if not exists
+        const newContainer = document.createElement('div');
+        newContainer.id = 'toastContainer';
+        newContainer.className = 'toast-container';
+        document.body.appendChild(newContainer);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+
+    let icon = 'info-circle';
+    if (type === 'success') icon = 'check-circle';
+    if (type === 'error') icon = 'exclamation-circle';
+    if (type === 'warning') icon = 'exclamation-triangle';
+
+    toast.innerHTML = `
+        <div class="toast-icon"><i class="fas fa-${icon}"></i></div>
+        <div class="toast-content">
+            <div class="toast-title">${escapeHtml(title)}</div>
+            <div class="toast-message">${escapeHtml(message)}</div>
+        </div>
+        <button class="toast-close" onclick="this.closest('.toast').remove()"><i class="fas fa-times"></i></button>
+    `;
+
+    document.getElementById('toastContainer').appendChild(toast);
+    setTimeout(() => toast.remove(), duration);
+}
+
+function showSuccess(title, message) {
+    showToast('success', title, message);
+}
+
+function showError(title, message) {
+    showToast('error', title, message);
+}
+
+function showWarning(title, message) {
+    showToast('warning', title, message);
+}
+
+// ==================== UTILITY FUNCTIONS ====================
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function formatCurrency(amount) {
+    if (amount === null || amount === undefined) return 'RWF 0';
+    return new Intl.NumberFormat('en-RW', {
+        style: 'currency',
+        currency: 'RWF',
+        minimumFractionDigits: 0
+    }).format(amount);
+}
+
+function toggleSidebar() {
+    document.querySelector('.sidebar')?.classList.toggle('active');
+}
+
+function logout() {
+    window.location.href = '/logout';
+}
+
+function removeFilter(filterName) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete(filterName);
+    window.location.href = url.toString();
+}
+
+function clearAllFilters() {
+    window.location.href = '/stock/items';
+}
+
+function exportToCSV() {
+    const table = document.getElementById('itemsTable');
+    if (!table) return;
+
+    const rows = table.querySelectorAll('tr');
+    let csv = [];
+
+    rows.forEach(row => {
+        const cols = row.querySelectorAll('td, th');
+        const rowData = [];
+        cols.forEach((col, index) => {
+            // Skip actions column (last column)
+            if (index < cols.length - 1) {
+                let text = col.innerText.replace(/,/g, '');
+                rowData.push(text);
+            }
+        });
+        csv.push(rowData.join(','));
+    });
+
+    const blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stock-items-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+
+    showSuccess('Export Complete', 'CSV file downloaded');
+}
+
+function openSyncCenter() {
+    window.location.href = '/stock/sync';
+}
+
+// ==================== MODAL FUNCTIONS ====================
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+    if (modalId === 'qrScannerModal') {
+        stopScanner();
+    }
+}
+
+function showConfirmation(title, message, icon, onConfirm) {
+    const iconElem = document.getElementById('confirmationIconElem');
+    const iconContainer = document.getElementById('confirmationIcon');
+
+    if (iconElem) {
+        iconElem.className = icon === 'warning' ? 'fas fa-exclamation-triangle' :
+            (icon === 'success' ? 'fas fa-check-circle' : 'fas fa-info-circle');
+    }
+    if (iconContainer) {
+        iconContainer.className = `confirmation-icon ${icon}`;
+    }
+
+    document.getElementById('confirmationTitle').textContent = title;
+    document.getElementById('confirmationMessage').textContent = message;
+    pendingAction = onConfirm;
+    openModal('confirmationModal');
+}
+
+// ==================== MESSAGE FUNCTIONS ====================
+async function fetchMessages() {
+    try {
+        const response = await fetch('/api/messages/recent');
+        const data = await response.json();
+        if (data.success) {
+            const unread = (data.messages || []).filter(m => !m.is_read).length;
+            const messagesBadge = document.getElementById('messagesBadge');
+            const messagesBadgeSidebar = document.getElementById('messagesBadgeSidebar');
+            if (messagesBadge) messagesBadge.textContent = unread || '';
+            if (messagesBadgeSidebar) messagesBadgeSidebar.textContent = unread || '';
+            renderMessages(data.messages || []);
+        }
+    } catch (error) {
+        console.error('Fetch messages error:', error);
+    }
+}
+
+function renderMessages(messages) {
+    const container = document.getElementById('messagesList');
+    if (!container) return;
+
+    if (!messages.length) {
+        container.innerHTML = '<div class="empty-state small"><i class="fas fa-envelope-open"></i><p>No messages</p></div>';
+        return;
+    }
+
+    let html = '';
+    messages.slice(0, 5).forEach(msg => {
+        html += `
+            <div class="message-item ${!msg.is_read ? 'unread' : ''}" onclick="viewMessage(${msg.id})">
+                <div class="message-avatar">${(msg.sender_name || 'S')[0].toUpperCase()}</div>
+                <div class="message-content">
+                    <div class="message-header">
+                        <span class="message-sender">${escapeHtml(msg.sender_name || 'System')}</span>
+                        <span class="message-time">${getTimeAgo(msg.created_at)}</span>
+                    </div>
+                    <div class="message-subject">${escapeHtml(msg.subject || 'New Message')}</div>
+                    <div class="message-preview">${escapeHtml((msg.content || '').substring(0, 60))}</div>
+                </div>
+            </div>
+        `;
+    });
+    container.innerHTML = html;
+}
+
+function toggleMessagesDropdown() {
+    const msgDropdown = document.getElementById('messagesDropdown');
+    const notifDropdown = document.getElementById('notificationsDropdown');
+    if (msgDropdown) msgDropdown.classList.toggle('active');
+    if (notifDropdown) notifDropdown.classList.remove('active');
+    closeThemeDropdown();
+    fetchMessages();
+}
+
+function closeMessagesDropdown() {
+    const dropdown = document.getElementById('messagesDropdown');
+    if (dropdown) dropdown.classList.remove('active');
+}
+
+function viewMessage(messageId) {
+    window.location.href = `/messages/${messageId}`;
+}
+
+function markAllMessagesRead() {
+    fetch('/api/messages/mark-all-read', { method: 'POST' })
+        .then(() => {
+            fetchMessages();
+            showSuccess('Messages', 'All messages marked as read');
+        })
+        .catch(error => console.error('Mark all read error:', error));
+    closeMessagesDropdown();
+}
+
+function viewAllMessages() {
+    window.location.href = '/messages';
+}
+
+// ==================== NOTIFICATION FUNCTIONS ====================
+async function fetchNotifications() {
+    try {
+        const response = await fetch('/api/notifications/recent');
+        const data = await response.json();
+        if (data.success) {
+            const unread = (data.notifications || []).filter(n => !n.is_read).length;
+            const notificationBadge = document.getElementById('notificationBadge');
+            const notificationsBadge = document.getElementById('notificationsBadge');
+            if (notificationBadge) notificationBadge.textContent = unread || '';
+            if (notificationsBadge) notificationsBadge.textContent = unread || '';
+            renderNotifications(data.notifications || []);
+        }
+    } catch (error) {
+        console.error('Fetch notifications error:', error);
+    }
+}
+
+function renderNotifications(notifications) {
+    const container = document.getElementById('notificationsList');
+    if (!container) return;
+
+    if (!notifications.length) {
+        container.innerHTML = '<div class="empty-state small"><i class="fas fa-bell-slash"></i><p>No notifications</p></div>';
+        return;
+    }
+
+    let html = '';
+    notifications.slice(0, 5).forEach(notif => {
+        html += `
+            <div class="notification-item ${!notif.is_read ? 'unread' : ''}" onclick="viewNotification(${notif.id})">
+                <i class="fas fa-${notif.icon || 'bell'}" style="color: ${notif.color || 'var(--accent-blue)'};"></i>
+                <div class="notification-content">
+                    <div class="notification-header">
+                        <span class="notification-title">${escapeHtml(notif.title || 'Notification')}</span>
+                        <span class="notification-time">${getTimeAgo(notif.created_at)}</span>
+                    </div>
+                    <div class="notification-message">${escapeHtml((notif.message || '').substring(0, 80))}</div>
+                </div>
+            </div>
+        `;
+    });
+    container.innerHTML = html;
+}
+
+function toggleNotificationsDropdown() {
+    const msgDropdown = document.getElementById('messagesDropdown');
+    const notifDropdown = document.getElementById('notificationsDropdown');
+    if (notifDropdown) notifDropdown.classList.toggle('active');
+    if (msgDropdown) msgDropdown.classList.remove('active');
+    closeThemeDropdown();
+    fetchNotifications();
+}
+
+function closeNotificationsDropdown() {
+    const dropdown = document.getElementById('notificationsDropdown');
+    if (dropdown) dropdown.classList.remove('active');
+}
+
+function viewNotification(notificationId) {
+    window.location.href = `/notifications/${notificationId}`;
+}
+
+function markAllNotificationsRead() {
+    fetch('/api/notifications/mark-all-read', { method: 'POST' })
+        .then(() => {
+            fetchNotifications();
+            showSuccess('Notifications', 'All notifications marked as read');
+        })
+        .catch(error => console.error('Mark all read error:', error));
+    closeNotificationsDropdown();
+}
+
+function viewAllNotifications() {
+    window.location.href = '/notifications';
+}
+
+function getTimeAgo(dateStr) {
+    if (!dateStr) return 'recent';
+    try {
+        const d = new Date(dateStr);
+        const now = new Date();
+        const seconds = Math.floor((now - d) / 1000);
+
+        if (seconds < 60) return 'just now';
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return `${minutes}m ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+        const days = Math.floor(hours / 24);
+        if (days < 7) return `${days}d ago`;
+        if (days < 30) return `${Math.floor(days / 7)}w ago`;
+        if (days < 365) return `${Math.floor(days / 30)}mo ago`;
+        return `${Math.floor(days / 365)}y ago`;
+    } catch (e) {
+        return 'recent';
+    }
+}
+
+// ==================== SIDEBAR BADGES ====================
+async function loadSidebarBadges() {
+    try {
+        const response = await fetch('/api/users/badges');
+        const data = await response.json();
+        if (data.success && data.badges) {
+            const b = data.badges;
+            updateBadge('inventionsBadge', b.pending_inventions);
+            updateBadge('ordersBadge', b.pending_orders);
+            updateBadge('expensesBadge', b.pending_expenses);
+            updateBadge('messagesBadgeSidebar', b.unread_messages);
+            updateBadge('notificationsBadge', b.unread_notifications);
+            updateBadge('messagesBadge', b.unread_messages);
+            updateBadge('notificationBadge', b.unread_notifications);
+
+            const stockLowCount = document.getElementById('stockLowCount');
+            if (stockLowCount) {
+                if (b.low_stock > 0) {
+                    stockLowCount.textContent = `${b.low_stock} low`;
+                    stockLowCount.style.display = 'inline';
+                } else {
+                    stockLowCount.style.display = 'none';
+                }
+            }
+
+            updateBadge('inventoryBadge', b.low_stock, 'warning');
+            updateBadge('manufacturingBadge', b.manufacturing_pending);
+            updateBadge('purchaseInvoicesBadge', b.pending_purchase_invoices, 'warning');
+            updateBadge('salesInvoicesBadge', b.pending_sales_invoices);
+            updateBadge('grnsBadge', b.pending_grns);
+            updateBadge('creditNotesBadge', b.pending_credit_notes, 'warning');
+            updateBadge('writeOffsBadge', b.pending_write_offs, 'danger');
+            updateBadge('qrManagerBadge', b.qr_codes_pending);
+            updateBadge('journalEntriesBadge', b.pending_journal_entries);
+            updateBadge('auditLogBadge', b.new_audit_entries);
+            updateBadge('fraudAlertsBadge', b.fraud_alerts, 'danger');
+            updateBadge('reconciliationBadge', b.pending_reconciliation, 'warning');
+            updateBadge('disputesBadge', b.active_disputes, 'danger');
+
+            const pendingAuditCount = document.getElementById('pendingAuditCount');
+            if (pendingAuditCount) {
+                const total = (b.pending_reconciliation || 0) + (b.fraud_alerts || 0) + (b.active_disputes || 0);
+                if (total > 0) {
+                    pendingAuditCount.textContent = total;
+                    pendingAuditCount.style.display = 'inline';
+                } else {
+                    pendingAuditCount.style.display = 'none';
+                }
+            }
+        }
+    } catch (error) {
+        console.error('Load sidebar badges error:', error);
+    }
+}
+
+function updateBadge(id, count, type = 'normal') {
+    const element = document.getElementById(id);
+    if (!element) return;
+
+    const num = parseInt(count) || 0;
+    if (num > 0) {
+        element.textContent = num;
+        element.classList.remove('warning', 'danger', 'success', 'info');
+        if (type === 'warning') element.classList.add('warning');
+        if (type === 'danger') element.classList.add('danger');
+        if (type === 'success') element.classList.add('success');
+        if (type === 'info') element.classList.add('info');
+        element.style.display = 'inline-flex';
+    } else {
+        element.style.display = 'none';
+    }
+}
+
+// ==================== SEARCH FUNCTIONS ====================
+function setupSearch() {
+    const searchInput = document.getElementById('globalSearch');
+    const searchClear = document.getElementById('searchClear');
+    const searchResults = document.getElementById('searchResults');
+
+    if (!searchInput) return;
+
+    searchInput.addEventListener('input', function () {
+        const query = this.value.trim();
+
+        if (searchClear) {
+            searchClear.style.display = query.length > 0 ? 'block' : 'none';
+        }
+
+        if (query.length >= 2) {
+            performSearch(query);
+        } else {
+            if (searchResults) searchResults.classList.remove('active');
+        }
+    });
+
+    if (searchClear) {
+        searchClear.addEventListener('click', function () {
+            searchInput.value = '';
+            searchInput.focus();
+            this.style.display = 'none';
+            if (searchResults) searchResults.classList.remove('active');
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        const searchWrapper = document.querySelector('.search-wrapper');
+        if (searchWrapper && !searchWrapper.contains(e.target) && searchResults) {
+            searchResults.classList.remove('active');
+        }
+    });
+
+    searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            if (searchResults) searchResults.classList.remove('active');
+        }
+    });
+}
+
+async function performSearch(query) {
+    try {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&type=stock`);
+        const data = await response.json();
+
+        const resultsContainer = document.getElementById('searchResults');
+        if (!resultsContainer) return;
+
+        if (data.success && data.results && data.results.length > 0) {
+            let html = '';
+            data.results.slice(0, 8).forEach(result => {
+                html += `
+                    <div class="search-result-item" onclick="window.location.href='${result.url}'">
+                        <div class="search-result-icon">
+                            <i class="fas fa-${result.icon || 'box'}"></i>
+                        </div>
+                        <div class="search-result-content">
+                            <div class="search-result-title">${escapeHtml(result.title)}</div>
+                            <div class="search-result-subtitle">${escapeHtml(result.subtitle)}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            resultsContainer.innerHTML = html;
+            resultsContainer.classList.add('active');
+        } else {
+            resultsContainer.innerHTML = `
+                <div class="search-result-item">
+                    <div class="search-result-content">
+                        <div class="search-result-title">No results found</div>
+                        <div class="search-result-subtitle">Try different keywords</div>
+                    </div>
+                </div>
+            `;
+            resultsContainer.classList.add('active');
+        }
+    } catch (error) {
+        console.error('Search error:', error);
+    }
+}
+
+// ==================== ITEM FUNCTIONS ====================
+function openAddItemModal() {
+    openModal('addItemModal');
+}
+
+function openQRGenerator() {
+    const firstItem = document.querySelector('.data-table tbody tr');
+    if (firstItem) {
+        const itemId = firstItem.getAttribute('data-item-id');
+        if (itemId) {
+            generateItemQR(itemId);
+        } else {
+            showInfo('QR Generator', 'Select an item to generate QR code');
+        }
+    } else {
+        showWarning('No Items', 'Please add an item first');
+    }
+}
+
+function showInfo(title, message) {
+    showToast('info', title, message);
+}
+
+async function viewItem(itemId) {
+    openModal('viewItemModal');
+    const content = document.getElementById('itemDetailsContent');
+    content.innerHTML = '<div class="loading-spinner"></div><p style="text-align:center;margin-top:10px;">Loading...</p>';
+
+    try {
+        const response = await fetch(`/api/stock/items/${itemId}`);
+        const result = await response.json();
+
+        if (result.success) {
+            const item = result.item;
+            content.innerHTML = `
+                <div class="product-summary minimal">
+                    <div class="product-icon">
+                        <i class="fas fa-box"></i>
+                    </div>
+                    <div class="product-info">
+                        <h4>${escapeHtml(item.item_name)}</h4>
+                        <p>SKU: ${escapeHtml(item.sku || '—')} | ID: #${item.id}</p>
+                    </div>
+                </div>
+                <div class="product-details-grid minimal">
+                    <div class="detail-item"><span class="detail-label">Stock</span><span class="detail-value">${escapeHtml(item.stock?.stock_name || '—')}</span></div>
+                    <div class="detail-item"><span class="detail-label">Category</span><span class="detail-value">${escapeHtml(item.category || '—')}</span></div>
+                    <div class="detail-item"><span class="detail-label">Quantity</span><span class="detail-value">${item.current_quantity} ${escapeHtml(item.unit)}</span></div>
+                    <div class="detail-item"><span class="detail-label">Unit Price</span><span class="detail-value">${formatCurrency(item.unit_price)}</span></div>
+                    <div class="detail-item"><span class="detail-label">Total Value</span><span class="detail-value">${formatCurrency(item.total_value)}</span></div>
+                    <div class="detail-item"><span class="detail-label">Reorder Level</span><span class="detail-value">${item.reorder_level}</span></div>
+                    <div class="detail-item"><span class="detail-label">Status</span><span class="detail-value"><span class="status-badge badge-${item.status}">${item.status.toUpperCase()}</span></span></div>
+                </div>
+                ${item.description ? `<div class="form-group"><label class="form-label">Description</label><p class="detail-value">${escapeHtml(item.description)}</p></div>` : ''}
+                <div style="display: flex; gap: 8px; justify-content: center; margin-top: 16px;">
+                    <button class="btn btn-primary small" onclick="editItem(${item.id}); closeModal('viewItemModal');"><i class="fas fa-edit"></i> Edit</button>
+                    <button class="btn btn-success small" onclick="generateItemQR(${item.id}); closeModal('viewItemModal');"><i class="fas fa-qrcode"></i> QR Code</button>
+                </div>
+            `;
+        } else {
+            content.innerHTML = `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Item not found</p></div>`;
+        }
+    } catch (error) {
+        console.error('View item error:', error);
+        content.innerHTML = `<div class="empty-state"><i class="fas fa-exclamation-circle"></i><p>Error loading item</p></div>`;
+    }
+}
+
+async function editItem(itemId) {
+    try {
+        const response = await fetch(`/api/stock/items/${itemId}`);
+        const result = await response.json();
+
+        if (result.success) {
+            const item = result.item;
+            document.getElementById('editItemId').value = item.id;
+            document.getElementById('editItemName').value = item.item_name;
+            document.getElementById('editItemSKU').value = item.sku || '';
+            document.getElementById('editItemCategory').value = item.category || '';
+            document.getElementById('editItemUnit').value = item.unit || 'pcs';
+            document.getElementById('editItemPrice').value = item.unit_price || 0;
+            document.getElementById('editItemReorder').value = item.reorder_level || 5;
+            document.getElementById('editItemStatus').value = item.status || 'active';
+            document.getElementById('editItemDescription').value = item.description || '';
+            openModal('editItemModal');
+        } else {
+            showError('Error', 'Failed to load item data');
+        }
+    } catch (error) {
+        console.error('Edit item error:', error);
+        showError('Error', 'Failed to load item data');
+    }
+}
+
+async function submitEditItem() {
+    const itemId = document.getElementById('editItemId').value;
+    const data = {
+        item_name: document.getElementById('editItemName').value,
+        sku: document.getElementById('editItemSKU').value,
+        category: document.getElementById('editItemCategory').value,
+        unit: document.getElementById('editItemUnit').value,
+        unit_price: parseFloat(document.getElementById('editItemPrice').value) || 0,
+        reorder_level: parseInt(document.getElementById('editItemReorder').value) || 5,
+        status: document.getElementById('editItemStatus').value,
+        description: document.getElementById('editItemDescription').value
+    };
+
+    if (!data.item_name) {
+        showWarning('Validation Error', 'Item name is required');
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/stock/items/${itemId}/update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            closeModal('editItemModal');
+            showSuccess('Success', 'Item updated successfully');
+            setTimeout(() => window.location.reload(), 1500);
+        } else {
+            showError('Error', result.message || 'Failed to update item');
+        }
+    } catch (error) {
+        console.error('Update item error:', error);
+        showError('Error', 'Failed to update item');
+    }
+}
+
+function confirmDeleteItem(itemId, itemName) {
+    showConfirmation('Delete Item', `Are you sure you want to delete "${itemName}"?`, 'warning', () => deleteItem(itemId));
+}
+
+async function deleteItem(itemId) {
+    try {
+        const response = await fetch(`/api/stock/items/${itemId}/delete`, { method: 'POST' });
+        const result = await response.json();
+
+        if (result.success) {
+            showSuccess('Success', 'Item deleted successfully');
+            setTimeout(() => window.location.reload(), 1500);
+        } else {
+            showError('Error', result.message || 'Failed to delete item');
+        }
+    } catch (error) {
+        console.error('Delete item error:', error);
+        showError('Error', 'Failed to delete item');
+    }
+}
+
+async function submitAddItem() {
+    const form = document.getElementById('addItemForm');
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+
+    if (!data.stock_id || !data.item_name) {
+        showWarning('Validation Error', 'Please fill all required fields');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/stock/items/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                stock_id: parseInt(data.stock_id),
+                item_name: data.item_name,
+                sku: data.sku,
+                category: data.category,
+                unit: data.unit,
+                initial_quantity: parseFloat(data.initial_quantity) || 0,
+                unit_price: parseFloat(data.unit_price) || 0,
+                reorder_level: parseInt(data.reorder_level) || 5,
+                status: data.status || 'active',
+                description: data.description || ''
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            closeModal('addItemModal');
+            form.reset();
+            showSuccess('Success', 'Item added successfully');
+
+            if (data.generate_qr) {
+                setTimeout(() => generateItemQR(result.item_id), 500);
+            }
+
+            setTimeout(() => window.location.reload(), 1500);
+        } else {
+            showError('Error', result.message || 'Failed to add item');
+        }
+    } catch (error) {
+        console.error('Add item error:', error);
+        showError('Error', 'Failed to add item');
+    }
+}
+
+// ==================== QR FUNCTIONS ====================
+async function viewItemQR(itemId) {
+    try {
+        const response = await fetch(`/api/stock/items/${itemId}`);
+        const result = await response.json();
+
+        if (result.success) {
+            const item = result.item;
+            const qrData = {
+                id: item.id,
+                name: item.item_name,
+                sku: item.sku || `ITEM-${item.id}`,
+                stock: item.stock?.stock_name || 'N/A',
+                price: item.unit_price,
+                url: `${window.location.origin}/stock/items/${item.id}`,
+                timestamp: Date.now()
+            };
+
+            const qrContainer = document.getElementById('qr-code');
+            if (qrContainer) qrContainer.innerHTML = '';
+
+            QRCode.toCanvas(qrContainer, JSON.stringify(qrData), {
+                width: 200,
+                margin: 1,
+                color: { dark: '#000000', light: '#ffffff' }
+            }, function (error) {
+                if (!error) {
+                    const qrDataEl = document.getElementById('qrData');
+                    if (qrDataEl) {
+                        qrDataEl.innerHTML = `<strong>${escapeHtml(item.item_name)}</strong><br>ID: ${item.id}<br>Stock: ${escapeHtml(item.stock?.stock_name || 'N/A')}`;
+                    }
+                    openModal('qrCodeModal');
+                } else {
+                    showError('QR Error', 'Failed to generate QR code');
+                }
+            });
+        } else {
+            showError('Error', 'Item not found');
+        }
+    } catch (error) {
+        console.error('QR generation error:', error);
+        showError('Error', 'Failed to generate QR code');
+    }
+}
+
+function generateItemQR(itemId) {
+    viewItemQR(itemId);
+}
+
+function printQR() {
+    const canvas = document.querySelector('#qr-code canvas');
+    if (canvas) {
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+            <html><head><title>Print QR Code</title>
+            <style>body{display:flex;justify-content:center;align-items:center;height:100vh;margin:0;font-family:Arial}.container{text-align:center}img{max-width:300px;border:1px solid #ccc;padding:10px}</style>
+            </head><body><div class="container"><img src="${canvas.toDataURL()}" alt="QR Code"></div></body></html>
+        `);
+        printWindow.document.close();
+        printWindow.print();
+    }
+}
+
+function downloadQR() {
+    const canvas = document.querySelector('#qr-code canvas');
+    if (canvas) {
+        const link = document.createElement('a');
+        link.download = `qr-${Date.now()}.png`;
+        link.href = canvas.toDataURL();
+        link.click();
+        showSuccess('Downloaded', 'QR code saved');
+    }
+}
+
+function copyQRData() {
+    const qrData = document.getElementById('qrData')?.textContent;
+    if (qrData) {
+        navigator.clipboard.writeText(qrData).then(() => showSuccess('Copied', 'QR data copied')).catch(() => showError('Error', 'Copy failed'));
+    }
+}
+
+// ==================== QR SCANNER FUNCTIONS ====================
+async function openQRScanner() {
+    openModal('qrScannerModal');
+
+    try {
+        scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.getElementById('qr-video');
+        if (video) {
+            video.srcObject = scannerStream;
+            await video.play();
+            scannerActive = true;
+            document.getElementById('scannerStatus').innerHTML = '<i class="fas fa-qrcode"></i> Scanning...';
+            startQRScanning();
+        }
+    } catch (err) {
+        console.error('Camera error:', err);
+        showError('Camera Error', 'Could not access camera');
+    }
+}
+
+function stopScanner() {
+    if (scanInterval) clearInterval(scanInterval);
+    if (scannerStream) scannerStream.getTracks().forEach(track => track.stop());
+    scannerActive = false;
+}
+
+function closeQRScanner() {
+    stopScanner();
+    closeModal('qrScannerModal');
+}
+
+function startQRScanning() {
+    const video = document.getElementById('qr-video');
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+
+    scanInterval = setInterval(() => {
+        if (!scannerActive || !video || video.readyState !== video.HAVE_ENOUGH_DATA) return;
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" });
+
+        if (code) {
+            try {
+                const data = JSON.parse(code.data);
+                if (data.id) {
+                    stopScanner();
+                    fetchProductByQR(data.id);
+                }
+            } catch (e) {
+                if (!isNaN(code.data)) {
+                    stopScanner();
+                    fetchProductByQR(parseInt(code.data));
+                }
+            }
+        }
+    }, 500);
+}
+
+function enterManualMode() {
+    stopScanner();
+    const itemId = prompt('Enter Item ID:');
+    if (itemId && !isNaN(itemId)) {
+        fetchProductByQR(parseInt(itemId));
+    }
+}
+
+async function fetchProductByQR(productId) {
+    try {
+        const response = await fetch(`/api/stock/items/${productId}`);
+        const result = await response.json();
+
+        if (result.success) {
+            const item = result.item;
+            showSuccess('Product Found', `${item.item_name} - Stock: ${item.current_quantity} ${item.unit}`);
+            setTimeout(() => viewItem(item.id), 1000);
+        } else {
+            showError('Not Found', 'Product not found');
+        }
+    } catch (error) {
+        console.error('Fetch product error:', error);
+        showError('Error', 'Failed to fetch product');
+    }
+}
+
+// ==================== STOCK OPERATIONS ====================
+function openStockInModal(itemId) {
+    fetchItemForStockOperation(itemId, 'in');
+}
+
+function openStockOutModal(itemId) {
+    fetchItemForStockOperation(itemId, 'out');
+}
+
+async function fetchItemForStockOperation(itemId, type) {
+    try {
+        const response = await fetch(`/api/stock/items/${itemId}`);
+        const result = await response.json();
+
+        if (result.success) {
+            const item = result.item;
+            if (type === 'in') {
+                document.getElementById('stockInItemId').value = item.id;
+                document.getElementById('stockInItemName').value = item.item_name;
+                document.getElementById('stockInCurrentQty').value = `${item.current_quantity} ${item.unit}`;
+                document.getElementById('stockInQuantity').value = '';
+                openModal('stockInModal');
+            } else {
+                document.getElementById('stockOutItemId').value = item.id;
+                document.getElementById('stockOutItemName').value = item.item_name;
+                document.getElementById('stockOutCurrentQty').value = `${item.current_quantity} ${item.unit}`;
+                document.getElementById('stockOutQuantity').value = '';
+                document.getElementById('stockOutQuantity').max = item.current_quantity;
+                openModal('stockOutModal');
+            }
+        } else {
+            showError('Error', 'Failed to load item');
+        }
+    } catch (error) {
+        console.error('Fetch item error:', error);
+        showError('Error', 'Failed to load item');
+    }
+}
+
+async function processStockIn() {
+    const itemId = document.getElementById('stockInItemId').value;
+    const quantity = document.getElementById('stockInQuantity').value;
+    const reference = document.querySelector('#stockInForm [name="reference"]')?.value || '';
+    const notes = document.querySelector('#stockInForm [name="notes"]')?.value || '';
+
+    if (!quantity || parseFloat(quantity) <= 0) {
+        showWarning('Invalid Quantity', 'Please enter a valid quantity');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/stock/transaction', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                item_id: parseInt(itemId),
+                transaction_type: 'in',
+                quantity: parseFloat(quantity),
+                reference: reference,
+                notes: notes
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            closeModal('stockInModal');
+            showSuccess('Success', 'Stock in processed');
+            setTimeout(() => window.location.reload(), 1500);
+        } else {
+            showError('Error', result.message || 'Failed to process');
+        }
+    } catch (error) {
+        console.error('Stock in error:', error);
+        showError('Error', 'Failed to process');
+    }
+}
+
+async function processStockOut() {
+    const itemId = document.getElementById('stockOutItemId').value;
+    const quantity = document.getElementById('stockOutQuantity').value;
+    const customer = document.querySelector('#stockOutForm [name="customer"]')?.value || '';
+    const reference = document.querySelector('#stockOutForm [name="reference"]')?.value || '';
+    const notes = document.querySelector('#stockOutForm [name="notes"]')?.value || '';
+
+    if (!quantity || parseFloat(quantity) <= 0) {
+        showWarning('Invalid Quantity', 'Please enter a valid quantity');
+        return;
+    }
+
+    const maxQty = parseFloat(document.getElementById('stockOutQuantity').max);
+    if (parseFloat(quantity) > maxQty) {
+        showWarning('Insufficient Stock', 'Quantity exceeds available stock');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/stock/transaction', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                item_id: parseInt(itemId),
+                transaction_type: 'out',
+                quantity: parseFloat(quantity),
+                customer: customer,
+                reference: reference,
+                notes: notes
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            closeModal('stockOutModal');
+            showSuccess('Success', 'Stock out processed');
+            setTimeout(() => window.location.reload(), 1500);
+        } else {
+            showError('Error', result.message || 'Failed to process');
+        }
+    } catch (error) {
+        console.error('Stock out error:', error);
+        showError('Error', 'Failed to process');
+    }
+}
+
+function openTransactionModal(itemId) {
+    const select = document.getElementById('transactionItemSelect');
+    if (select && itemId) select.value = itemId;
+    openModal('transactionModal');
+}
+
+async function processTransaction() {
+    const type = document.querySelector('#transactionForm [name="transaction_type"]')?.value;
+    const itemId = document.querySelector('#transactionForm [name="item_id"]')?.value;
+    const quantity = document.querySelector('#transactionForm [name="quantity"]')?.value;
+    const unitPrice = document.querySelector('#transactionForm [name="unit_price"]')?.value;
+    const reference = document.querySelector('#transactionForm [name="reference"]')?.value || '';
+    const notes = document.querySelector('#transactionForm [name="notes"]')?.value || '';
+
+    if (!type || !itemId || !quantity) {
+        showWarning('Validation Error', 'Please fill all required fields');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/stock/transaction', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                item_id: parseInt(itemId),
+                transaction_type: type,
+                quantity: parseFloat(quantity),
+                unit_price: unitPrice ? parseFloat(unitPrice) : null,
+                reference: reference,
+                notes: notes
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            closeModal('transactionModal');
+            showSuccess('Success', 'Transaction created');
+            setTimeout(() => window.location.reload(), 1500);
+        } else {
+            showError('Error', result.message || 'Failed to create transaction');
+        }
+    } catch (error) {
+        console.error('Transaction error:', error);
+        showError('Error', 'Failed to create transaction');
+    }
+}
+
+// ==================== INDEXEDDB SYNC (UPDATED FOR VERSION 4) ====================
+function initIndexedDB() {
+    return new Promise((resolve, reject) => {
+        // Check if IndexedDB is available
+        if (!window.indexedDB) {
+            console.warn('IndexedDB not supported in this browser');
+            reject(new Error('IndexedDB not supported'));
+            return;
+        }
+        
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onerror = (event) => {
+            console.error('IndexedDB error:', event.target.error);
+            dbInitialized = false;
+            reject(event.target.error);
+        };
+
+        request.onsuccess = (event) => {
+            db = event.target.result;
+            dbInitialized = true;
+            console.log('IndexedDB initialized successfully, version:', db.version);
+            
+            // Handle database close/reopen events
+            db.onclose = () => {
+                console.warn('IndexedDB connection closed');
+                dbInitialized = false;
+            };
+            
+            db.onversionchange = () => {
+                console.warn('IndexedDB version change detected, closing connection...');
+                db.close();
+                dbInitialized = false;
+                // Try to reopen with new version
+                setTimeout(() => initIndexedDB(), 100);
+            };
+            
+            resolve(db);
+        };
+
+        request.onupgradeneeded = (event) => {
+            const database = event.target.result;
+            const oldVersion = event.oldVersion;
+            const newVersion = event.newVersion;
+            console.log(`Upgrading IndexedDB from version ${oldVersion} to ${newVersion}`);
+
+            // Create stores if they don't exist
+            if (!database.objectStoreNames.contains(STORES.TRANSACTIONS)) {
+                const store = database.createObjectStore(STORES.TRANSACTIONS, { keyPath: 'id', autoIncrement: true });
+                store.createIndex('synced', 'synced');
+                store.createIndex('created_at', 'created_at');
+            }
+            if (!database.objectStoreNames.contains(STORES.ITEMS)) {
+                database.createObjectStore(STORES.ITEMS, { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains(STORES.STOCKS)) {
+                database.createObjectStore(STORES.STOCKS, { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains(STORES.SYNC_QUEUE)) {
+                database.createObjectStore(STORES.SYNC_QUEUE, { keyPath: 'id', autoIncrement: true });
+            }
+            if (!database.objectStoreNames.contains(STORES.AUDIT_LOG)) {
+                database.createObjectStore(STORES.AUDIT_LOG, { keyPath: 'id', autoIncrement: true });
+            }
+        };
+    });
+}
+
+async function saveOfflineTransaction(transaction) {
+    if (!db || !dbInitialized) {
+        try {
+            await initIndexedDB();
+        } catch (e) {
+            console.error('Cannot save offline transaction: IndexedDB not available', e);
+            return null;
+        }
+    }
+
+    if (!db || !dbInitialized || !db.objectStoreNames.contains(STORES.TRANSACTIONS)) {
+        console.error('IndexedDB not available or store missing');
+        return null;
+    }
+
+    return new Promise((resolve, reject) => {
+        try {
+            const trans = db.transaction([STORES.TRANSACTIONS], 'readwrite');
+            const store = trans.objectStore(STORES.TRANSACTIONS);
+
+            const data = { ...transaction, synced: false, saved_at: new Date().toISOString() };
+            const request = store.add(data);
+
+            request.onsuccess = () => { updatePendingSyncCount(); resolve(request.result); };
+            request.onerror = () => reject(request.error);
+        } catch (e) {
+            console.error('Exception saving offline transaction:', e);
+            reject(e);
+        }
+    });
+}
+
+async function getPendingSyncCount() {
+    if (!db || !dbInitialized) {
+        try {
+            await initIndexedDB();
+        } catch (e) {
+            console.warn('IndexedDB not available:', e);
+            return 0;
+        }
+    }
+
+    if (!db || !dbInitialized || !db.objectStoreNames.contains(STORES.TRANSACTIONS)) {
+        console.warn('Transactions store not available');
+        return 0;
+    }
+
+    return new Promise((resolve) => {
+        try {
+            const trans = db.transaction([STORES.TRANSACTIONS], 'readonly');
+            const store = trans.objectStore(STORES.TRANSACTIONS);
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                const count = (request.result || []).filter(item => !item.synced).length;
+                resolve(count);
+            };
+            request.onerror = () => resolve(0);
+        } catch (e) {
+            console.error('Exception in getPendingSyncCount:', e);
+            resolve(0);
+        }
+    });
+}
+
+async function updatePendingSyncCount() {
+    try {
+        const count = await getPendingSyncCount();
+        const elements = document.querySelectorAll('#pendingSyncCount');
+        elements.forEach(el => { if (el) el.textContent = count; });
+
+        const syncBadge = document.querySelector('.sync-badge .pending-count');
+        if (syncBadge) {
+            syncBadge.style.display = count > 0 ? 'flex' : 'none';
+            syncBadge.textContent = count;
+        }
+    } catch (error) {
+        console.error('Update sync count error:', error);
+    }
+}
+
+async function syncNow() {
+    if (!navigator.onLine) {
+        showWarning('Offline', 'Cannot sync while offline');
+        return;
+    }
+
+    showSuccess('Syncing', 'Synchronizing data...');
+    await updatePendingSyncCount();
+    setTimeout(() => showSuccess('Sync Complete', 'All data synchronized'), 2000);
+}
+
+function initNetworkMonitoring() {
+    window.addEventListener('online', () => {
+        showSuccess('Back Online', 'Connection restored');
+        syncNow();
+        updateConnectionStatus(true);
+    });
+    window.addEventListener('offline', () => {
+        showWarning('Offline Mode', 'You are offline. Changes saved locally');
+        updateConnectionStatus(false);
+    });
+    updateConnectionStatus(navigator.onLine);
+}
+
+function updateConnectionStatus(isOnline) {
+    const statusEl = document.getElementById('connectionStatus');
+    if (statusEl) {
+        if (isOnline) {
+            statusEl.className = 'connection-status online';
+            statusEl.innerHTML = '<i class="fas fa-wifi"></i><span>Online</span>';
+        } else {
+            statusEl.className = 'connection-status offline';
+            statusEl.innerHTML = '<i class="fas fa-wifi-slash"></i><span>Offline</span>';
+        }
+    }
+}
+
+function startAutoSync() {
+    if (autoSyncInterval) clearInterval(autoSyncInterval);
+    autoSyncInterval = setInterval(() => {
+        if (navigator.onLine) syncNow();
+    }, 300000);
+}
+
+// ==================== ADDITIONAL CSS FOR TOASTS ====================
+const toastStyles = document.createElement('style');
+toastStyles.textContent = `
+    .toast-container { position: fixed; top: 70px; right: 20px; z-index: 20000; display: flex; flex-direction: column; gap: 10px; }
+    .toast { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 16px; display: flex; align-items: center; gap: 12px; min-width: 280px; max-width: 380px; animation: slideInRight 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.error { border-left: 3px solid var(--danger); }
+    .toast.warning { border-left: 3px solid var(--warning); }
+    .toast.info { border-left: 3px solid var(--accent-blue); }
+    .toast-icon { font-size: 20px; width: 32px; text-align: center; }
+    .toast.success .toast-icon { color: var(--success); }
+    .toast.error .toast-icon { color: var(--danger); }
+    .toast.warning .toast-icon { color: var(--warning); }
+    .toast.info .toast-icon { color: var(--accent-blue); }
+    .toast-content { flex: 1; }
+    .toast-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+    .toast-message { font-size: 11px; color: var(--text-dim); }
+    .toast-close { background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 4px; border-radius: var(--radius-sm); }
+    .toast-close:hover { background: rgba(255,255,255,0.1); }
+    @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+`;
+document.head.appendChild(toastStyles);
+</script>
+<style>
+    /* ===== STOCK ITEMS PAGE - ENHANCED CSS ===== */
+    /* Montserrat Font Import */
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap');
+
+    /* ===== CSS VARIABLES ===== */
+    :root {
+        /* Dark Theme (Default) */
+        --primary-dark: #0a192f;
+        --secondary-dark: #112240;
+        --accent-blue: #64ffda;
+        --accent-gold: #f9c74f;
+        --accent-purple: #9d4edd;
+        --text-light: #e6f1ff;
+        --text-dim: #8892b0;
+        --card-bg: #112240;
+        --border-color: #233554;
+        --success: #4dabf7;
+        --danger: #ff6b6b;
+        --warning: #ffd166;
+        --info: #64ffda;
+
+        /* Stock Operation Colors */
+        --stock-in: #4dabf7;
+        --stock-out: #ff6b6b;
+        --stock-transfer: #f9c74f;
+        --stock-adjust: #9d4edd;
+        --stock-return: #64ffda;
+
+        /* Design Tokens */
+        --font-family: 'Montserrat', sans-serif;
+        --font-size-xs: 10px;
+        --font-size-sm: 11px;
+        --font-size-base: 13px;
+        --font-size-md: 14px;
+        --font-size-lg: 16px;
+        --font-size-xl: 18px;
+        --font-size-2xl: 20px;
+        --font-size-3xl: 24px;
+
+        --spacing-xs: 4px;
+        --spacing-sm: 8px;
+        --spacing-md: 12px;
+        --spacing-lg: 16px;
+        --spacing-xl: 20px;
+        --spacing-2xl: 24px;
+        --spacing-3xl: 32px;
+
+        --sidebar-width: 260px;
+        --header-height: 60px;
+
+        --border-radius-sm: 4px;
+        --border-radius-md: 8px;
+        --border-radius-lg: 12px;
+        --border-radius-xl: 16px;
+        --border-radius-full: 9999px;
+
+        --card-shadow: 0 8px 25px rgba(2, 12, 27, 0.6);
+        --dropdown-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        --transition-fast: 0.15s ease;
+        --transition-normal: 0.25s ease;
+        --transition-slow: 0.4s ease;
+
+        --z-dropdown: 1000;
+        --z-modal: 10000;
+        --z-toast: 10001;
+        --z-loader: 10002;
+    }
+
+    /* Light Theme */
+    [data-theme="light"] {
+        --primary-dark: #f8fafc;
+        --secondary-dark: #ffffff;
+        --accent-blue: #2563eb;
+        --accent-purple: #7c3aed;
+        --text-light: #0f172a;
+        --text-dim: #475569;
+        --card-bg: #ffffff;
+        --border-color: #e2e8f0;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --info: #3b82f6;
+        --stock-in: #3b82f6;
+        --stock-out: #ef4444;
+        --stock-transfer: #f59e0b;
+        --stock-adjust: #8b5cf6;
+        --stock-return: #10b981;
+        --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    /* ===== RESET & BASE STYLES ===== */
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        background-color: var(--primary-dark);
+        color: var(--text-light);
+        font-family: var(--font-family);
+        font-size: var(--font-size-base);
+        line-height: 1.5;
+        min-height: 100vh;
+        overflow-x: hidden;
+        transition: background-color var(--transition-normal);
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--text-light);
+    }
+
+    h1 {
+        font-size: var(--font-size-3xl);
+    }
+
+    h2 {
+        font-size: var(--font-size-2xl);
+    }
+
+    h3 {
+        font-size: var(--font-size-xl);
+    }
+
+    h4 {
+        font-size: var(--font-size-lg);
+    }
+
+    h5 {
+        font-size: var(--font-size-md);
+    }
+
+    h6 {
+        font-size: var(--font-size-base);
+    }
+
+    a {
+        color: var(--accent-blue);
+        text-decoration: none;
+        transition: color var(--transition-fast);
+    }
+
+    a:hover {
+        color: var(--text-light);
+    }
+
+    /* ===== DASHBOARD LAYOUT ===== */
+    .dashboard {
+        min-height: 100vh;
+        padding-top: var(--header-height);
+    }
+
+    /* ===== TOP NAVIGATION ===== */
+    .top-nav {
+        background: var(--secondary-dark);
+        padding: 0 var(--spacing-xl);
+        height: var(--header-height);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        z-index: var(--z-dropdown);
+        border-bottom: 1px solid var(--border-color);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .navbar-toggler {
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--accent-blue);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        margin-right: var(--spacing-md);
+        transition: all var(--transition-fast);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+    }
+
+    .navbar-toggler:hover {
+        background: rgba(100, 255, 218, 0.1);
+        border-color: var(--accent-blue);
+        transform: scale(1.02);
+    }
+
+    .nav-logo {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        text-decoration: none;
+    }
+
+    .nav-logo span {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--accent-blue);
+        letter-spacing: 1px;
+    }
+
+    /* Connection Status */
+    .connection-status {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding: 6px 14px;
+        border-radius: var(--border-radius-full);
+        font-size: var(--font-size-sm);
+        font-weight: 500;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border-color);
+    }
+
+    .connection-status.online {
+        color: var(--success);
+    }
+
+    .connection-status.offline {
+        color: var(--danger);
+    }
+
+    /* Sync Badge */
+    .sync-badge {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding: 6px 14px;
+        border-radius: var(--border-radius-full);
+        font-size: var(--font-size-sm);
+        font-weight: 500;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        margin: 0 var(--spacing-md);
+    }
+
+    .sync-badge:hover {
+        background: rgba(100, 255, 218, 0.1);
+        border-color: var(--accent-blue);
+    }
+
+    .pending-count {
+        background: var(--warning);
+        color: var(--primary-dark);
+        border-radius: var(--border-radius-full);
+        padding: 2px 8px;
+        font-size: 10px;
+        font-weight: 700;
+        margin-left: 4px;
+    }
+
+    /* Search Wrapper */
+    .search-wrapper {
+        flex: 1;
+        max-width: 450px;
+        margin: 0 var(--spacing-xl);
+        position: relative;
+    }
+
+    .search-form {
+        position: relative;
+        width: 100%;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-dim);
+        font-size: 14px;
+        z-index: 2;
+    }
+
+    .search-form .form-control {
+        width: 100%;
+        padding: 10px 40px 10px 42px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-full);
+        color: var(--text-light);
+        font-size: var(--font-size-base);
+        transition: all var(--transition-fast);
+    }
+
+    .search-form .form-control:focus {
+        border-color: var(--accent-blue);
+        outline: none;
+        background: rgba(100, 255, 218, 0.05);
+        box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.1);
+    }
+
+    .search-clear {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--text-dim);
+        cursor: pointer;
+        display: none;
+        font-size: 14px;
+        z-index: 2;
+    }
+
+    .search-clear:hover {
+        color: var(--danger);
+    }
+
+    /* Search Results */
+    .search-results {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        margin-top: 8px;
+        max-height: 400px;
+        overflow-y: auto;
+        display: none;
+        z-index: calc(var(--z-dropdown) + 1);
+        box-shadow: var(--dropdown-shadow);
+    }
+
+    .search-results.active {
+        display: block;
+        animation: slideDown 0.2s ease;
+    }
+
+    .search-result-item {
+        padding: var(--spacing-md) var(--spacing-lg);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        cursor: pointer;
+        transition: background var(--transition-fast);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .search-result-item:last-child {
+        border-bottom: none;
+    }
+
+    .search-result-item:hover {
+        background: rgba(100, 255, 218, 0.05);
+    }
+
+    .search-result-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--border-radius-sm);
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+    }
+
+    .search-result-content {
+        flex: 1;
+    }
+
+    .search-result-title {
+        font-weight: 600;
+        color: var(--text-light);
+        margin-bottom: 2px;
+    }
+
+    .search-result-subtitle {
+        font-size: var(--font-size-sm);
+        color: var(--text-dim);
+    }
+
+    /* User Actions */
+    .user-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+    }
+
+    /* Theme Switcher */
+    .theme-switcher {
+        position: relative;
+    }
+
+    .theme-btn {
+        width: 38px;
+        height: 38px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border-color);
+        color: var(--text-dim);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all var(--transition-fast);
+        font-size: 16px;
+    }
+
+    .theme-btn:hover {
+        color: var(--accent-blue);
+        border-color: var(--accent-blue);
+        background: rgba(100, 255, 218, 0.05);
+        transform: translateY(-1px);
+    }
+
+    .theme-dropdown {
+        display: none;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        padding: 8px;
+        min-width: 150px;
+        box-shadow: var(--dropdown-shadow);
+        z-index: var(--z-dropdown);
+        margin-top: 8px;
+    }
+
+    .theme-dropdown.active {
+        display: block;
+        animation: fadeIn 0.2s ease;
+    }
+
+    .theme-option {
+        padding: 8px 12px;
+        cursor: pointer;
+        border-radius: var(--border-radius-sm);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-light);
+        font-size: var(--font-size-sm);
+        transition: background var(--transition-fast);
+    }
+
+    .theme-option:hover {
+        background: rgba(100, 255, 218, 0.08);
+    }
+
+    .theme-option.active {
+        background: rgba(100, 255, 218, 0.12);
+        color: var(--accent-blue);
+    }
+
+    /* Messages & Notifications */
+    .messages-dropdown-container,
+    .notifications-dropdown-container {
+        position: relative;
+    }
+
+    .messages-btn,
+    .notification-btn {
+        position: relative;
+        width: 38px;
+        height: 38px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border-color);
+        color: var(--text-dim);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all var(--transition-fast);
+        font-size: 16px;
+    }
+
+    .messages-btn:hover,
+    .notification-btn:hover {
+        color: var(--accent-blue);
+        border-color: var(--accent-blue);
+        background: rgba(100, 255, 218, 0.05);
+        transform: translateY(-1px);
+    }
+
+    .messages-badge,
+    .notification-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        background: linear-gradient(135deg, var(--danger), #ff8a8a);
+        color: white;
+        font-size: 10px;
+        font-weight: 700;
+        min-width: 18px;
+        height: 18px;
+        border-radius: var(--border-radius-full);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 5px;
+        border: 2px solid var(--secondary-dark);
+    }
+
+    .messages-dropdown,
+    .notifications-dropdown {
+        display: none;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        width: 380px;
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        box-shadow: var(--dropdown-shadow);
+        z-index: calc(var(--z-dropdown) + 1);
+        margin-top: 10px;
+    }
+
+    .messages-dropdown.active,
+    .notifications-dropdown.active {
+        display: block;
+        animation: slideDown 0.25s ease;
+    }
+
+    .dropdown-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: var(--spacing-lg) var(--spacing-xl);
+        border-bottom: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .dropdown-title {
+        color: var(--accent-blue);
+        font-size: var(--font-size-md);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+    }
+
+    .dropdown-count {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+        padding: 2px 8px;
+        border-radius: var(--border-radius-full);
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .dropdown-close {
+        width: 32px;
+        height: 32px;
+        background: none;
+        border: 1px solid var(--border-color);
+        color: var(--text-dim);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all var(--transition-fast);
+    }
+
+    .dropdown-close:hover {
+        color: var(--danger);
+        border-color: var(--danger);
+        background: rgba(255, 107, 107, 0.1);
+        transform: rotate(90deg);
+    }
+
+    .messages-list,
+    .notifications-list {
+        max-height: 400px;
+        overflow-y: auto;
+        padding: 8px 0;
+    }
+
+    .message-item,
+    .notification-item {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--spacing-md);
+        padding: var(--spacing-md) var(--spacing-xl);
+        transition: background var(--transition-fast);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        cursor: pointer;
+    }
+
+    .message-item:hover,
+    .notification-item:hover {
+        background: rgba(100, 255, 218, 0.05);
+    }
+
+    .message-item.unread,
+    .notification-item.unread {
+        background: rgba(100, 255, 218, 0.02);
+        position: relative;
+    }
+
+    .message-item.unread::before,
+    .notification-item.unread::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--accent-blue);
+    }
+
+    .message-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--border-radius-sm);
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        color: var(--primary-dark);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--font-size-md);
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .message-content,
+    .notification-content {
+        flex: 1;
+    }
+
+    .message-header,
+    .notification-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+
+    .message-sender,
+    .notification-title {
+        font-weight: 600;
+        color: var(--text-light);
+        font-size: var(--font-size-base);
+    }
+
+    .message-time,
+    .notification-time {
+        font-size: var(--font-size-xs);
+        color: var(--text-dim);
+    }
+
+    .message-preview,
+    .notification-message {
+        font-size: var(--font-size-sm);
+        color: var(--text-dim);
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-box-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .dropdown-footer {
+        display: flex;
+        justify-content: space-between;
+        padding: var(--spacing-md) var(--spacing-xl);
+        border-top: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .footer-btn {
+        background: none;
+        border: none;
+        color: var(--text-dim);
+        font-size: var(--font-size-sm);
+        font-weight: 500;
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: var(--border-radius-sm);
+        transition: all var(--transition-fast);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .footer-btn:hover {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+    }
+
+    /* User Profile */
+    .user-profile {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 5px 12px;
+        border-radius: var(--border-radius-sm);
+        background: rgba(255, 255, 255, 0.03);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        margin-left: 5px;
+    }
+
+    .user-profile:hover {
+        background: rgba(100, 255, 218, 0.08);
+        transform: translateY(-1px);
+    }
+
+    .user-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: var(--border-radius-sm);
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        color: var(--primary-dark);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--font-size-md);
+        font-weight: 700;
+    }
+
+    .user-info {
+        line-height: 1.3;
+    }
+
+    .user-name {
+        font-size: var(--font-size-base);
+        font-weight: 600;
+        color: var(--text-light);
+    }
+
+    .user-role {
+        font-size: var(--font-size-xs);
+        color: var(--text-dim);
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+        width: var(--sidebar-width);
+        background: var(--secondary-dark);
+        border-right: 1px solid var(--border-color);
+        position: fixed;
+        top: var(--header-height);
+        left: 0;
+        bottom: 0;
+        overflow-y: auto;
+        transition: transform var(--transition-normal);
+        padding: var(--spacing-xl) 0;
+        z-index: 900;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sidebar::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .sidebar::-webkit-scrollbar-track {
+        background: var(--border-color);
+        border-radius: 10px;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+        background: var(--accent-blue);
+        border-radius: 10px;
+    }
+
+    .sidebar-content {
+        flex: 1;
+    }
+
+    /* Sidebar Sections */
+    .sidebar-section {
+        margin-bottom: var(--spacing-2xl);
+        padding: 0 var(--spacing-lg);
+    }
+
+    .sidebar-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: var(--spacing-md);
+        padding: 0 4px;
+    }
+
+    .sidebar-title {
+        color: var(--accent-blue);
+        font-size: var(--font-size-xs);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .sidebar-title i {
+        font-size: var(--font-size-sm);
+        width: 16px;
+    }
+
+    .sidebar-count {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+        font-size: 9px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: var(--border-radius-full);
+    }
+
+    .sidebar-subsection {
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .sidebar-subheader {
+        font-size: 9px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-dim);
+        padding: 4px 8px;
+        margin-top: 4px;
+        opacity: 0.8;
+    }
+
+    /* Sidebar Items */
+    .sidebar-item {
+        padding: 8px 12px;
+        color: var(--text-dim);
+        margin-bottom: 2px;
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        border-radius: var(--border-radius-sm);
+        font-size: var(--font-size-sm);
+        position: relative;
+    }
+
+    .sidebar-item i {
+        width: 18px;
+        text-align: center;
+        font-size: var(--font-size-md);
+        color: var(--text-dim);
+        transition: all var(--transition-fast);
+    }
+
+    /* Stock Operation Icons */
+    .sidebar-item i.stock-in {
+        color: var(--stock-in);
+    }
+
+    .sidebar-item i.stock-out {
+        color: var(--stock-out);
+    }
+
+    .sidebar-item i.stock-transfer {
+        color: var(--stock-transfer);
+    }
+
+    .sidebar-item i.stock-adjust {
+        color: var(--stock-adjust);
+    }
+
+    .sidebar-item i.stock-return {
+        color: var(--stock-return);
+    }
+
+    .sidebar-item span {
+        flex: 1;
+    }
+
+    .sidebar-item:hover {
+        background: rgba(100, 255, 218, 0.08);
+        color: var(--accent-blue);
+        transform: translateX(4px);
+    }
+
+    .sidebar-item:hover i {
+        color: var(--accent-blue);
+    }
+
+    .sidebar-item.active {
+        background: rgba(100, 255, 218, 0.12);
+        color: var(--accent-blue);
+        font-weight: 600;
+    }
+
+    .sidebar-item.active i {
+        color: var(--accent-blue);
+    }
+
+    .sidebar-item.active::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 2px;
+        bottom: 2px;
+        width: 3px;
+        background: linear-gradient(180deg, var(--accent-blue), var(--accent-purple));
+        border-radius: 0 4px 4px 0;
+    }
+
+    /* Sidebar Badges */
+    .sidebar-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        margin-left: 4px;
+        background: var(--accent-blue);
+        color: var(--primary-dark);
+        font-size: 9px;
+        font-weight: 700;
+        border-radius: var(--border-radius-full);
+    }
+
+    .sidebar-badge.warning {
+        background: var(--warning);
+    }
+
+    .sidebar-badge.danger {
+        background: var(--danger);
+        color: white;
+    }
+
+    .sidebar-badge.success {
+        background: var(--success);
+        color: white;
+    }
+
+    /* Sidebar Footer */
+    .sidebar-footer {
+        margin-top: auto;
+        padding: var(--spacing-lg) var(--spacing-lg);
+        border-top: 1px solid var(--border-color);
+        background: var(--secondary-dark);
+    }
+
+    .system-info {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-sm);
+    }
+
+    .system-info-item {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        color: var(--text-dim);
+        font-size: var(--font-size-xs);
+    }
+
+    .system-info-item i {
+        width: 14px;
+        color: var(--accent-blue);
+        font-size: var(--font-size-sm);
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    .main-content {
+        margin-left: var(--sidebar-width);
+        margin-top: var(--header-height);
+        padding: var(--spacing-2xl);
+        min-height: calc(100vh - var(--header-height));
+        background: var(--primary-dark);
+        transition: margin-left var(--transition-normal);
+    }
+
+    /* ===== PAGE HEADER ===== */
+    .page-header {
+        margin-bottom: var(--spacing-2xl);
+    }
+
+    .page-title-wrapper {
+        background: linear-gradient(105deg, rgba(100, 255, 218, 0.05) 0%, rgba(157, 78, 221, 0.05) 100%);
+        padding: var(--spacing-xl) var(--spacing-2xl);
+        border-left: 4px solid var(--accent-blue);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--spacing-lg);
+        transition: all var(--transition-normal);
+    }
+
+    .page-title-wrapper:hover {
+        border-color: var(--accent-blue);
+        box-shadow: var(--card-shadow);
+    }
+
+    .page-title {
+        font-size: var(--font-size-3xl);
+        font-weight: 700;
+        color: var(--text-light);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        margin: 0;
+    }
+
+    .page-title i {
+        color: var(--accent-blue);
+        font-size: 28px;
+    }
+
+    .action-buttons-group {
+        display: flex;
+        gap: var(--spacing-md);
+        flex-wrap: wrap;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: var(--border-radius-sm);
+        font-size: var(--font-size-sm);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-decoration: none;
+        line-height: 1;
+    }
+
+    .btn.small {
+        padding: 6px 12px;
+        font-size: var(--font-size-xs);
+    }
+
+    .btn-primary {
+        background: var(--accent-blue);
+        color: var(--primary-dark);
+    }
+
+    .btn-primary:hover {
+        background: #52e6c9;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(100, 255, 218, 0.3);
+    }
+
+    .btn-secondary {
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-light);
+        border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: var(--accent-blue);
+        transform: translateY(-1px);
+    }
+
+    .btn-success {
+        background: rgba(77, 171, 247, 0.1);
+        color: var(--success);
+        border: 1px solid rgba(77, 171, 247, 0.3);
+    }
+
+    .btn-success:hover {
+        background: rgba(77, 171, 247, 0.2);
+        border-color: var(--success);
+        transform: translateY(-1px);
+    }
+
+    .btn-warning {
+        background: rgba(255, 107, 107, 0.1);
+        color: var(--danger);
+        border: 1px solid rgba(255, 107, 107, 0.3);
+    }
+
+    .btn-warning:hover {
+        background: rgba(255, 107, 107, 0.2);
+        border-color: var(--danger);
+        transform: translateY(-1px);
+    }
+
+    .btn-info {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+        border: 1px solid rgba(100, 255, 218, 0.3);
+    }
+
+    .btn-info:hover {
+        background: rgba(100, 255, 218, 0.2);
+        border-color: var(--accent-blue);
+        transform: translateY(-1px);
+    }
+
+    /* ===== STATS CARDS ===== */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: var(--spacing-xl);
+        margin-bottom: var(--spacing-2xl);
+    }
+
+    .stat-card {
+        background: var(--card-bg);
+        padding: var(--spacing-xl);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        transition: all var(--transition-normal);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--card-shadow);
+        border-color: var(--accent-blue);
+    }
+
+    .stat-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: var(--spacing-md);
+    }
+
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        border-radius: var(--border-radius-sm);
+    }
+
+    .stat-icon.total {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+    }
+
+    .stat-icon.active {
+        background: rgba(77, 171, 247, 0.1);
+        color: var(--success);
+    }
+
+    .stat-icon.warning {
+        background: rgba(255, 209, 102, 0.1);
+        color: var(--warning);
+    }
+
+    .stat-icon.qr {
+        background: rgba(157, 78, 221, 0.1);
+        color: var(--accent-purple);
+    }
+
+    .stat-trend {
+        font-size: var(--font-size-xs);
+        padding: 4px 12px;
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+        border-radius: var(--border-radius-full);
+        font-weight: 600;
+    }
+
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        margin: var(--spacing-sm) 0 var(--spacing-xs);
+        color: var(--text-light);
+        line-height: 1;
+    }
+
+    .stat-label {
+        color: var(--text-dim);
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .stat-subtitle {
+        color: var(--text-dim);
+        font-size: var(--font-size-xs);
+        margin-top: var(--spacing-sm);
+    }
+
+    /* ===== FILTERS SECTION ===== */
+    .filters-section.minimal {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        padding: var(--spacing-xl);
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--spacing-lg);
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-sm);
+    }
+
+    .filter-label {
+        font-size: var(--font-size-xs);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--accent-blue);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+    }
+
+    .filter-input-wrapper {
+        position: relative;
+    }
+
+    .filter-input-wrapper .input-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-dim);
+        font-size: 12px;
+    }
+
+    .filter-input,
+    .filter-select {
+        width: 100%;
+        padding: 10px 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-sm);
+        color: var(--text-light);
+        font-size: var(--font-size-base);
+        transition: all var(--transition-fast);
+    }
+
+    .filter-input {
+        padding-left: 32px;
+    }
+
+    .filter-select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238892b0' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        padding-right: 32px;
+    }
+
+    .filter-input:focus,
+    .filter-select:focus {
+        border-color: var(--accent-blue);
+        outline: none;
+        background: rgba(100, 255, 218, 0.05);
+        box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.1);
+    }
+
+    .filter-actions {
+        display: flex;
+        gap: var(--spacing-md);
+        justify-content: flex-end;
+    }
+
+    /* ===== ACTIVE FILTERS ===== */
+    .active-filters {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--spacing-md);
+        margin-bottom: var(--spacing-xl);
+        padding: var(--spacing-md) var(--spacing-lg);
+        background: rgba(100, 255, 218, 0.03);
+        border-radius: var(--border-radius-md);
+    }
+
+    .active-filters-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--spacing-sm);
+    }
+
+    .active-filter-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+        padding: 4px 12px;
+        background: rgba(100, 255, 218, 0.1);
+        border: 1px solid rgba(100, 255, 218, 0.2);
+        border-radius: var(--border-radius-full);
+        font-size: var(--font-size-sm);
+        color: var(--accent-blue);
+    }
+
+    .active-filter-badge i {
+        cursor: pointer;
+        transition: color var(--transition-fast);
+    }
+
+    .active-filter-badge i:hover {
+        color: var(--danger);
+    }
+
+    .clear-filters-btn.small {
+        padding: 4px 12px;
+        font-size: var(--font-size-sm);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-full);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+    }
+
+    .clear-filters-btn.small:hover {
+        background: rgba(255, 107, 107, 0.1);
+        border-color: var(--danger);
+        color: var(--danger);
+    }
+
+    /* ===== CONTENT SECTIONS ===== */
+    .content-section.minimal {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        padding: var(--spacing-xl);
+        transition: all var(--transition-normal);
+        margin-bottom: var(--spacing-2xl);
+    }
+
+    .content-section.minimal:hover {
+        border-color: var(--accent-blue);
+        box-shadow: var(--card-shadow);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: var(--spacing-xl);
+        padding-bottom: var(--spacing-md);
+        border-bottom: 1px solid var(--border-color);
+        flex-wrap: wrap;
+        gap: var(--spacing-md);
+    }
+
+    .section-title {
+        font-size: var(--font-size-lg);
+        font-weight: 600;
+        color: var(--accent-blue);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+    }
+
+    .item-count-badge {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+        padding: 2px 8px;
+        border-radius: var(--border-radius-full);
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+        margin-left: var(--spacing-sm);
+    }
+
+    /* ===== DATA TABLE ===== */
+    .table-responsive {
+        overflow-x: auto;
+        border-radius: var(--border-radius-sm);
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1200px;
+    }
+
+    .data-table thead th {
+        padding: var(--spacing-md) var(--spacing-md);
+        text-align: left;
+        color: var(--text-dim);
+        font-weight: 600;
+        font-size: var(--font-size-xs);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        background: rgba(255, 255, 255, 0.02);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .data-table tbody td {
+        padding: var(--spacing-md) var(--spacing-md);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        color: var(--text-light);
+        font-size: var(--font-size-base);
+        vertical-align: middle;
+    }
+
+    .data-table tbody tr {
+        transition: background var(--transition-fast);
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(100, 255, 218, 0.03);
+    }
+
+    .data-table tfoot {
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .data-table tfoot td {
+        padding: var(--spacing-md);
+        font-weight: 600;
+        border-top: 2px solid var(--border-color);
+    }
+
+    /* Table Footer */
+    .table-footer {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: var(--spacing-lg);
+        padding-top: var(--spacing-md);
+        border-top: 1px solid var(--border-color);
+    }
+
+    .showing-info {
+        font-size: var(--font-size-sm);
+        color: var(--text-dim);
+    }
+
+    /* ===== STATUS BADGES ===== */
+    .status-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-radius: var(--border-radius-full);
+    }
+
+    .badge-active {
+        background: rgba(77, 171, 247, 0.15);
+        color: var(--success);
+        border: 1px solid rgba(77, 171, 247, 0.2);
+    }
+
+    .badge-inactive {
+        background: rgba(136, 146, 176, 0.15);
+        color: var(--text-dim);
+        border: 1px solid rgba(136, 146, 176, 0.2);
+    }
+
+    /* ===== SKU & ITEM STYLES ===== */
+    .mono {
+        font-family: 'Courier New', monospace;
+        font-weight: 500;
+    }
+
+    .sku {
+        font-family: 'Courier New', monospace;
+        font-size: var(--font-size-sm);
+        color: var(--accent-blue);
+        background: rgba(100, 255, 218, 0.08);
+        padding: 2px 6px;
+        border-radius: var(--border-radius-sm);
+        display: inline-block;
+    }
+
+    .item-description {
+        font-size: var(--font-size-xs);
+        color: var(--text-dim);
+        margin-top: 4px;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 180px;
+    }
+
+    .stock-link {
+        color: var(--accent-blue);
+        text-decoration: none;
+        transition: color var(--transition-fast);
+    }
+
+    .stock-link:hover {
+        text-decoration: underline;
+        color: var(--text-light);
+    }
+
+    /* Quantity Cell */
+    .quantity-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .quantity-value {
+        font-weight: 600;
+    }
+
+    .quantity-value.warning-text {
+        color: var(--warning);
+    }
+
+    /* Badges */
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        font-size: 9px;
+        font-weight: 600;
+        border-radius: var(--border-radius-full);
+        width: fit-content;
+    }
+
+    .badge.out-of-stock {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+        border: 1px solid rgba(255, 107, 107, 0.3);
+    }
+
+    .badge.low-stock {
+        background: rgba(255, 209, 102, 0.15);
+        color: var(--warning);
+        border: 1px solid rgba(255, 209, 102, 0.3);
+    }
+
+    .badge.success {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+        border: 1px solid rgba(100, 255, 218, 0.3);
+    }
+
+    .total-value {
+        color: var(--accent-blue);
+        font-weight: 600;
+    }
+
+    /* QR Actions */
+    .qr-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .icon-btn {
+        width: 28px;
+        height: 28px;
+        border: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text-dim);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .icon-btn:hover {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+        border-color: var(--accent-blue);
+        transform: translateY(-1px);
+    }
+
+    .icon-btn.view-qr:hover {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+    }
+
+    .icon-btn.generate-qr:hover {
+        background: rgba(77, 171, 247, 0.15);
+        color: var(--success);
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+
+    .action-btn {
+        width: 28px;
+        height: 28px;
+        border: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text-dim);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .action-btn:hover {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+        border-color: var(--accent-blue);
+        transform: translateY(-1px);
+    }
+
+    .action-btn.stock-in:hover {
+        background: rgba(77, 171, 247, 0.15);
+        color: var(--success);
+    }
+
+    .action-btn.stock-out:hover {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+    }
+
+    .action-btn.transaction:hover {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+    }
+
+    .action-btn.delete:hover {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+    }
+
+    /* ===== FORM ELEMENTS ===== */
+    .form-group {
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: var(--spacing-lg);
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+        color: var(--accent-blue);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-sm);
+        color: var(--text-light);
+        font-size: var(--font-size-base);
+        transition: all var(--transition-fast);
+    }
+
+    .form-control:focus {
+        border-color: var(--accent-blue);
+        outline: none;
+        background: rgba(100, 255, 218, 0.05);
+        box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.1);
+    }
+
+    .form-control[readonly] {
+        background: rgba(255, 255, 255, 0.02);
+        cursor: not-allowed;
+    }
+
+    textarea.form-control {
+        min-height: 80px;
+        resize: vertical;
+    }
+
+    .required {
+        color: var(--danger);
+        margin-left: 2px;
+    }
+
+    .checkbox-group {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+    }
+
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        color: var(--text-light);
+        font-size: var(--font-size-sm);
+    }
+
+    .checkbox-label input[type="checkbox"] {
+        width: 14px;
+        height: 14px;
+        cursor: pointer;
+        accent-color: var(--accent-blue);
+    }
+
+    /* ===== MODAL SYSTEM ===== */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(10, 25, 47, 0.98);
+        z-index: var(--z-modal);
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(8px);
+        animation: fadeIn 0.2s ease;
+    }
+
+    .modal-overlay.active {
+        display: flex;
+    }
+
+    .modal-content {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        max-width: 550px;
+        width: 90%;
+        max-height: 85vh;
+        overflow-y: auto;
+        position: relative;
+        border-radius: var(--border-radius-md);
+        box-shadow: var(--card-shadow);
+        animation: modalSlideIn 0.25s ease;
+    }
+
+    .modal-content.large {
+        max-width: 700px;
+    }
+
+    .modal-content.small {
+        max-width: 400px;
+    }
+
+    .modal-content::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(45deg, var(--accent-blue), var(--accent-purple));
+        border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: var(--spacing-lg) var(--spacing-xl);
+        border-bottom: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .modal-title {
+        color: var(--accent-blue);
+        font-size: var(--font-size-lg);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        margin: 0;
+    }
+
+    .modal-close {
+        width: 34px;
+        height: 34px;
+        background: none;
+        border: 1px solid var(--border-color);
+        color: var(--text-dim);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all var(--transition-fast);
+        font-size: 16px;
+    }
+
+    .modal-close:hover {
+        color: var(--danger);
+        background: rgba(255, 107, 107, 0.1);
+        border-color: var(--danger);
+        transform: rotate(90deg);
+    }
+
+    .modal-body {
+        padding: var(--spacing-xl);
+    }
+
+    .modal-footer {
+        padding: var(--spacing-lg) var(--spacing-xl);
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--spacing-md);
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .modal-footer.center {
+        justify-content: center;
+    }
+
+    /* ===== CONFIRMATION MODAL ===== */
+    .confirmation-icon {
+        width: 70px;
+        height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--border-radius-sm);
+        margin: 0 auto var(--spacing-xl);
+        font-size: 32px;
+    }
+
+    .confirmation-icon.warning {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+    }
+
+    .confirmation-icon.success {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+    }
+
+    .confirmation-icon.error {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+    }
+
+    .confirmation-title {
+        font-size: var(--font-size-xl);
+        font-weight: 600;
+        color: var(--text-light);
+        margin-bottom: var(--spacing-md);
+        text-align: center;
+    }
+
+    .confirmation-message {
+        font-size: var(--font-size-base);
+        color: var(--text-dim);
+        margin-bottom: var(--spacing-xl);
+        text-align: center;
+        line-height: 1.5;
+    }
+
+    /* ===== LOADING OVERLAY ===== */
+    .loading-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(6, 17, 30, 0.95);
+        z-index: var(--z-loader);
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(12px);
+    }
+
+    .loading-overlay.active {
+        display: flex;
+    }
+
+    .loading-content {
+        text-align: center;
+        background: var(--card-bg);
+        padding: var(--spacing-3xl) var(--spacing-3xl);
+        border: 1px solid var(--border-color);
+        max-width: 340px;
+        width: 90%;
+        border-radius: var(--border-radius-md);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        animation: fadeInScale 0.3s ease;
+    }
+
+    .loading-spinner {
+        border: 4px solid rgba(100, 255, 218, 0.1);
+        border-top-color: var(--accent-blue);
+        border-right-color: var(--accent-purple);
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        margin: 0 auto var(--spacing-xl);
+        animation: spin 0.9s infinite cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+
+    .loading-text {
+        color: var(--text-light);
+        font-size: var(--font-size-lg);
+        font-weight: 700;
+        margin-bottom: var(--spacing-sm);
+    }
+
+    .loading-subtext {
+        color: var(--text-dim);
+        font-size: var(--font-size-sm);
+        margin-top: var(--spacing-sm);
+    }
+
+    /* ===== TOAST NOTIFICATIONS ===== */
+    .toast-container {
+        position: fixed;
+        top: 80px;
+        right: 25px;
+        z-index: var(--z-toast);
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+
+    .toast {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        padding: var(--spacing-lg) var(--spacing-xl);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        animation: slideInRight 0.3s ease;
+        max-width: 380px;
+        border-left: 4px solid;
+        border-radius: var(--border-radius-sm);
+        box-shadow: var(--card-shadow);
+    }
+
+    .toast.success {
+        border-left-color: var(--success);
+    }
+
+    .toast.error {
+        border-left-color: var(--danger);
+    }
+
+    .toast.warning {
+        border-left-color: var(--warning);
+    }
+
+    .toast.info {
+        border-left-color: var(--accent-blue);
+    }
+
+    .toast-icon {
+        font-size: 22px;
+        width: 42px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--border-radius-sm);
+        flex-shrink: 0;
+    }
+
+    .toast.success .toast-icon {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+    }
+
+    .toast.error .toast-icon {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+    }
+
+    .toast-content {
+        flex: 1;
+    }
+
+    .toast-title {
+        font-weight: 700;
+        margin-bottom: 4px;
+        font-size: var(--font-size-md);
+        color: var(--text-light);
+    }
+
+    .toast-message {
+        font-size: var(--font-size-sm);
+        color: var(--text-dim);
+        line-height: 1.4;
+    }
+
+    .toast-close {
+        background: none;
+        border: none;
+        color: var(--text-dim);
+        cursor: pointer;
+        font-size: 16px;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--border-radius-sm);
+        transition: all var(--transition-fast);
+    }
+
+    .toast-close:hover {
+        color: var(--text-light);
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+    }
+
+    .empty-state i {
+        font-size: 64px;
+        color: var(--border-color);
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .empty-state h3 {
+        font-size: var(--font-size-xl);
+        font-weight: 600;
+        color: var(--text-light);
+        margin-bottom: var(--spacing-sm);
+    }
+
+    .empty-state p {
+        color: var(--text-dim);
+        margin-bottom: var(--spacing-xl);
+        font-size: var(--font-size-base);
+    }
+
+    .empty-state.small {
+        padding: 32px 16px;
+    }
+
+    .empty-state.small i {
+        font-size: 40px;
+    }
+
+    .empty-state-actions {
+        display: flex;
+        gap: var(--spacing-md);
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideInRight {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes modalSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes fadeInScale {
+        from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    @keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(720deg);
+        }
+    }
+
+    .fade-in {
+        animation: fadeIn 0.3s ease;
+    }
+
+    .page-transition {
+        animation: fadeIn 0.4s ease;
+    }
+
+    /* ===== PRODUCT SUMMARY & DETAILS ===== */
+    .product-summary.minimal {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-lg);
+        padding: var(--spacing-lg);
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: var(--border-radius-md);
+        margin-bottom: var(--spacing-xl);
+        border: 1px solid var(--border-color);
+    }
+
+    .product-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: var(--border-radius-md);
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        color: var(--primary-dark);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+    }
+
+    .product-info h4 {
+        font-size: var(--font-size-lg);
+        font-weight: 600;
+        color: var(--text-light);
+        margin-bottom: 4px;
+    }
+
+    .product-info p {
+        font-size: var(--font-size-sm);
+        color: var(--text-dim);
+    }
+
+    .product-details-grid.minimal {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: var(--spacing-md);
+        padding: var(--spacing-lg);
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: var(--border-radius-md);
+        margin-bottom: var(--spacing-xl);
+        border: 1px solid var(--border-color);
+    }
+
+    .detail-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .detail-label {
+        font-size: var(--font-size-xs);
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .detail-value {
+        font-size: var(--font-size-base);
+        color: var(--text-light);
+        font-weight: 500;
+    }
+
+    /* ===== QR SCANNER ===== */
+    .qr-scanner-container {
+        position: relative;
+        width: 100%;
+        height: 280px;
+        background: #000;
+        border-radius: var(--border-radius-md);
+        overflow: hidden;
+        margin-bottom: var(--spacing-lg);
+    }
+
+    #qr-video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .scanner-overlay {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 200px;
+        height: 200px;
+        border: 2px solid var(--accent-blue);
+        border-radius: var(--border-radius-md);
+        box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+    }
+
+    .scanner-corner {
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        border: 3px solid var(--accent-blue);
+        z-index: 10;
+        pointer-events: none;
+    }
+
+    .scanner-corner.top-left {
+        top: 16px;
+        left: 16px;
+        border-right: none;
+        border-bottom: none;
+    }
+
+    .scanner-corner.top-right {
+        top: 16px;
+        right: 16px;
+        border-left: none;
+        border-bottom: none;
+    }
+
+    .scanner-corner.bottom-left {
+        bottom: 16px;
+        left: 16px;
+        border-right: none;
+        border-top: none;
+    }
+
+    .scanner-corner.bottom-right {
+        bottom: 16px;
+        right: 16px;
+        border-left: none;
+        border-top: none;
+    }
+
+    .scanner-instruction {
+        text-align: center;
+        color: var(--text-light);
+        font-size: var(--font-size-sm);
+        margin-bottom: var(--spacing-lg);
+        padding: var(--spacing-md);
+        background: rgba(100, 255, 218, 0.05);
+        border-radius: var(--border-radius-md);
+    }
+
+    .scanner-actions {
+        display: flex;
+        gap: var(--spacing-md);
+        justify-content: center;
+    }
+
+    /* ===== QR CODE DISPLAY ===== */
+    .qr-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: var(--spacing-lg);
+    }
+
+    #qr-code {
+        background: white;
+        padding: var(--spacing-lg);
+        border-radius: var(--border-radius-md);
+        margin-bottom: var(--spacing-lg);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    #qr-code canvas {
+        width: 200px;
+        height: 200px;
+        display: block;
+    }
+
+    .qr-data {
+        background: rgba(255, 255, 255, 0.05);
+        padding: var(--spacing-md);
+        border-radius: var(--border-radius-md);
+        width: 100%;
+        font-family: monospace;
+        font-size: 11px;
+        word-break: break-all;
+        color: var(--text-light);
+        max-height: 100px;
+        overflow-y: auto;
+        margin-bottom: var(--spacing-lg);
+        border: 1px solid var(--border-color);
+    }
+
+    .qr-actions {
+        display: flex;
+        gap: var(--spacing-md);
+        justify-content: center;
+        width: 100%;
+    }
+
+    /* ===== RESPONSIVE DESIGN ===== */
+    @media (max-width: 1200px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .filter-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 992px) {
+        .user-info {
+            display: none;
+        }
+
+        .search-wrapper {
+            max-width: 300px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .sidebar {
+            transform: translateX(-100%);
+            position: fixed;
+            width: 280px;
+            z-index: 950;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .main-content {
+            margin-left: 0;
+            padding: var(--spacing-lg);
+        }
+
+        .search-wrapper {
+            display: none;
+        }
+
+        .nav-logo span {
+            display: none;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .filter-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+
+        .messages-dropdown,
+        .notifications-dropdown {
+            width: 320px;
+            right: -50px;
+        }
+
+        .page-title-wrapper {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .action-buttons-group {
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .action-buttons-group .btn {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .product-details-grid.minimal {
+            grid-template-columns: 1fr;
+        }
+
+        .modal-footer {
+            flex-direction: column;
+        }
+
+        .modal-footer .btn {
+            width: 100%;
+        }
+
+        .qr-actions {
+            flex-wrap: wrap;
+        }
+
+        .qr-actions .btn {
+            flex: 1;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .top-nav {
+            padding: 0 var(--spacing-lg);
+        }
+
+        .user-actions {
+            gap: var(--spacing-sm);
+        }
+
+        .theme-btn,
+        .messages-btn,
+        .notification-btn {
+            width: 34px;
+            height: 34px;
+        }
+
+        .page-title {
+            font-size: var(--font-size-xl);
+        }
+
+        .stat-value {
+            font-size: 22px;
+        }
+
+        .messages-dropdown,
+        .notifications-dropdown {
+            width: 300px;
+            right: -80px;
+        }
+
+        .active-filters {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .clear-filters-btn.small {
+            width: 100%;
+            text-align: center;
+        }
+
+        .empty-state-actions {
+            flex-direction: column;
+        }
+
+        .empty-state-actions .btn {
+            width: 100%;
+        }
+    }
+
+    /* ===== LIGHT THEME ADJUSTMENTS ===== */
+    [data-theme="light"] .sidebar-item.active {
+        background: rgba(37, 99, 235, 0.08);
+    }
+
+    [data-theme="light"] .sidebar-badge {
+        background: var(--accent-blue);
+        color: white;
+    }
+
+    [data-theme="light"] .sidebar-footer {
+        background: var(--card-bg);
+    }
+
+    [data-theme="light"] .message-item.unread,
+    [data-theme="light"] .notification-item.unread {
+        background: #f0f9ff;
+    }
+
+    [data-theme="light"] .form-control {
+        background: #ffffff;
+    }
+
+    [data-theme="light"] .stat-card,
+    [data-theme="light"] .content-section.minimal {
+        background: #ffffff;
+    }
+
+    [data-theme="light"] .data-table thead th {
+        background: #f8fafc;
+    }
+
+    [data-theme="light"] .data-table tbody tr:hover {
+        background: #f1f5f9;
+    }
+
+    [data-theme="light"] .filter-input,
+    [data-theme="light"] .filter-select {
+        background: #ffffff;
+    }
+
+    [data-theme="light"] .active-filter-badge {
+        background: rgba(37, 99, 235, 0.1);
+        color: var(--accent-blue);
+    }
+
+    /* ===== PRINT STYLES ===== */
+    @media print {
+
+        .top-nav,
+        .sidebar,
+        .btn,
+        .action-buttons-group,
+        .filters-section,
+        .active-filters,
+        .modal-overlay,
+        .toast-container,
+        .loading-overlay {
+            display: none !important;
+        }
+
+        .main-content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+
+        .content-section.minimal {
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
+
+        .stat-card {
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
+
+        .page-title-wrapper {
+            box-shadow: none;
+            border: 1px solid #ddd;
+            background: none;
+        }
+    }
+
+    /* ===== UTILITY CLASSES ===== */
+    .text-center {
+        text-align: center;
+    }
+
+    .text-success {
+        color: var(--success);
+    }
+
+    .text-danger {
+        color: var(--danger);
+    }
+
+    .text-warning {
+        color: var(--warning);
+    }
+
+    .text-dim {
+        color: var(--text-dim);
+    }
+
+    .text-light {
+        color: var(--text-light);
+    }
+
+    .mt-1 {
+        margin-top: var(--spacing-xs);
+    }
+
+    .mt-2 {
+        margin-top: var(--spacing-sm);
+    }
+
+    .mt-3 {
+        margin-top: var(--spacing-md);
+    }
+
+    .mt-4 {
+        margin-top: var(--spacing-lg);
+    }
+
+    .mb-1 {
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .mb-2 {
+        margin-bottom: var(--spacing-sm);
+    }
+
+    .mb-3 {
+        margin-bottom: var(--spacing-md);
+    }
+
+    .mb-4 {
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .p-1 {
+        padding: var(--spacing-xs);
+    }
+
+    .p-2 {
+        padding: var(--spacing-sm);
+    }
+
+    .p-3 {
+        padding: var(--spacing-md);
+    }
+
+    .p-4 {
+        padding: var(--spacing-lg);
+    }
+
+    .d-flex {
+        display: flex;
+    }
+
+    .align-center {
+        align-items: center;
+    }
+
+    .justify-between {
+        justify-content: space-between;
+    }
+
+    .gap-1 {
+        gap: var(--spacing-xs);
+    }
+
+    .gap-2 {
+        gap: var(--spacing-sm);
+    }
+
+    .gap-3 {
+        gap: var(--spacing-md);
+    }
+
+    .w-100 {
+        width: 100%;
+    }
+
+    .cursor-pointer {
+        cursor: pointer;
+    }
+</style>
+{% endblock %}

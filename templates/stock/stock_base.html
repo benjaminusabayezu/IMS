@@ -1,0 +1,3067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bencom System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="shortcut icon" href="../static/images/favicon.ico" type="image/x-icon">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <style>
+/* ===== STOCK BASE - COMPLETE CSS ===== */
+/* Montserrat Font Import */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap');
+
+/* ===== CSS VARIABLES ===== */
+:root {
+    /* Dark Theme (Default) */
+    --primary-dark: #0a192f;
+    --secondary-dark: #112240;
+    --accent-blue: #64ffda;
+    --accent-gold: #f9c74f;
+    --accent-purple: #9d4edd;
+    --text-light: #e6f1ff;
+    --text-dim: #8892b0;
+    --card-bg: #112240;
+    --border-color: #233554;
+    --success: #4dabf7;
+    --danger: #ff6b6b;
+    --warning: #ffd166;
+    --info: #64ffda;
+    
+    /* Stock Operation Colors */
+    --stock-in: #4dabf7;
+    --stock-out: #ff6b6b;
+    --stock-transfer: #f9c74f;
+    --stock-adjust: #9d4edd;
+    --stock-return: #64ffda;
+    
+    /* Design Tokens */
+    --font-family: 'Montserrat', sans-serif;
+    --font-size-xs: 10px;
+    --font-size-sm: 11px;
+    --font-size-base: 13px;
+    --font-size-md: 14px;
+    --font-size-lg: 16px;
+    --font-size-xl: 18px;
+    --font-size-2xl: 20px;
+    --font-size-3xl: 24px;
+    
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 12px;
+    --spacing-lg: 16px;
+    --spacing-xl: 20px;
+    --spacing-2xl: 24px;
+    --spacing-3xl: 32px;
+    
+    --sidebar-width: 260px;
+    --header-height: 60px;
+    
+    --border-radius-sm: 4px;
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --border-radius-xl: 16px;
+    --border-radius-full: 9999px;
+    
+    --card-shadow: 0 8px 25px rgba(2, 12, 27, 0.6);
+    --dropdown-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    --transition-fast: 0.15s ease;
+    --transition-normal: 0.25s ease;
+    --transition-slow: 0.4s ease;
+    
+    --z-dropdown: 1000;
+    --z-modal: 10000;
+    --z-toast: 10001;
+    --z-loader: 10002;
+}
+
+/* Light Theme */
+[data-theme="light"] {
+    --primary-dark: #f8fafc;
+    --secondary-dark: #ffffff;
+    --accent-blue: #2563eb;
+    --accent-purple: #7c3aed;
+    --text-light: #0f172a;
+    --text-dim: #475569;
+    --card-bg: #ffffff;
+    --border-color: #e2e8f0;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --info: #3b82f6;
+    --stock-in: #3b82f6;
+    --stock-out: #ef4444;
+    --stock-transfer: #f59e0b;
+    --stock-adjust: #8b5cf6;
+    --stock-return: #10b981;
+    --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* ===== RESET & BASE STYLES ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--primary-dark);
+    color: var(--text-light);
+    font-family: var(--font-family);
+    font-size: var(--font-size-base);
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background-color var(--transition-normal);
+}
+
+/* ===== TYPOGRAPHY ===== */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-light);
+}
+
+h1 { font-size: var(--font-size-3xl); }
+h2 { font-size: var(--font-size-2xl); }
+h3 { font-size: var(--font-size-xl); }
+h4 { font-size: var(--font-size-lg); }
+h5 { font-size: var(--font-size-md); }
+h6 { font-size: var(--font-size-base); }
+
+a {
+    color: var(--accent-blue);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+}
+
+a:hover {
+    color: var(--text-light);
+}
+
+/* ===== DASHBOARD LAYOUT ===== */
+.dashboard {
+    min-height: 100vh;
+    padding-top: var(--header-height);
+}
+
+/* ===== TOP NAVIGATION ===== */
+.top-nav {
+    background: var(--secondary-dark);
+    padding: 0 var(--spacing-xl);
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: var(--z-dropdown);
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.navbar-toggler {
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--accent-blue);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    margin-right: var(--spacing-md);
+    transition: all var(--transition-fast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.navbar-toggler:hover {
+    background: rgba(100, 255, 218, 0.1);
+    border-color: var(--accent-blue);
+    transform: scale(1.02);
+}
+
+.nav-logo {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    text-decoration: none;
+}
+
+.nav-logo img {
+    height: 38px;
+    width: auto;
+    object-fit: contain;
+}
+
+.nav-logo span {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent-blue);
+    letter-spacing: 1px;
+}
+
+/* Connection Status */
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: 6px 14px;
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    margin: 0 var(--spacing-md);
+}
+
+.connection-status.online {
+    color: var(--success);
+}
+
+.connection-status.offline {
+    color: var(--danger);
+}
+
+/* Sync Badge */
+.sync-badge {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: 6px 14px;
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    margin-right: var(--spacing-md);
+}
+
+.sync-badge:hover {
+    background: rgba(100, 255, 218, 0.1);
+    border-color: var(--accent-blue);
+}
+
+.pending-count {
+    background: var(--warning);
+    color: var(--primary-dark);
+    border-radius: var(--border-radius-full);
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+/* Search Wrapper */
+.search-wrapper {
+    flex: 1;
+    max-width: 450px;
+    margin: 0 var(--spacing-xl);
+    position: relative;
+}
+
+.search-form {
+    position: relative;
+    width: 100%;
+}
+
+.search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 14px;
+    z-index: 2;
+}
+
+.search-form .form-control {
+    width: 100%;
+    padding: 10px 40px 10px 42px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-full);
+    color: var(--text-light);
+    font-size: var(--font-size-base);
+    transition: all var(--transition-fast);
+}
+
+.search-form .form-control:focus {
+    border-color: var(--accent-blue);
+    outline: none;
+    background: rgba(100, 255, 218, 0.05);
+    box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.1);
+}
+
+.search-clear {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    display: none;
+    font-size: 14px;
+    z-index: 2;
+    transition: color var(--transition-fast);
+}
+
+.search-clear:hover {
+    color: var(--danger);
+}
+
+/* Search Results */
+.search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    margin-top: 8px;
+    max-height: 400px;
+    overflow-y: auto;
+    display: none;
+    z-index: calc(var(--z-dropdown) + 1);
+    box-shadow: var(--dropdown-shadow);
+}
+
+.search-results.active {
+    display: block;
+    animation: slideDown 0.2s ease;
+}
+
+.search-result-item {
+    padding: var(--spacing-md) var(--spacing-lg);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    cursor: pointer;
+    transition: background var(--transition-fast);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.search-result-item:last-child {
+    border-bottom: none;
+}
+
+.search-result-item:hover {
+    background: rgba(100, 255, 218, 0.05);
+}
+
+.search-result-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--border-radius-sm);
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+}
+
+.search-result-content {
+    flex: 1;
+}
+
+.search-result-title {
+    font-weight: 600;
+    color: var(--text-light);
+    margin-bottom: 2px;
+    font-size: var(--font-size-base);
+}
+
+.search-result-subtitle {
+    font-size: var(--font-size-sm);
+    color: var(--text-dim);
+}
+
+/* User Actions */
+.user-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+/* Theme Switcher */
+.theme-switcher {
+    position: relative;
+}
+
+.theme-btn {
+    width: 38px;
+    height: 38px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+    font-size: 16px;
+}
+
+.theme-btn:hover {
+    color: var(--accent-blue);
+    border-color: var(--accent-blue);
+    background: rgba(100, 255, 218, 0.05);
+    transform: translateY(-1px);
+}
+
+.theme-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 8px;
+    min-width: 150px;
+    box-shadow: var(--dropdown-shadow);
+    z-index: var(--z-dropdown);
+    margin-top: 8px;
+}
+
+.theme-dropdown.active {
+    display: block;
+    animation: fadeIn 0.2s ease;
+}
+
+.theme-option {
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: var(--border-radius-sm);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-light);
+    font-size: var(--font-size-sm);
+    transition: background var(--transition-fast);
+}
+
+.theme-option:hover {
+    background: rgba(100, 255, 218, 0.08);
+}
+
+.theme-option.active {
+    background: rgba(100, 255, 218, 0.12);
+    color: var(--accent-blue);
+}
+
+/* Messages & Notifications */
+.messages-dropdown-container,
+.notifications-dropdown-container {
+    position: relative;
+}
+
+.messages-btn,
+.notification-btn {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+    font-size: 16px;
+}
+
+.messages-btn:hover,
+.notification-btn:hover {
+    color: var(--accent-blue);
+    border-color: var(--accent-blue);
+    background: rgba(100, 255, 218, 0.05);
+    transform: translateY(-1px);
+}
+
+.messages-badge,
+.notification-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: linear-gradient(135deg, var(--danger), #ff8a8a);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    border-radius: var(--border-radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    border: 2px solid var(--secondary-dark);
+}
+
+.messages-dropdown,
+.notifications-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 380px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--dropdown-shadow);
+    z-index: calc(var(--z-dropdown) + 1);
+    margin-top: 10px;
+}
+
+.messages-dropdown.active,
+.notifications-dropdown.active {
+    display: block;
+    animation: slideDown 0.25s ease;
+}
+
+.dropdown-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-lg) var(--spacing-xl);
+    border-bottom: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.dropdown-title {
+    color: var(--accent-blue);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+
+.dropdown-count {
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    padding: 2px 8px;
+    border-radius: var(--border-radius-full);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.dropdown-close {
+    width: 32px;
+    height: 32px;
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+}
+
+.dropdown-close:hover {
+    color: var(--danger);
+    border-color: var(--danger);
+    background: rgba(255, 107, 107, 0.1);
+    transform: rotate(90deg);
+}
+
+.messages-list,
+.notifications-list {
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 8px 0;
+}
+
+.message-item,
+.notification-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md) var(--spacing-xl);
+    transition: background var(--transition-fast);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    cursor: pointer;
+}
+
+.message-item:hover,
+.notification-item:hover {
+    background: rgba(100, 255, 218, 0.05);
+}
+
+.message-item.unread,
+.notification-item.unread {
+    background: rgba(100, 255, 218, 0.02);
+    position: relative;
+}
+
+.message-item.unread::before,
+.notification-item.unread::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--accent-blue);
+}
+
+.message-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--border-radius-sm);
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.notification-item i {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--border-radius-sm);
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.message-content,
+.notification-content {
+    flex: 1;
+}
+
+.message-header,
+.notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.message-sender,
+.notification-title {
+    font-weight: 600;
+    color: var(--text-light);
+    font-size: var(--font-size-base);
+}
+
+.message-time,
+.notification-time {
+    font-size: var(--font-size-xs);
+    color: var(--text-dim);
+}
+
+.message-subject {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--accent-blue);
+    margin-bottom: 4px;
+}
+
+.message-preview,
+.notification-message {
+    font-size: var(--font-size-sm);
+    color: var(--text-dim);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-box-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.dropdown-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--spacing-md) var(--spacing-xl);
+    border-top: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.footer-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: var(--border-radius-sm);
+    transition: all var(--transition-fast);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.footer-btn:hover {
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+}
+
+/* User Profile */
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+    border-radius: var(--border-radius-sm);
+    background: rgba(255, 255, 255, 0.03);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    margin-left: 5px;
+}
+
+.user-profile:hover {
+    background: rgba(100, 255, 218, 0.08);
+    transform: translateY(-1px);
+}
+
+.user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--border-radius-sm);
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--font-size-md);
+    font-weight: 700;
+}
+
+.user-info {
+    line-height: 1.3;
+}
+
+.user-name {
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+.user-role {
+    font-size: var(--font-size-xs);
+    color: var(--text-dim);
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+    width: var(--sidebar-width);
+    background: var(--secondary-dark);
+    border-right: 1px solid var(--border-color);
+    position: fixed;
+    top: var(--header-height);
+    left: 0;
+    bottom: 0;
+    overflow-y: auto;
+    transition: transform var(--transition-normal);
+    padding: var(--spacing-xl) 0;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+    background: var(--border-color);
+    border-radius: 10px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: var(--accent-blue);
+    border-radius: 10px;
+}
+
+.sidebar-content {
+    flex: 1;
+}
+
+/* Sidebar Sections */
+.sidebar-section {
+    margin-bottom: var(--spacing-2xl);
+    padding: 0 var(--spacing-lg);
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--spacing-md);
+    padding: 0 4px;
+}
+
+.sidebar-title {
+    color: var(--accent-blue);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.sidebar-title i {
+    font-size: var(--font-size-sm);
+    width: 16px;
+}
+
+.sidebar-count {
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    font-size: 9px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: var(--border-radius-full);
+}
+
+.sidebar-subsection {
+    margin-bottom: var(--spacing-lg);
+}
+
+.sidebar-subheader {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-dim);
+    padding: 4px 8px;
+    margin-top: 4px;
+    opacity: 0.8;
+}
+
+/* Sidebar Items */
+.sidebar-item {
+    padding: 8px 12px;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-sm);
+    position: relative;
+}
+
+.sidebar-item i {
+    width: 18px;
+    text-align: center;
+    font-size: var(--font-size-md);
+    color: var(--text-dim);
+    transition: all var(--transition-fast);
+}
+
+/* Stock Operation Icons */
+.sidebar-item i.stock-in { color: var(--stock-in); }
+.sidebar-item i.stock-out { color: var(--stock-out); }
+.sidebar-item i.stock-transfer { color: var(--stock-transfer); }
+.sidebar-item i.stock-adjust { color: var(--stock-adjust); }
+.sidebar-item i.stock-return { color: var(--stock-return); }
+
+.sidebar-item span {
+    flex: 1;
+}
+
+.sidebar-item:hover {
+    background: rgba(100, 255, 218, 0.08);
+    color: var(--accent-blue);
+    transform: translateX(4px);
+}
+
+.sidebar-item:hover i {
+    color: var(--accent-blue);
+}
+
+.sidebar-item.active {
+    background: rgba(100, 255, 218, 0.12);
+    color: var(--accent-blue);
+    font-weight: 600;
+}
+
+.sidebar-item.active i {
+    color: var(--accent-blue);
+}
+
+.sidebar-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 2px;
+    bottom: 2px;
+    width: 3px;
+    background: linear-gradient(180deg, var(--accent-blue), var(--accent-purple));
+    border-radius: 0 4px 4px 0;
+}
+
+/* Sidebar Badges */
+.sidebar-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    margin-left: 4px;
+    background: var(--accent-blue);
+    color: var(--primary-dark);
+    font-size: 9px;
+    font-weight: 700;
+    border-radius: var(--border-radius-full);
+}
+
+.sidebar-badge.warning {
+    background: var(--warning);
+    color: var(--primary-dark);
+}
+
+.sidebar-badge.danger {
+    background: var(--danger);
+    color: white;
+}
+
+.sidebar-badge.success {
+    background: var(--success);
+    color: white;
+}
+
+.sidebar-badge.info {
+    background: var(--accent-purple);
+    color: white;
+}
+
+/* Sidebar Footer */
+.sidebar-footer {
+    margin-top: auto;
+    padding: var(--spacing-lg) var(--spacing-lg);
+    border-top: 1px solid var(--border-color);
+    background: var(--secondary-dark);
+}
+
+.system-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.system-info-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    color: var(--text-dim);
+    font-size: var(--font-size-xs);
+}
+
+.system-info-item i {
+    width: 14px;
+    color: var(--accent-blue);
+    font-size: var(--font-size-sm);
+}
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+    margin-left: var(--sidebar-width);
+    margin-top: var(--header-height);
+    padding: var(--spacing-2xl);
+    min-height: calc(100vh - var(--header-height));
+    background: var(--primary-dark);
+    transition: margin-left var(--transition-normal);
+}
+
+/* ===== PAGE HEADER ===== */
+.page-header {
+    margin-bottom: var(--spacing-2xl);
+}
+
+.page-title-wrapper {
+    background: linear-gradient(105deg, rgba(100, 255, 218, 0.05) 0%, rgba(157, 78, 221, 0.05) 100%);
+    padding: var(--spacing-xl) var(--spacing-2xl);
+    border-left: 4px solid var(--accent-blue);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-lg);
+    transition: all var(--transition-normal);
+}
+
+.page-title-wrapper:hover {
+    border-color: var(--accent-blue);
+    box-shadow: var(--card-shadow);
+}
+
+.page-title {
+    font-size: var(--font-size-3xl);
+    font-weight: 700;
+    color: var(--text-light);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    margin: 0;
+}
+
+.page-title i {
+    color: var(--accent-blue);
+    font-size: 28px;
+}
+
+.welcome-subtext {
+    color: var(--text-dim);
+    font-size: var(--font-size-base);
+    margin-bottom: var(--spacing-md);
+}
+
+.action-buttons-group {
+    display: flex;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+}
+
+/* ===== BUTTONS ===== */
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    line-height: 1;
+}
+
+.btn.small {
+    padding: 6px 12px;
+    font-size: var(--font-size-xs);
+}
+
+.btn-primary {
+    background: var(--accent-blue);
+    color: var(--primary-dark);
+}
+
+.btn-primary:hover {
+    background: #52e6c9;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(100, 255, 218, 0.3);
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-light);
+    border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--accent-blue);
+    transform: translateY(-1px);
+}
+
+.btn-success {
+    background: rgba(77, 171, 247, 0.1);
+    color: var(--success);
+    border: 1px solid rgba(77, 171, 247, 0.3);
+}
+
+.btn-success:hover {
+    background: rgba(77, 171, 247, 0.2);
+    border-color: var(--success);
+    transform: translateY(-1px);
+}
+
+.btn-warning {
+    background: rgba(255, 107, 107, 0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255, 107, 107, 0.3);
+}
+
+.btn-warning:hover {
+    background: rgba(255, 107, 107, 0.2);
+    border-color: var(--danger);
+    transform: translateY(-1px);
+}
+
+.btn-info {
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    border: 1px solid rgba(100, 255, 218, 0.3);
+}
+
+.btn-info:hover {
+    background: rgba(100, 255, 218, 0.2);
+    border-color: var(--accent-blue);
+    transform: translateY(-1px);
+}
+
+.btn-danger {
+    background: rgba(255, 107, 107, 0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255, 107, 107, 0.3);
+}
+
+.btn-danger:hover {
+    background: rgba(255, 107, 107, 0.2);
+    transform: translateY(-1px);
+}
+
+/* ===== STATS CARDS ===== */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--spacing-xl);
+    margin-bottom: var(--spacing-2xl);
+}
+
+.stat-card {
+    background: var(--card-bg);
+    padding: var(--spacing-xl);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    transition: all var(--transition-normal);
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--card-shadow);
+    border-color: var(--accent-blue);
+}
+
+.stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-md);
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    border-radius: var(--border-radius-sm);
+}
+
+.stat-icon.total { background: rgba(100, 255, 218, 0.1); color: var(--accent-blue); }
+.stat-icon.active { background: rgba(77, 171, 247, 0.1); color: var(--success); }
+.stat-icon.warning { background: rgba(255, 209, 102, 0.1); color: var(--warning); }
+.stat-icon.qr { background: rgba(157, 78, 221, 0.1); color: var(--accent-purple); }
+
+.stat-trend {
+    font-size: var(--font-size-xs);
+    padding: 4px 12px;
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    border-radius: var(--border-radius-full);
+    font-weight: 600;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    margin: var(--spacing-sm) 0 var(--spacing-xs);
+    color: var(--text-light);
+    line-height: 1;
+}
+
+.stat-label {
+    color: var(--text-dim);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-subtitle {
+    color: var(--text-dim);
+    font-size: var(--font-size-xs);
+    margin-top: var(--spacing-sm);
+}
+
+/* ===== CONTENT SECTIONS ===== */
+.content-section {
+    background: var(--card-bg);
+    padding: var(--spacing-xl);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    transition: all var(--transition-normal);
+    margin-bottom: var(--spacing-2xl);
+}
+
+.content-section:hover {
+    border-color: var(--accent-blue);
+    box-shadow: var(--card-shadow);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-xl);
+    padding-bottom: var(--spacing-md);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.section-title {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.item-count-badge {
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    padding: 2px 8px;
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    margin-left: var(--spacing-sm);
+}
+
+/* ===== DATA TABLE ===== */
+.table-responsive {
+    overflow-x: auto;
+    border-radius: var(--border-radius-sm);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 800px;
+}
+
+.data-table th {
+    text-align: left;
+    padding: var(--spacing-md) var(--spacing-md);
+    color: var(--text-dim);
+    font-weight: 600;
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.data-table td {
+    padding: var(--spacing-md) var(--spacing-md);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    color: var(--text-light);
+    font-size: var(--font-size-base);
+}
+
+.data-table tbody tr {
+    transition: background var(--transition-fast);
+}
+
+.data-table tbody tr:hover {
+    background: rgba(100, 255, 218, 0.03);
+}
+
+/* ===== STATUS BADGES ===== */
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-radius: var(--border-radius-full);
+}
+
+.status-badge.badge-active,
+.status-badge.badge-approved,
+.status-badge.badge-success {
+    background: rgba(77, 171, 247, 0.15);
+    color: var(--success);
+    border: 1px solid rgba(77, 171, 247, 0.2);
+}
+
+.status-badge.badge-pending {
+    background: rgba(255, 209, 102, 0.15);
+    color: var(--warning);
+    border: 1px solid rgba(255, 209, 102, 0.2);
+}
+
+.status-badge.badge-draft {
+    background: rgba(136, 146, 176, 0.15);
+    color: var(--text-dim);
+    border: 1px solid rgba(136, 146, 176, 0.2);
+}
+
+.status-badge.badge-processing {
+    background: rgba(157, 78, 221, 0.15);
+    color: var(--accent-purple);
+    border: 1px solid rgba(157, 78, 221, 0.2);
+}
+
+.status-badge.badge-completed {
+    background: rgba(100, 255, 218, 0.15);
+    color: var(--accent-blue);
+    border: 1px solid rgba(100, 255, 218, 0.2);
+}
+
+.status-badge.badge-rejected,
+.status-badge.badge-cancelled {
+    background: rgba(255, 107, 107, 0.15);
+    color: var(--danger);
+    border: 1px solid rgba(255, 107, 107, 0.2);
+}
+
+/* ===== FORM ELEMENTS ===== */
+.form-group {
+    margin-bottom: var(--spacing-lg);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    color: var(--text-light);
+    font-size: var(--font-size-base);
+    transition: all var(--transition-fast);
+}
+
+.form-control:focus {
+    border-color: var(--accent-blue);
+    outline: none;
+    background: rgba(100, 255, 218, 0.05);
+    box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.1);
+}
+
+.form-control[readonly] {
+    background: rgba(255, 255, 255, 0.02);
+    cursor: not-allowed;
+}
+
+textarea.form-control {
+    min-height: 80px;
+    resize: vertical;
+}
+
+.required {
+    color: var(--danger);
+    margin-left: 2px;
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: var(--text-light);
+    font-size: var(--font-size-sm);
+}
+
+.checkbox-label input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+    accent-color: var(--accent-blue);
+}
+
+/* ===== MODAL SYSTEM ===== */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(10, 25, 47, 0.98);
+    z-index: var(--z-modal);
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(8px);
+    animation: fadeIn 0.2s ease;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-content {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    max-width: 550px;
+    width: 90%;
+    max-height: 85vh;
+    overflow-y: auto;
+    position: relative;
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--card-shadow);
+    animation: modalSlideIn 0.25s ease;
+}
+
+.modal-content.large {
+    max-width: 700px;
+}
+
+.modal-content.small {
+    max-width: 400px;
+}
+
+.modal-content::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(45deg, var(--accent-blue), var(--accent-purple));
+    border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-lg) var(--spacing-xl);
+    border-bottom: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.modal-title {
+    color: var(--accent-blue);
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin: 0;
+}
+
+.modal-close {
+    width: 34px;
+    height: 34px;
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+    font-size: 16px;
+}
+
+.modal-close:hover {
+    color: var(--danger);
+    background: rgba(255, 107, 107, 0.1);
+    border-color: var(--danger);
+    transform: rotate(90deg);
+}
+
+.modal-body {
+    padding: var(--spacing-xl);
+}
+
+.modal-footer {
+    padding: var(--spacing-lg) var(--spacing-xl);
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing-md);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.modal-footer.center {
+    justify-content: center;
+}
+
+/* ===== CONFIRMATION MODAL ===== */
+.confirmation-icon {
+    width: 70px;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--border-radius-sm);
+    margin: 0 auto var(--spacing-xl);
+    font-size: 32px;
+}
+
+.confirmation-icon.warning {
+    background: rgba(255, 107, 107, 0.15);
+    color: var(--danger);
+}
+
+.confirmation-icon.success {
+    background: rgba(100, 255, 218, 0.15);
+    color: var(--accent-blue);
+}
+
+.confirmation-icon.error {
+    background: rgba(255, 107, 107, 0.15);
+    color: var(--danger);
+}
+
+.confirmation-icon.info {
+    background: rgba(77, 171, 247, 0.15);
+    color: var(--success);
+}
+
+.confirmation-title {
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    color: var(--text-light);
+    margin-bottom: var(--spacing-md);
+    text-align: center;
+}
+
+.confirmation-message {
+    font-size: var(--font-size-base);
+    color: var(--text-dim);
+    margin-bottom: var(--spacing-xl);
+    text-align: center;
+    line-height: 1.5;
+}
+
+/* ===== LOADING OVERLAY ===== */
+.loading-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(6, 17, 30, 0.95);
+    z-index: var(--z-loader);
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(12px);
+}
+
+.loading-overlay.active {
+    display: flex;
+}
+
+.loading-content {
+    text-align: center;
+    background: var(--card-bg);
+    padding: var(--spacing-3xl) var(--spacing-3xl);
+    border: 1px solid var(--border-color);
+    max-width: 340px;
+    width: 90%;
+    border-radius: var(--border-radius-md);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    animation: fadeInScale 0.3s ease;
+}
+
+.loading-spinner {
+    border: 4px solid rgba(100, 255, 218, 0.1);
+    border-top-color: var(--accent-blue);
+    border-right-color: var(--accent-purple);
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    margin: 0 auto var(--spacing-xl);
+    animation: spin 0.9s infinite cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.loading-text {
+    color: var(--text-light);
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    margin-bottom: var(--spacing-sm);
+}
+
+/* ===== TOAST NOTIFICATIONS ===== */
+.toast-container {
+    position: fixed;
+    top: 80px;
+    right: 25px;
+    z-index: var(--z-toast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.toast {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    padding: var(--spacing-lg) var(--spacing-xl);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    animation: slideInRight 0.3s ease;
+    max-width: 380px;
+    border-left: 4px solid;
+    border-radius: var(--border-radius-sm);
+    box-shadow: var(--card-shadow);
+}
+
+.toast.success { border-left-color: var(--success); }
+.toast.error { border-left-color: var(--danger); }
+.toast.warning { border-left-color: var(--warning); }
+.toast.info { border-left-color: var(--accent-blue); }
+
+.toast-icon {
+    font-size: 22px;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--border-radius-sm);
+    flex-shrink: 0;
+}
+
+.toast.success .toast-icon {
+    background: rgba(100, 255, 218, 0.15);
+    color: var(--accent-blue);
+}
+
+.toast.error .toast-icon {
+    background: rgba(255, 107, 107, 0.15);
+    color: var(--danger);
+}
+
+.toast.warning .toast-icon {
+    background: rgba(255, 209, 102, 0.15);
+    color: var(--warning);
+}
+
+.toast.info .toast-icon {
+    background: rgba(77, 171, 247, 0.15);
+    color: var(--success);
+}
+
+.toast-content {
+    flex: 1;
+}
+
+.toast-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+    font-size: var(--font-size-md);
+    color: var(--text-light);
+}
+
+.toast-message {
+    font-size: var(--font-size-sm);
+    color: var(--text-dim);
+    line-height: 1.4;
+}
+
+.toast-close {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 16px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--border-radius-sm);
+    transition: all var(--transition-fast);
+}
+
+.toast-close:hover {
+    color: var(--text-light);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.empty-state i {
+    font-size: 64px;
+    color: var(--border-color);
+    margin-bottom: var(--spacing-xl);
+}
+
+.empty-state h3 {
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    color: var(--text-light);
+    margin-bottom: var(--spacing-sm);
+}
+
+.empty-state p {
+    color: var(--text-dim);
+    margin-bottom: var(--spacing-xl);
+    font-size: var(--font-size-base);
+}
+
+.empty-state.small {
+    padding: 32px 16px;
+}
+
+.empty-state.small i {
+    font-size: 40px;
+}
+
+.empty-state-actions {
+    display: flex;
+    gap: var(--spacing-md);
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInScale {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(720deg); }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease;
+}
+
+.page-transition {
+    animation: fadeIn 0.4s ease;
+}
+
+/* ===== RESPONSIVE DESIGN ===== */
+@media (max-width: 1200px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 992px) {
+    .user-info {
+        display: none;
+    }
+    
+    .search-wrapper {
+        max-width: 300px;
+    }
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+        position: fixed;
+        width: 280px;
+        z-index: 950;
+    }
+    
+    .sidebar.active {
+        transform: translateX(0);
+        box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+    }
+    
+    .main-content {
+        margin-left: 0;
+        padding: var(--spacing-lg);
+    }
+    
+    .search-wrapper {
+        display: none;
+    }
+    
+    .nav-logo span {
+        display: none;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .messages-dropdown,
+    .notifications-dropdown {
+        width: 320px;
+        right: -50px;
+    }
+    
+    .page-title-wrapper {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .action-buttons-group {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+    
+    .action-buttons-group .btn {
+        flex: 1;
+        min-width: 100px;
+    }
+    
+    .modal-footer {
+        flex-direction: column;
+    }
+    
+    .modal-footer .btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 576px) {
+    .top-nav {
+        padding: 0 var(--spacing-lg);
+    }
+    
+    .user-actions {
+        gap: var(--spacing-sm);
+    }
+    
+    .theme-btn,
+    .messages-btn,
+    .notification-btn {
+        width: 34px;
+        height: 34px;
+    }
+    
+    .page-title {
+        font-size: var(--font-size-xl);
+    }
+    
+    .stat-value {
+        font-size: 22px;
+    }
+    
+    .messages-dropdown,
+    .notifications-dropdown {
+        width: 300px;
+        right: -80px;
+    }
+    
+    .empty-state-actions {
+        flex-direction: column;
+    }
+    
+    .empty-state-actions .btn {
+        width: 100%;
+    }
+}
+
+/* ===== LIGHT THEME ADJUSTMENTS ===== */
+[data-theme="light"] .sidebar-item.active {
+    background: rgba(37, 99, 235, 0.08);
+}
+
+[data-theme="light"] .sidebar-badge {
+    background: var(--accent-blue);
+    color: white;
+}
+
+[data-theme="light"] .sidebar-footer {
+    background: var(--card-bg);
+}
+
+[data-theme="light"] .message-item.unread,
+[data-theme="light"] .notification-item.unread {
+    background: #f0f9ff;
+}
+
+[data-theme="light"] .form-control {
+    background: #ffffff;
+}
+
+[data-theme="light"] .stat-card,
+[data-theme="light"] .content-section {
+    background: #ffffff;
+}
+
+[data-theme="light"] .data-table th {
+    background: #f8fafc;
+}
+
+[data-theme="light"] .data-table tbody tr:hover {
+    background: #f1f5f9;
+}
+
+/* ===== PRINT STYLES ===== */
+@media print {
+    .top-nav,
+    .sidebar,
+    .btn,
+    .action-buttons-group,
+    .filter-section,
+    .modal-overlay {
+        display: none !important;
+    }
+    
+    .main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+    
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .data-table th,
+    .data-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+    }
+    
+    .content-section {
+        box-shadow: none;
+        border: 1px solid #ddd;
+    }
+}
+    </style>
+</head>
+<body data-theme="dark">
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p id="loadingMessage" class="loading-text">Loading...</p>
+        </div>
+    </div>
+
+    <!-- Dashboard Layout -->
+    <div class="dashboard">
+        <!-- Top Navigation -->
+        <nav class="top-nav">
+            <button class="navbar-toggler" type="button" onclick="toggleSidebar()" title="Toggle Sidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <a href="/dashboard" class="nav-logo">
+                <img src="/static/images/logo.png" alt="Bencom" style="height: 38px; width: auto;" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                
+            </a>
+
+            <!-- Connection Status -->
+            <div class="connection-status online" id="connectionStatus">
+                <i class="fas fa-wifi"></i>
+                <span>Online</span>
+            </div>
+
+            <!-- Sync Badge -->
+            <div class="sync-badge" onclick="openSyncCenter()" title="Pending Sync Actions">
+                <i class="fas fa-sync-alt"></i>
+                <span class="pending-count" id="pendingSyncCount">0</span>
+            </div>
+
+            <div class="search-wrapper">
+                <form class="search-form" onsubmit="return false;">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="form-control" id="globalSearch" placeholder="Search items, invoices, transactions..." autocomplete="off">
+                    <button type="button" class="search-clear" id="searchClear" style="display: none;">
+                        <i class="fas fa-times-circle"></i>
+                    </button>
+                    <div class="search-results" id="searchResults"></div>
+                </form>
+            </div>
+
+            <div class="user-actions">
+                <!-- Theme Switcher -->
+                <div class="theme-switcher">
+                    <button class="theme-btn" onclick="toggleThemeDropdown()" title="Switch Theme">
+                        <i class="fas fa-palette"></i>
+                    </button>
+                    <div class="theme-dropdown" id="themeDropdown">
+                        <div class="theme-option active" onclick="switchTheme('dark')">
+                            <i class="fas fa-moon"></i> Dark Mode
+                        </div>
+                        <div class="theme-option" onclick="switchTheme('light')">
+                            <i class="fas fa-sun"></i> Light Mode
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages Dropdown -->
+                <div class="messages-dropdown-container">
+                    <button class="messages-btn" onclick="toggleMessagesDropdown()" title="Messages">
+                        <i class="fas fa-envelope"></i>
+                        <span class="messages-badge" id="messagesBadge" style="display:none;">0</span>
+                    </button>
+                    <div class="messages-dropdown" id="messagesDropdown">
+                        <div class="dropdown-header">
+                            <h3 class="dropdown-title">
+                                <i class="fas fa-envelope"></i> Messages
+                                <span class="dropdown-count" id="messagesCount">0 new</span>
+                            </h3>
+                            <button class="dropdown-close" onclick="closeMessagesDropdown()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="messages-list" id="messagesList">
+                            <div class="empty-state small">
+                                <i class="fas fa-envelope-open"></i>
+                                <p>Loading messages...</p>
+                            </div>
+                        </div>
+                        <div class="dropdown-footer">
+                            <button class="footer-btn" onclick="markAllMessagesRead()">
+                                <i class="fas fa-check-double"></i> Mark all read
+                            </button>
+                            <button class="footer-btn" onclick="viewAllMessages()">
+                                <i class="fas fa-arrow-right"></i> View all
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications Dropdown -->
+                <div class="notifications-dropdown-container">
+                    <button class="notification-btn" onclick="toggleNotificationsDropdown()" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge" id="notificationBadge" style="display:none;">0</span>
+                    </button>
+                    <div class="notifications-dropdown" id="notificationsDropdown">
+                        <div class="dropdown-header">
+                            <h3 class="dropdown-title">
+                                <i class="fas fa-bell"></i> Notifications
+                                <span class="dropdown-count" id="notificationsCount">0 unread</span>
+                            </h3>
+                            <button class="dropdown-close" onclick="closeNotificationsDropdown()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="notifications-list" id="notificationsList">
+                            <div class="empty-state small">
+                                <i class="fas fa-bell-slash"></i>
+                                <p>Loading notifications...</p>
+                            </div>
+                        </div>
+                        <div class="dropdown-footer">
+                            <button class="footer-btn" onclick="markAllNotificationsRead()">
+                                <i class="fas fa-check-double"></i> Mark all read
+                            </button>
+                            <button class="footer-btn" onclick="viewAllNotifications()">
+                                <i class="fas fa-arrow-right"></i> View all
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Profile -->
+                <div class="user-profile" onclick="window.location.href='/profile'" title="My Profile">
+                    <div class="user-avatar" id="userAvatar">
+                        {{ user.full_name[:2]|upper if user and user.full_name else 'U' }}
+                    </div>
+                    <div class="user-info">
+                        <div class="user-name">
+                            {{ user.full_name.split(' ')[0] if user and user.full_name else 'User' }}
+                        </div>
+                        <div class="user-role">
+                            {{ user.role|capitalize if user and user.role else 'User' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- ===== COMPREHENSIVE SIDEBAR ===== -->
+        <aside class="sidebar">
+            <div class="sidebar-content">
+                <!-- Main Panel -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header">
+                        <div class="sidebar-title">
+                            <i class="fas fa-compass"></i> Main Panel
+                        </div>
+                    </div>
+                    <a href="/dashboard" class="sidebar-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="/inventions" class="sidebar-item {% if request.endpoint == 'inventions' %}active{% endif %}">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>My Inventions</span>
+                        {% if invention_pending_count is defined and invention_pending_count > 0 %}
+                        <span class="sidebar-badge">{{ invention_pending_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/orders" class="sidebar-item {% if request.endpoint == 'orders' %}active{% endif %}">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>My Orders</span>
+                        {% if order_pending_count is defined and order_pending_count > 0 %}
+                        <span class="sidebar-badge">{{ order_pending_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/expenses" class="sidebar-item {% if request.endpoint == 'expenses' %}active{% endif %}">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <span>Expense Orders</span>
+                        {% if expense_pending_count is defined and expense_pending_count > 0 %}
+                        <span class="sidebar-badge">{{ expense_pending_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/messages" class="sidebar-item {% if request.endpoint == 'messages' %}active{% endif %}">
+                        <i class="fas fa-envelope"></i>
+                        <span>Messages</span>
+                        {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                        <span class="sidebar-badge">{{ unread_messages_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/reports" class="sidebar-item {% if request.endpoint == 'reports' %}active{% endif %}">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Reports</span>
+                    </a>
+                </div>
+
+                <!-- Stock Management -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header">
+                        <div class="sidebar-title">
+                            <i class="fas fa-boxes"></i> Stock
+                        </div>
+                        {% if low_stock_count is defined and low_stock_count > 0 %}
+                        <span class="sidebar-count" id="stockLowCount">{{ low_stock_count }} low</span>
+                        {% endif %}
+                    </div>
+                    <a href="/stock/dashboard" class="sidebar-item {% if request.endpoint == 'stock_dashboard' %}active{% endif %}">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Stock Dashboard</span>
+                    </a>
+                    <a href="/inventory" class="sidebar-item {% if request.endpoint == 'inventory' %}active{% endif %}">
+                        <i class="fas fa-clipboard-list"></i>
+                        <span>Inventory Items</span>
+                        {% if low_stock_count is defined and low_stock_count > 0 %}
+                        <span class="sidebar-badge warning">{{ low_stock_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/stock/items" class="sidebar-item {% if request.endpoint == 'stock_items' %}active{% endif %}">
+                        <i class="fas fa-cubes"></i>
+                        <span>Stock Items</span>
+                        <span class="sidebar-badge" id="stockItemsBadge">{{ total_items if total_items else 0 }}</span>
+                    </a>
+                    <a href="/stock/transactions" class="sidebar-item {% if request.endpoint == 'stock_transactions' %}active{% endif %}">
+                        <i class="fas fa-exchange-alt"></i>
+                        <span>Transactions</span>
+                    </a>
+                    <a href="/stock/reports" class="sidebar-item {% if request.endpoint == 'stock_reports' %}active{% endif %}">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Stock Reports</span>
+                    </a>
+                </div>
+
+                <!-- Stock Operations -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Stock Operations</div>
+                    <a href="#" class="sidebar-item" onclick="openStockInModal()">
+                        <i class="fas fa-arrow-down stock-in"></i>
+                        <span>Stock In</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="openStockOutModal()">
+                        <i class="fas fa-arrow-up stock-out"></i>
+                        <span>Stock Out</span>
+                    </a>
+                    <a href="/stock/transfers" class="sidebar-item">
+                        <i class="fas fa-exchange-alt stock-transfer"></i>
+                        <span>Transfers</span>
+                    </a>
+                    <a href="/stock/adjustments" class="sidebar-item">
+                        <i class="fas fa-sliders-h stock-adjust"></i>
+                        <span>Adjustments</span>
+                    </a>
+                    <a href="/stock/returns" class="sidebar-item">
+                        <i class="fas fa-undo-alt stock-return"></i>
+                        <span>Returns</span>
+                    </a>
+                </div>
+
+                <!-- Manufacturing -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header">
+                        <div class="sidebar-title">
+                            <i class="fas fa-industry"></i> Manufacturing
+                        </div>
+                        {% if manufacturing_pending_count is defined and manufacturing_pending_count > 0 %}
+                        <span class="sidebar-count">{{ manufacturing_pending_count }}</span>
+                        {% endif %}
+                    </div>
+                    <a href="/manufacturing" class="sidebar-item {% if request.endpoint == 'manufacturing' %}active{% endif %}">
+                        <i class="fas fa-industry"></i>
+                        <span>Manufacturing</span>
+                        {% if manufacturing_pending_count is defined and manufacturing_pending_count > 0 %}
+                        <span class="sidebar-badge">{{ manufacturing_pending_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+
+                <!-- Stock Documents -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header">
+                        <div class="sidebar-title">
+                            <i class="fas fa-file-invoice"></i> Documents
+                        </div>
+                    </div>
+                    <a href="/stock/purchase-invoices" class="sidebar-item">
+                        <i class="fas fa-file-invoice"></i>
+                        <span>Purchase Invoices</span>
+                        {% if pending_purchase_invoices is defined and pending_purchase_invoices > 0 %}
+                        <span class="sidebar-badge warning">{{ pending_purchase_invoices }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/stock/sales-invoices" class="sidebar-item">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <span>Sales Invoices</span>
+                        {% if pending_sales_invoices is defined and pending_sales_invoices > 0 %}
+                        <span class="sidebar-badge success">{{ pending_sales_invoices }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/stock/grns" class="sidebar-item">
+                        <i class="fas fa-clipboard-check"></i>
+                        <span>GRNs</span>
+                        {% if pending_grns is defined and pending_grns > 0 %}
+                        <span class="sidebar-badge info">{{ pending_grns }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/stock/credit-notes" class="sidebar-item">
+                        <i class="fas fa-file-invoice"></i>
+                        <span>Credit/Debit Notes</span>
+                        {% if pending_credit_notes is defined and pending_credit_notes > 0 %}
+                        <span class="sidebar-badge warning">{{ pending_credit_notes }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/stock/write-offs" class="sidebar-item">
+                        <i class="fas fa-trash-alt"></i>
+                        <span>Write-offs</span>
+                        {% if pending_write_offs is defined and pending_write_offs > 0 %}
+                        <span class="sidebar-badge danger">{{ pending_write_offs }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+
+                <!-- QR Management -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header">
+                        <div class="sidebar-title">
+                            <i class="fas fa-qrcode"></i> QR
+                        </div>
+                    </div>
+                    <a href="/stock/qr/generator" class="sidebar-item">
+                        <i class="fas fa-qrcode"></i>
+                        <span>Generator</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="openQRScanner()">
+                        <i class="fas fa-camera"></i>
+                        <span>Scanner</span>
+                    </a>
+                    <a href="/stock/qr/manager" class="sidebar-item">
+                        <i class="fas fa-cog"></i>
+                        <span>Manager</span>
+                        <span class="sidebar-badge" id="qrManagerBadge">{{ items_with_qr if items_with_qr else 0 }}</span>
+                    </a>
+                </div>
+
+<!-- ===== ACCOUNTING SECTION ===== -->
+<div class="sidebar-section">
+    <div class="sidebar-header">
+        <div class="sidebar-title">
+            <i class="fas fa-file-invoice-dollar"></i> Accounting
+        </div>
+        <span class="sidebar-count" id="pendingAuditCount">{{ pending_audits if pending_audits else 0 }}</span>
+    </div>
+    
+    <!-- Accounting Dashboard - Main Link -->
+    <a href="/accounting/dashboard" class="sidebar-item {% if request.endpoint == 'accounting_dashboard' %}active{% endif %}">
+        <i class="fas fa-tachometer-alt"></i>
+        <span>Accounting Dashboard</span>
+    </a>
+    
+    <!-- Financial Statements -->
+    <div class="sidebar-subsection">
+        <div class="sidebar-subheader">Financial Statements</div>
+        <a href="/accounting/dashboard?tab=financial#income-statement" class="sidebar-item">
+            <i class="fas fa-chart-line"></i>
+            <span>Income Statement</span>
+        </a>
+        <a href="/accounting/dashboard?tab=financial#balance-sheet" class="sidebar-item">
+            <i class="fas fa-balance-scale"></i>
+            <span>Balance Sheet</span>
+        </a>
+        <a href="/accounting/dashboard?tab=financial#cash-flow" class="sidebar-item">
+            <i class="fas fa-money-bill-wave"></i>
+            <span>Cash Flow</span>
+        </a>
+        <a href="/accounting/dashboard?tab=financial#trial-balance" class="sidebar-item">
+            <i class="fas fa-list-alt"></i>
+            <span>Trial Balance</span>
+        </a>
+    </div>
+
+    <!-- General Ledger -->
+    <div class="sidebar-subsection">
+        <div class="sidebar-subheader">General Ledger</div>
+        <a href="/accounting/dashboard?tab=journal" class="sidebar-item">
+            <i class="fas fa-book"></i>
+            <span>General Journal</span>
+            <span class="sidebar-badge" id="journalEntriesBadge">{{ journal_entries_count if journal_entries_count else 0 }}</span>
+        </a>
+        <a href="/accounting/dashboard?tab=ledger" class="sidebar-item">
+            <i class="fas fa-list-alt"></i>
+            <span>General Ledger</span>
+        </a>
+    </div>
+
+    <!-- Chart of Accounts -->
+    <div class="sidebar-subsection">
+        <div class="sidebar-subheader">Chart of Accounts</div>
+        <a href="/accounting/chart-of-accounts" class="sidebar-item">
+            <i class="fas fa-list"></i>
+            <span>Chart of Accounts</span>
+            <span class="sidebar-badge" id="accountsCount">{{ accounts_count if accounts_count else 0 }}</span>
+        </a>
+    </div>
+
+    <!-- Audit Trail -->
+    <div class="sidebar-subsection">
+        <div class="sidebar-subheader">Audit Trail</div>
+        <a href="/accounting/dashboard?tab=audit#audit-log" class="sidebar-item">
+            <i class="fas fa-history"></i>
+            <span>Audit Log</span>
+            <span class="sidebar-badge" id="auditLogBadge">{{ audit_count if audit_count else 0 }}</span>
+        </a>
+        <a href="/accounting/dashboard?tab=audit#fraud-detection" class="sidebar-item">
+            <i class="fas fa-shield-alt"></i>
+            <span>Fraud Detection</span>
+            {% if fraud_alerts_count is defined and fraud_alerts_count > 0 %}
+            <span class="sidebar-badge danger" id="fraudAlertsBadge">{{ fraud_alerts_count }}</span>
+            {% endif %}
+        </a>
+        <a href="/accounting/dashboard?tab=audit#reconciliation" class="sidebar-item">
+            <i class="fas fa-check-double"></i>
+            <span>Reconciliation</span>
+            {% if reconciliation_count is defined and reconciliation_count > 0 %}
+            <span class="sidebar-badge warning" id="reconciliationBadge">{{ reconciliation_count }}</span>
+            {% endif %}
+        </a>
+        <a href="/accounting/dashboard?tab=audit#dispute-resolution" class="sidebar-item">
+            <i class="fas fa-gavel"></i>
+            <span>Dispute Resolution</span>
+            {% if disputes_count is defined and disputes_count > 0 %}
+            <span class="sidebar-badge danger" id="disputesBadge">{{ disputes_count }}</span>
+            {% endif %}
+        </a>
+    </div>
+
+    <!-- Source Documents -->
+    <div class="sidebar-subsection">
+        <div class="sidebar-subheader">Source Documents</div>
+        <a href="/accounting/invoices" class="sidebar-item">
+            <i class="fas fa-file-invoice"></i>
+            <span>Invoices</span>
+            <span class="sidebar-badge" id="invoicesCount">{{ invoices_count if invoices_count else 0 }}</span>
+        </a>
+        <a href="/accounting/receipts" class="sidebar-item">
+            <i class="fas fa-receipt"></i>
+            <span>Receipts</span>
+            <span class="sidebar-badge" id="receiptsCount">{{ receipts_count if receipts_count else 0 }}</span>
+        </a>
+        <a href="/accounting/vouchers" class="sidebar-item">
+            <i class="fas fa-ticket-alt"></i>
+            <span>Vouchers</span>
+            <span class="sidebar-badge" id="vouchersCount">{{ vouchers_count if vouchers_count else 0 }}</span>
+        </a>
+        <a href="/accounting/contracts" class="sidebar-item">
+            <i class="fas fa-file-signature"></i>
+            <span>Contracts</span>
+            <span class="sidebar-badge" id="contractsCount">{{ contracts_count if contracts_count else 0 }}</span>
+        </a>
+    </div>
+</div>
+
+                <!-- Account -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header">
+                        <div class="sidebar-title">
+                            <i class="fas fa-user-circle"></i> Account
+                        </div>
+                    </div>
+                    <a href="/profile" class="sidebar-item">
+                        <i class="fas fa-user"></i>
+                        <span>My Profile</span>
+                    </a>
+                    <a href="/profile?tab=notifications" class="sidebar-item">
+                        <i class="fas fa-bell"></i>
+                        <span>Notifications</span>
+                        {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                        <span class="sidebar-badge">{{ unread_notifications_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/profile?tab=security" class="sidebar-item">
+                        <i class="fas fa-lock"></i>
+                        <span>Security</span>
+                    </a>
+                    <a href="#" class="sidebar-item" onclick="openModal('logoutModal')">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- System Info Footer -->
+            <div class="sidebar-footer">
+                <div class="system-info">
+                    <div class="system-info-item">
+                        <i class="fas fa-code-branch"></i>
+                        <span>Inventor v2.5.0</span>
+                    </div>
+                    <div class="system-info-item">
+                        <i class="fas fa-calendar"></i>
+                        <span id="currentDate"></span>
+                    </div>
+                    <div class="system-info-item">
+                        <i class="fas fa-database"></i>
+                        <span id="userAccess">
+                            {% if user and user.role %}
+                                {{ user.role|capitalize }} Access
+                            {% else %}
+                                User Access
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="page-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Logout Modal -->
+    <div id="logoutModal" class="modal-overlay">
+        <div class="modal-content small">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-sign-out-alt"></i> Confirm Logout
+                </h3>
+                <button class="modal-close" onclick="closeModal('logoutModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="confirmation-icon warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h3 class="confirmation-title">Logout</h3>
+                <p class="confirmation-message">Are you sure you want to logout?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('logoutModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GLOBAL VARIABLES ====================
+        var currentTheme = localStorage.getItem('theme') || 'dark';
+        var pendingAction = null;
+        var searchTimeout = null;
+        var messagePollInterval = null;
+
+        // ==================== THEME FUNCTIONS ====================
+        function initTheme() {
+            document.body.setAttribute('data-theme', currentTheme);
+            updateThemeUI();
+        }
+
+        function switchTheme(theme) {
+            currentTheme = theme;
+            document.body.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            updateThemeUI();
+            closeThemeDropdown();
+            showToast('success', 'Theme Changed', theme === 'dark' ? 'Dark mode activated' : 'Light mode activated');
+        }
+
+        function updateThemeUI() {
+            var themeOptions = document.querySelectorAll('.theme-option');
+            themeOptions.forEach(function(option) {
+                option.classList.remove('active');
+                if (option.textContent.toLowerCase().includes(currentTheme)) {
+                    option.classList.add('active');
+                }
+            });
+            var themeBtnIcon = document.querySelector('.theme-btn i');
+            if (themeBtnIcon) {
+                themeBtnIcon.className = currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+            }
+        }
+
+        function toggleThemeDropdown() {
+            var dropdown = document.getElementById('themeDropdown');
+            if (dropdown) dropdown.classList.toggle('active');
+            closeMessagesDropdown();
+            closeNotificationsDropdown();
+        }
+
+        function closeThemeDropdown() {
+            var dropdown = document.getElementById('themeDropdown');
+            if (dropdown) dropdown.classList.remove('active');
+        }
+
+        // ==================== MODAL FUNCTIONS ====================
+        function openModal(modalId) {
+            var modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function closeModal(modalId) {
+            var modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        }
+
+        // ==================== TOAST FUNCTIONS ====================
+        function showToast(type, title, message, duration) {
+            duration = duration || 4000;
+            var container = document.getElementById('toastContainer');
+            if (!container) return;
+            
+            var toastId = 'toast-' + Date.now();
+            var icons = {
+                success: 'check-circle',
+                error: 'exclamation-circle',
+                warning: 'exclamation-triangle',
+                info: 'info-circle'
+            };
+            
+            var toast = document.createElement('div');
+            toast.id = toastId;
+            toast.className = 'toast ' + type;
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <i class="fas fa-${icons[type]}"></i>
+                </div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close" onclick="hideToast('${toastId}')">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(function() {
+                hideToast(toastId);
+            }, duration);
+        }
+
+        function hideToast(toastId) {
+            var toast = document.getElementById(toastId);
+            if (toast && toast.parentNode) {
+                toast.parentNode.removeChild(toast);
+            }
+        }
+
+        // ==================== LOADER FUNCTIONS ====================
+        function showLoader(message) {
+            message = message || 'Loading...';
+            var msgEl = document.getElementById('loadingMessage');
+            var overlay = document.getElementById('loadingOverlay');
+            if (msgEl) msgEl.textContent = message;
+            if (overlay) overlay.style.display = 'flex';
+        }
+
+        function hideLoader() {
+            var overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.style.display = 'none';
+        }
+
+        // ==================== SIDEBAR FUNCTIONS ====================
+        function toggleSidebar() {
+            var sidebar = document.querySelector('.sidebar');
+            if (sidebar) sidebar.classList.toggle('active');
+        }
+
+        function logout() {
+            window.location.href = '/logout';
+        }
+
+        function openSyncCenter() {
+            window.location.href = '/stock/sync';
+        }
+
+        // ==================== STOCK OPERATION PLACEHOLDERS ====================
+        function openStockInModal() {
+            showToast('info', 'Stock In', 'Select an item from the items page first');
+        }
+
+        function openStockOutModal() {
+            showToast('info', 'Stock Out', 'Select an item from the items page first');
+        }
+
+        function openQRScanner() {
+            window.location.href = '/stock/qr/scanner';
+        }
+
+        // ==================== MESSAGES & NOTIFICATIONS ====================
+        function formatTimeAgo(timestamp) {
+            if (!timestamp) return 'Just now';
+            var date = new Date(timestamp);
+            var now = new Date();
+            var diffMs = now - date;
+            var diffMins = Math.floor(diffMs / 60000);
+
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return diffMins + 'm ago';
+            if (diffMins < 1440) return Math.floor(diffMins / 60) + 'h ago';
+            return date.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+        }
+
+        function loadRecentMessages() {
+            fetch('/api/messages/recent')
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        renderRecentMessages(data.messages || []);
+                        updateMessageBadge(data.unread_count || 0);
+                    }
+                })
+                .catch(function(error) { console.error('Messages load failed', error); });
+        }
+
+        function renderRecentMessages(messages) {
+            var container = document.getElementById('messagesList');
+            if (!container) return;
+
+            if (messages.length === 0) {
+                container.innerHTML = '<div class="empty-state small"><i class="fas fa-envelope-open"></i><p>No messages</p></div>';
+                return;
+            }
+
+            var html = '';
+            for (var i = 0; i < Math.min(messages.length, 5); i++) {
+                var msg = messages[i];
+                html += `
+                    <div class="message-item ${!msg.is_read ? 'unread' : ''}" onclick="viewMessage(${msg.id})">
+                        <div class="message-avatar">${(msg.sender_name || 'U').substring(0,2).toUpperCase()}</div>
+                        <div class="message-content">
+                            <div class="message-header">
+                                <span class="message-sender">${escapeHtml(msg.sender_name)}</span>
+                                <span class="message-time">${formatTimeAgo(msg.created_at)}</span>
+                            </div>
+                            <div class="message-subject">${escapeHtml(msg.subject || 'New Message')}</div>
+                            <div class="message-preview">${escapeHtml((msg.preview || msg.content || '').substring(0, 75))}</div>
+                        </div>
+                    </div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function loadRecentNotifications() {
+            fetch('/api/notifications/recent')
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        renderRecentNotifications(data.notifications || []);
+                        updateNotificationBadge(data.unread_count || 0);
+                    }
+                })
+                .catch(function(error) { console.error('Notifications load failed', error); });
+        }
+
+        function renderRecentNotifications(notifs) {
+            var container = document.getElementById('notificationsList');
+            if (!container) return;
+
+            if (notifs.length === 0) {
+                container.innerHTML = '<div class="empty-state small"><i class="fas fa-bell-slash"></i><p>No notifications</p></div>';
+                return;
+            }
+
+            var html = '';
+            for (var i = 0; i < Math.min(notifs.length, 5); i++) {
+                var n = notifs[i];
+                var icon = n.icon || 'bell';
+                var color = n.color || '#64ffda';
+                html += `
+                    <div class="notification-item ${!n.is_read ? 'unread' : ''}" onclick="viewNotification(${n.id})">
+                        <i class="fas fa-${icon}" style="color: ${color};"></i>
+                        <div class="notification-content">
+                            <div class="notification-header">
+                                <span class="notification-title">${escapeHtml(n.title)}</span>
+                                <span class="notification-time">${formatTimeAgo(n.created_at)}</span>
+                            </div>
+                            <div class="notification-message">${escapeHtml(n.message)}</div>
+                        </div>
+                    </div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function updateMessageBadge(count) {
+            var badge = document.getElementById('messagesBadge');
+            var countSpan = document.getElementById('messagesCount');
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.style.display = 'flex';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+            if (countSpan) {
+                countSpan.textContent = count + ' new';
+            }
+        }
+
+        function updateNotificationBadge(count) {
+            var badge = document.getElementById('notificationBadge');
+            var countSpan = document.getElementById('notificationsCount');
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.style.display = 'flex';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+            if (countSpan) {
+                countSpan.textContent = count + ' unread';
+            }
+        }
+
+        function toggleMessagesDropdown() {
+            var msgDropdown = document.getElementById('messagesDropdown');
+            var notifDropdown = document.getElementById('notificationsDropdown');
+            if (msgDropdown) msgDropdown.classList.toggle('active');
+            if (notifDropdown) notifDropdown.classList.remove('active');
+            closeThemeDropdown();
+        }
+
+        function closeMessagesDropdown() {
+            var dropdown = document.getElementById('messagesDropdown');
+            if (dropdown) dropdown.classList.remove('active');
+        }
+
+        function toggleNotificationsDropdown() {
+            var msgDropdown = document.getElementById('messagesDropdown');
+            var notifDropdown = document.getElementById('notificationsDropdown');
+            if (notifDropdown) notifDropdown.classList.toggle('active');
+            if (msgDropdown) msgDropdown.classList.remove('active');
+            closeThemeDropdown();
+        }
+
+        function closeNotificationsDropdown() {
+            var dropdown = document.getElementById('notificationsDropdown');
+            if (dropdown) dropdown.classList.remove('active');
+        }
+
+        function viewMessage(id) { window.location.href = '/messages/' + id; }
+        function viewNotification(id) { window.location.href = '/notifications/' + id; }
+        function viewAllMessages() { window.location.href = '/messages'; }
+        function viewAllNotifications() { window.location.href = '/notifications'; }
+
+        function markAllMessagesRead() {
+            fetch('/api/messages/read-all', { method: 'POST' })
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        loadRecentMessages();
+                        showToast('success', 'Messages', 'All messages marked as read');
+                    }
+                })
+                .catch(function(error) { console.error('Error marking messages read:', error); });
+            closeMessagesDropdown();
+        }
+
+        function markAllNotificationsRead() {
+            fetch('/api/notifications/read-all', { method: 'POST' })
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        loadRecentNotifications();
+                        showToast('success', 'Notifications', 'All notifications marked as read');
+                    }
+                })
+                .catch(function(error) { console.error('Error marking notifications read:', error); });
+            closeNotificationsDropdown();
+        }
+
+        // ==================== SEARCH FUNCTIONALITY ====================
+        function setupSearch() {
+            var searchInput = document.getElementById('globalSearch');
+            var searchResults = document.getElementById('searchResults');
+            var searchClear = document.getElementById('searchClear');
+
+            if (!searchInput) return;
+
+            searchInput.addEventListener('input', function() {
+                var query = this.value.trim();
+
+                if (query.length > 0) {
+                    if (searchClear) searchClear.style.display = 'block';
+                } else {
+                    if (searchClear) searchClear.style.display = 'none';
+                    if (searchResults) searchResults.classList.remove('active');
+                    return;
+                }
+
+                clearTimeout(searchTimeout);
+                if (query.length < 2) return;
+
+                searchTimeout = setTimeout(function() {
+                    performSearch(query);
+                }, 300);
+            });
+
+            if (searchClear) {
+                searchClear.addEventListener('click', function() {
+                    searchInput.value = '';
+                    if (searchResults) searchResults.classList.remove('active');
+                    this.style.display = 'none';
+                });
+            }
+
+            document.addEventListener('click', function(e) {
+                var searchWrapper = document.querySelector('.search-wrapper');
+                if (searchWrapper && !searchWrapper.contains(e.target) && searchResults) {
+                    searchResults.classList.remove('active');
+                }
+            });
+        }
+
+        function performSearch(query) {
+            var searchResults = document.getElementById('searchResults');
+
+            fetch('/api/search?q=' + encodeURIComponent(query))
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    if (data.success && data.results && data.results.length > 0) {
+                        var html = '';
+                        for (var i = 0; i < data.results.length; i++) {
+                            var result = data.results[i];
+                            html += `
+                                <div class="search-result-item" onclick="window.location.href='${result.url}'">
+                                    <div class="search-result-icon">
+                                        <i class="fas fa-${result.icon || 'search'}"></i>
+                                    </div>
+                                    <div class="search-result-content">
+                                        <div class="search-result-title">${escapeHtml(result.title)}</div>
+                                        <div class="search-result-subtitle">${escapeHtml(result.subtitle)}</div>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                        searchResults.innerHTML = html;
+                        searchResults.classList.add('active');
+                    } else {
+                        searchResults.innerHTML = `
+                            <div class="search-result-item" style="justify-content: center;">
+                                <div class="search-result-content" style="text-align: center;">
+                                    <div class="search-result-title">No results found</div>
+                                    <div class="search-result-subtitle">Try different keywords</div>
+                                </div>
+                            </div>
+                        `;
+                        searchResults.classList.add('active');
+                    }
+                })
+                .catch(function(error) {
+                    console.error('Search error:', error);
+                });
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function escapeHtml(text) {
+            if (!text) return '';
+            var div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            initTheme();
+            setupSearch();
+            loadRecentMessages();
+            loadRecentNotifications();
+            
+            // Set current date
+            var today = new Date();
+            var dateEl = document.getElementById('currentDate');
+            if (dateEl) {
+                dateEl.textContent = today.toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric' 
+                });
+            }
+
+            // Start polling for messages/notifications
+            if (messagePollInterval) clearInterval(messagePollInterval);
+            messagePollInterval = setInterval(function() {
+                loadRecentMessages();
+                loadRecentNotifications();
+            }, 10000);
+
+            // ESC key handler
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal-overlay').forEach(function(modal) {
+                        modal.style.display = 'none';
+                    });
+                    document.body.style.overflow = 'auto';
+                    closeThemeDropdown();
+                    closeMessagesDropdown();
+                    closeNotificationsDropdown();
+                }
+            });
+
+            // Close modals when clicking outside
+            document.querySelectorAll('.modal-overlay').forEach(function(modal) {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.style.display = 'none';
+                        document.body.style.overflow = 'auto';
+                    }
+                });
+            });
+
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('.theme-switcher')) closeThemeDropdown();
+                if (!e.target.closest('.messages-dropdown-container')) closeMessagesDropdown();
+                if (!e.target.closest('.notifications-dropdown-container')) closeNotificationsDropdown();
+            });
+
+            // Close sidebar on mobile
+            if (window.innerWidth <= 768) {
+                document.addEventListener('click', function(e) {
+                    var sidebar = document.querySelector('.sidebar');
+                    var toggler = document.querySelector('.navbar-toggler');
+                    if (sidebar && toggler && sidebar.classList.contains('active')) {
+                        if (!sidebar.contains(e.target) && !toggler.contains(e.target)) {
+                            sidebar.classList.remove('active');
+                        }
+                    }
+                });
+            }
+
+            console.log('✅ Stock Base Dashboard initialized with Montserrat font');
+        });
+    </script>
+</body>
+</html>

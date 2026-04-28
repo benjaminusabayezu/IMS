@@ -1,0 +1,2076 @@
+{% extends "stock/stock_base.html" %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header fade-in">
+            <div class="page-title-wrapper">
+                <h1 class="page-title">
+                    <i class="fas fa-camera" style="color: var(--accent-purple);"></i>
+                    QR Scanner
+                </h1>
+                <p class="welcome-subtext">
+                    Scan QR codes to quickly find items, view details, and process transactions in real-time
+                </p>
+                <div class="action-buttons-group">
+                    <button class="btn btn-primary" onclick="startScanner()">
+                        <i class="fas fa-play"></i> Start Scanner
+                    </button>
+                    <button class="btn btn-success" onclick="enterManualMode()">
+                        <i class="fas fa-keyboard"></i> Manual Entry
+                    </button>
+                    <button class="btn btn-info" onclick="window.location.href='/stock/qr/generator'">
+                        <i class="fas fa-qrcode"></i> QR Generator
+                    </button>
+                    <a href="/stock/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scanner Stats Cards -->
+        <div class="stats-grid four-cards fade-in">
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon total">
+                        <i class="fas fa-qrcode"></i>
+                    </div>
+                    <span class="stat-trend">Scanner</span>
+                </div>
+                <div class="stat-value" id="scanCount">0</div>
+                <div class="stat-label">Scans Today</div>
+                <div class="stat-subtitle">QR codes scanned</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon active">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <span class="stat-trend">Found</span>
+                </div>
+                <div class="stat-value" id="foundCount">0</div>
+                <div class="stat-label">Items Found</div>
+                <div class="stat-subtitle">Successful scans</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <span class="stat-trend">Pending</span>
+                </div>
+                <div class="stat-value" id="pendingCount">0</div>
+                <div class="stat-label">In Queue</div>
+                <div class="stat-subtitle">Awaiting processing</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon qr">
+                        <i class="fas fa-percent"></i>
+                    </div>
+                    <span class="stat-trend">Success</span>
+                </div>
+                <div class="stat-value" id="successRate">0%</div>
+                <div class="stat-label">Success Rate</div>
+                <div class="stat-subtitle">Last 30 days</div>
+            </div>
+        </div>
+
+        <!-- Scanner Container -->
+        <div class="content-section minimal fade-in">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-camera"></i> QR Code Scanner
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="toggleTorch()" id="torchBtn" style="display: none;">
+                        <i class="fas fa-lightbulb"></i> Torch
+                    </button>
+                    <button class="btn btn-secondary small" onclick="switchCamera()" id="switchCameraBtn" style="display: none;">
+                        <i class="fas fa-sync-alt"></i> Switch Camera
+                    </button>
+                </div>
+            </div>
+            
+            <div class="scanner-container">
+                <!-- Video Container -->
+                <div class="video-container" id="videoContainer">
+                    <video id="scanner-video" autoplay playsinline></video>
+                    <div class="scanner-overlay">
+                        <div class="scanner-frame">
+                            <div class="scanner-corner top-left"></div>
+                            <div class="scanner-corner top-right"></div>
+                            <div class="scanner-corner bottom-left"></div>
+                            <div class="scanner-corner bottom-right"></div>
+                            <div class="scanner-line"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Camera Selection Dropdown -->
+                    <div class="camera-selector" id="cameraSelector" style="display: none;">
+                        <select class="form-control" id="cameraSelect" onchange="changeCamera()">
+                            <option value="">Select Camera</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Scanner Status -->
+                    <div class="scanner-status" id="scannerStatus">
+                        <i class="fas fa-camera"></i> Camera initializing...
+                    </div>
+                </div>
+
+                <!-- Scanner Controls -->
+                <div class="scanner-controls">
+                    <button class="btn btn-danger" onclick="stopScanner()" id="stopScannerBtn" style="display: none;">
+                        <i class="fas fa-stop"></i> Stop Scanner
+                    </button>
+                    <button class="btn btn-primary" onclick="startScanner()" id="startScannerBtn">
+                        <i class="fas fa-play"></i> Start Scanner
+                    </button>
+                    <button class="btn btn-success" onclick="enterManualMode()">
+                        <i class="fas fa-keyboard"></i> Manual Entry
+                    </button>
+                    <button class="btn btn-info" onclick="clearScanHistory()">
+                        <i class="fas fa-trash-alt"></i> Clear History
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scan Result -->
+            <div class="scan-result" id="scanResult" style="display: none;">
+                <div class="result-header">
+                    <h4><i class="fas fa-check-circle" style="color: var(--success);"></i> Scan Successful</h4>
+                    <span class="result-time" id="scanTime"></span>
+                </div>
+                <div class="result-content" id="scanResultContent">
+                    <!-- Content will be populated dynamically -->
+                </div>
+                <div class="result-actions" id="scanResultActions">
+                    <!-- Actions will be populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Error Result -->
+            <div class="scan-error" id="scanError" style="display: none;">
+                <div class="error-header">
+                    <h4><i class="fas fa-exclamation-circle" style="color: var(--danger);"></i> Scan Failed</h4>
+                </div>
+                <div class="error-content" id="scanErrorContent">
+                    <!-- Error content will be populated dynamically -->
+                </div>
+                <div class="error-actions">
+                    <button class="btn btn-primary" onclick="startScanner()">
+                        <i class="fas fa-redo"></i> Scan Again
+                    </button>
+                    <button class="btn btn-secondary" onclick="enterManualMode()">
+                        <i class="fas fa-keyboard"></i> Manual Entry
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Scans -->
+        <div class="content-section minimal fade-in" id="recentScansSection">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-history"></i> Recent Scans
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="clearScanHistory()">
+                        <i class="fas fa-trash-alt"></i> Clear All
+                    </button>
+                </div>
+            </div>
+            
+            <div class="recent-scans-list" id="recentScansList">
+                <div class="empty-state small">
+                    <i class="fas fa-qrcode"></i>
+                    <p>No scans yet. Start scanning to see results.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ===== MANUAL QR MODAL ===== -->
+<div id="manualQRModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">
+                <i class="fas fa-keyboard"></i> Manual QR Entry
+            </h3>
+            <button class="modal-close" onclick="closeModal('manualQRModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">QR Code Data</label>
+                <textarea class="form-control" id="manualQRData" rows="4" placeholder='Paste QR code data or JSON here'></textarea>
+                <small class="form-text text-muted">Paste the QR code data you want to look up</small>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Or Enter Item ID</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="manualItemId" placeholder="Enter item ID (e.g., 123)">
+                    <button class="btn btn-secondary" onclick="lookupItemById()">Lookup</button>
+                </div>
+                <small class="form-text text-muted">Enter the numeric item ID from the database</small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Quick Actions</label>
+                <div class="quick-actions">
+                    <button class="btn btn-info small" onclick="fillSampleData()">
+                        <i class="fas fa-flask"></i> Sample Data
+                    </button>
+                    <button class="btn btn-secondary small" onclick="clearManualForm()">
+                        <i class="fas fa-eraser"></i> Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('manualQRModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="processManualEntry()">Process</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== ITEM DETAILS MODAL ===== -->
+<div id="itemDetailsModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">
+                <i class="fas fa-box"></i> Item Details
+            </h3>
+            <button class="modal-close" onclick="closeModal('itemDetailsModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="itemDetailsContent">
+            <!-- Content loaded dynamically -->
+        </div>
+        <div class="modal-footer" id="itemDetailsFooter">
+            <!-- Footer loaded dynamically -->
+        </div>
+    </div>
+</div>
+
+<!-- ===== STOCK IN MODAL ===== -->
+<div id="stockInModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">
+                <i class="fas fa-arrow-down" style="color: var(--success);"></i> Stock In
+            </h3>
+            <button class="modal-close" onclick="closeModal('stockInModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="stockInForm" onsubmit="return false;">
+                <input type="hidden" id="stockInItemId">
+                
+                <div class="item-info-panel" id="stockInItemInfo">
+                    <!-- Item info will be displayed here -->
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Quantity *</label>
+                    <input type="number" class="form-control" id="stockInQuantity" min="0.01" step="0.01" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Unit Price (RWF)</label>
+                    <input type="number" class="form-control" id="stockInUnitPrice" min="0" step="0.01">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Reference</label>
+                    <input type="text" class="form-control" id="stockInReference" placeholder="Invoice #, PO #">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" id="stockInNotes" rows="2"></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('stockInModal')">Cancel</button>
+            <button class="btn btn-success" onclick="processStockIn()">Process Stock In</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== STOCK OUT MODAL ===== -->
+<div id="stockOutModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">
+                <i class="fas fa-arrow-up" style="color: var(--danger);"></i> Stock Out
+            </h3>
+            <button class="modal-close" onclick="closeModal('stockOutModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="stockOutForm" onsubmit="return false;">
+                <input type="hidden" id="stockOutItemId">
+                
+                <div class="item-info-panel" id="stockOutItemInfo">
+                    <!-- Item info will be displayed here -->
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Quantity *</label>
+                    <input type="number" class="form-control" id="stockOutQuantity" min="0.01" step="0.01" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Available</label>
+                    <input type="text" class="form-control" id="stockOutAvailable" readonly>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Reference</label>
+                    <input type="text" class="form-control" id="stockOutReference" placeholder="Sales Order #, Customer">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" id="stockOutNotes" rows="2"></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('stockOutModal')">Cancel</button>
+            <button class="btn btn-danger" onclick="processStockOut()">Process Stock Out</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== CONFIRMATION MODAL ===== -->
+<div id="confirmationModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div id="confirmationIcon" class="confirmation-icon warning">
+                <i id="confirmationIconElem" class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 id="confirmationTitle" class="confirmation-title">Confirm</h3>
+            <p id="confirmationMessage" class="confirmation-message">Are you sure?</p>
+            <div class="modal-footer center">
+                <button id="confirmNoBtn" class="btn btn-secondary" onclick="closeModal('confirmationModal')">No</button>
+                <button id="confirmYesBtn" class="btn btn-primary">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== SUCCESS MODAL ===== -->
+<div id="successModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="successTitle">Success</h3>
+            <p class="confirmation-message" id="successMessage">Operation completed successfully</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('successModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== ERROR MODAL ===== -->
+<div id="errorModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon error">
+                <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="errorTitle">Error</h3>
+            <p class="confirmation-message" id="errorMessage">An error occurred</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('errorModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingMessage">Loading...</div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+
+<script>
+// ==================== QR SCANNER - COMPLETE FUNCTIONALITY ====================
+
+// ==================== GLOBAL VARIABLES ====================
+let scannerActive = false;
+let scannerStream = null;
+let scannerInterval = null;
+let currentCamera = 'environment';
+let availableCameras = [];
+let scanHistory = [];
+let scanCount = 0;
+let foundCount = 0;
+let pendingCount = 0;
+let currentScannedItem = null;
+
+// API Base URL
+const API_BASE = '/api/stock';
+
+// ==================== INITIALIZATION ====================
+document.addEventListener('DOMContentLoaded', function() {
+    setupEventListeners();
+    setCurrentDate();
+    loadScanHistory();
+    updateStats();
+    highlightCurrentPage();
+    
+    // Check URL for item ID
+    const urlParams = new URLSearchParams(window.location.search);
+    const itemId = urlParams.get('item');
+    if (itemId) {
+        lookupItemById(itemId);
+    }
+});
+
+function highlightCurrentPage() {
+    // Remove active class from all sidebar items
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    
+    // Add active class to QR Scanner link
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+        if (item.getAttribute('href')?.includes('/stock/qr/scanner')) {
+            item.classList.add('active');
+        }
+    });
+}
+
+// ==================== SCANNER FUNCTIONS ====================
+async function startScanner() {
+    try {
+        // Request camera permission and get stream
+        scannerStream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                facingMode: currentCamera,
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            } 
+        });
+        
+        const video = document.getElementById('scanner-video');
+        if (video) {
+            video.srcObject = scannerStream;
+            await video.play();
+            scannerActive = true;
+            
+            // Update UI
+            document.getElementById('startScannerBtn').style.display = 'none';
+            document.getElementById('stopScannerBtn').style.display = 'inline-flex';
+            document.getElementById('torchBtn').style.display = 'inline-flex';
+            document.getElementById('switchCameraBtn').style.display = 'inline-flex';
+            document.getElementById('scannerStatus').innerHTML = '<i class="fas fa-qrcode"></i> Scanning... Position QR code in frame';
+            
+            // Get available cameras
+            await getAvailableCameras();
+            
+            // Start scanning
+            startQRScanning();
+        }
+    } catch (err) {
+        console.error('Camera error:', err);
+        showError('Camera Error', 'Could not access camera. Please check permissions and try again.');
+        resetScannerUI();
+    }
+}
+
+async function getAvailableCameras() {
+    try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        availableCameras = devices.filter(device => device.kind === 'videoinput');
+        
+        if (availableCameras.length > 1) {
+            const selector = document.getElementById('cameraSelect');
+            selector.innerHTML = '<option value="">Switch Camera</option>';
+            
+            availableCameras.forEach((camera, index) => {
+                const option = document.createElement('option');
+                option.value = camera.deviceId;
+                option.textContent = camera.label || `Camera ${index + 1}`;
+                selector.appendChild(option);
+            });
+            
+            document.getElementById('cameraSelector').style.display = 'block';
+        }
+    } catch (err) {
+        console.error('Error getting cameras:', err);
+    }
+}
+
+async function changeCamera() {
+    const select = document.getElementById('cameraSelect');
+    const deviceId = select.value;
+    
+    if (!deviceId) return;
+    
+    // Stop current stream
+    if (scannerStream) {
+        scannerStream.getTracks().forEach(track => track.stop());
+    }
+    
+    try {
+        scannerStream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                deviceId: { exact: deviceId },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            } 
+        });
+        
+        const video = document.getElementById('scanner-video');
+        video.srcObject = scannerStream;
+        await video.play();
+        
+        // Update current camera
+        currentCamera = deviceId;
+    } catch (err) {
+        console.error('Error switching camera:', err);
+        showError('Camera Error', 'Could not switch camera');
+    }
+}
+
+function switchCamera() {
+    // Toggle between front and back cameras
+    if (availableCameras.length < 2) {
+        showWarning('No Alternative', 'No other cameras available');
+        return;
+    }
+    
+    // Find next camera
+    const currentIndex = availableCameras.findIndex(cam => {
+        if (currentCamera === 'environment' || currentCamera === 'user') {
+            return cam.label.toLowerCase().includes(currentCamera === 'environment' ? 'back' : 'front');
+        }
+        return cam.deviceId === currentCamera;
+    });
+    
+    const nextIndex = (currentIndex + 1) % availableCameras.length;
+    const nextCamera = availableCameras[nextIndex];
+    
+    document.getElementById('cameraSelect').value = nextCamera.deviceId;
+    changeCamera();
+}
+
+async function toggleTorch() {
+    if (!scannerStream) return;
+    
+    const track = scannerStream.getVideoTracks()[0];
+    const capabilities = track.getCapabilities();
+    
+    if (!capabilities.torch) {
+        showWarning('Not Supported', 'Torch not available on this device');
+        return;
+    }
+    
+    try {
+        const currentSettings = track.getSettings();
+        await track.applyConstraints({
+            advanced: [{ torch: !currentSettings.torch }]
+        });
+        
+        const btn = document.getElementById('torchBtn');
+        if (currentSettings.torch) {
+            btn.innerHTML = '<i class="fas fa-lightbulb"></i> Torch';
+        } else {
+            btn.innerHTML = '<i class="fas fa-lightbulb" style="color: var(--warning);"></i> Torch On';
+        }
+    } catch (err) {
+        console.error('Torch error:', err);
+        showError('Torch Error', 'Could not toggle torch');
+    }
+}
+
+function stopScanner() {
+    if (scannerStream) {
+        scannerStream.getTracks().forEach(track => track.stop());
+        scannerActive = false;
+    }
+    if (scannerInterval) {
+        clearInterval(scannerInterval);
+        scannerInterval = null;
+    }
+    
+    resetScannerUI();
+}
+
+function resetScannerUI() {
+    document.getElementById('startScannerBtn').style.display = 'inline-flex';
+    document.getElementById('stopScannerBtn').style.display = 'none';
+    document.getElementById('torchBtn').style.display = 'none';
+    document.getElementById('switchCameraBtn').style.display = 'none';
+    document.getElementById('cameraSelector').style.display = 'none';
+    document.getElementById('scannerStatus').innerHTML = '<i class="fas fa-camera"></i> Camera stopped';
+    
+    const video = document.getElementById('scanner-video');
+    if (video) {
+        video.srcObject = null;
+    }
+}
+
+function startQRScanning() {
+    const video = document.getElementById('scanner-video');
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    
+    if (scannerInterval) {
+        clearInterval(scannerInterval);
+    }
+    
+    scannerInterval = setInterval(() => {
+        if (!scannerActive || !video || video.readyState !== video.HAVE_ENOUGH_DATA) {
+            return;
+        }
+        
+        // Set canvas dimensions to match video
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        
+        // Draw video frame to canvas
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Get image data
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        
+        // Scan for QR code
+        const code = jsQR(imageData.data, canvas.width, canvas.height, {
+            inversionAttempts: "dontInvert"
+        });
+        
+        if (code) {
+            // Found a QR code
+            handleScan(code.data);
+        }
+    }, 300); // Scan every 300ms
+}
+
+// ==================== SCAN HANDLING ====================
+async function handleScan(data) {
+    // Stop scanning temporarily to prevent multiple scans
+    scannerActive = false;
+    if (scannerInterval) {
+        clearInterval(scannerInterval);
+        scannerInterval = null;
+    }
+    
+    // Update scan count
+    scanCount++;
+    document.getElementById('scanCount').textContent = scanCount;
+    
+    // Show scanning stopped message
+    document.getElementById('scannerStatus').innerHTML = '<i class="fas fa-check-circle" style="color: var(--success);"></i> QR Code detected! Processing...';
+    
+    try {
+        // Try to parse as JSON first
+        let itemId = null;
+        let qrData = data;
+        
+        try {
+            const parsed = JSON.parse(data);
+            if (parsed.id) {
+                itemId = parsed.id;
+                qrData = parsed;
+            }
+        } catch (e) {
+            // Not JSON, try as plain ID
+            if (!isNaN(data)) {
+                itemId = parseInt(data);
+            }
+        }
+        
+        if (itemId) {
+            // Look up item by ID
+            await fetchItemById(itemId, qrData);
+        } else {
+            // Try to find by QR data
+            await findItemByQRData(data);
+        }
+    } catch (error) {
+        console.error('Error processing scan:', error);
+        showScanError('Failed to process QR code', error.message);
+        resumeScanning();
+    }
+}
+
+async function fetchItemById(itemId, qrData = null) {
+    pendingCount++;
+    updateStats();
+    
+    showLoader('Loading item details...');
+    
+    try {
+        const response = await fetch(`${API_BASE}/items/${itemId}`);
+        const result = await response.json();
+        
+        hideLoader();
+        pendingCount--;
+        updateStats();
+        
+        if (result.success) {
+            foundCount++;
+            updateStats();
+            
+            const item = result.item;
+            currentScannedItem = item;
+            
+            // Add to scan history
+            addToScanHistory({
+                type: 'success',
+                timestamp: new Date(),
+                data: qrData || itemId,
+                item: item
+            });
+            
+            // Show success result
+            showScanResult(item, qrData);
+        } else {
+            showScanError('Item Not Found', `No item found with ID: ${itemId}`);
+        }
+    } catch (error) {
+        hideLoader();
+        pendingCount--;
+        updateStats();
+        showScanError('Connection Error', 'Failed to connect to server');
+    }
+}
+
+async function findItemByQRData(qrData) {
+    pendingCount++;
+    updateStats();
+    
+    showLoader('Searching by QR data...');
+    
+    try {
+        // Search by QR code field
+        const response = await fetch(`${API_BASE}/items/search?qr=${encodeURIComponent(qrData)}`);
+        const result = await response.json();
+        
+        hideLoader();
+        pendingCount--;
+        updateStats();
+        
+        if (result.success && result.item) {
+            foundCount++;
+            updateStats();
+            
+            const item = result.item;
+            currentScannedItem = item;
+            
+            // Add to scan history
+            addToScanHistory({
+                type: 'success',
+                timestamp: new Date(),
+                data: qrData,
+                item: item
+            });
+            
+            // Show success result
+            showScanResult(item, qrData);
+        } else {
+            showScanError('Item Not Found', 'No item matches this QR code');
+        }
+    } catch (error) {
+        hideLoader();
+        pendingCount--;
+        updateStats();
+        showScanError('Connection Error', 'Failed to connect to server');
+    }
+}
+
+function showScanResult(item, qrData) {
+    // Hide any previous results
+    document.getElementById('scanError').style.display = 'none';
+    
+    // Parse QR data for display
+    let qrDisplay = qrData;
+    if (typeof qrData === 'object') {
+        qrDisplay = JSON.stringify(qrData, null, 2);
+    }
+    
+    // Format timestamp
+    const now = new Date();
+    document.getElementById('scanTime').textContent = now.toLocaleTimeString();
+    
+    // Build result content
+    const content = document.getElementById('scanResultContent');
+    const actions = document.getElementById('scanResultActions');
+    
+    content.innerHTML = `
+        <div class="item-details-compact">
+            <div class="item-detail-row">
+                <span class="detail-label">ID:</span>
+                <span class="detail-value">#${item.id}</span>
+            </div>
+            <div class="item-detail-row">
+                <span class="detail-label">Name:</span>
+                <span class="detail-value">${escapeHtml(item.item_name)}</span>
+            </div>
+            <div class="item-detail-row">
+                <span class="detail-label">SKU:</span>
+                <span class="detail-value">${item.sku ? escapeHtml(item.sku) : 'N/A'}</span>
+            </div>
+            <div class="item-detail-row">
+                <span class="detail-label">Stock:</span>
+                <span class="detail-value">${item.stock ? item.stock.stock_name : 'N/A'}</span>
+            </div>
+            <div class="item-detail-row">
+                <span class="detail-label">Quantity:</span>
+                <span class="detail-value ${item.current_quantity <= (item.reorder_level || 0) ? 'warning-text' : ''}">
+                    ${item.current_quantity || 0} ${item.unit || 'pcs'}
+                </span>
+            </div>
+            <div class="item-detail-row">
+                <span class="detail-label">Price:</span>
+                <span class="detail-value">${formatCurrency(item.unit_price || 0)}</span>
+            </div>
+        </div>
+        
+        <div class="qr-data-display">
+            <strong>QR Data:</strong>
+            <pre>${escapeHtml(qrDisplay)}</pre>
+        </div>
+    `;
+    
+    actions.innerHTML = `
+        <button class="btn btn-info" onclick="viewItemDetails(${item.id})">
+            <i class="fas fa-eye"></i> View Details
+        </button>
+        <button class="btn btn-success" onclick="openStockInModal(${item.id})">
+            <i class="fas fa-arrow-down"></i> Stock In
+        </button>
+        <button class="btn btn-warning" onclick="openStockOutModal(${item.id})">
+            <i class="fas fa-arrow-up"></i> Stock Out
+        </button>
+        <button class="btn btn-primary" onclick="resumeScanning()">
+            <i class="fas fa-qrcode"></i> Scan Again
+        </button>
+    `;
+    
+    document.getElementById('scanResult').style.display = 'block';
+    
+    // Auto resume after 30 seconds
+    setTimeout(() => {
+        if (document.getElementById('scanResult').style.display === 'block') {
+            resumeScanning();
+        }
+    }, 30000);
+}
+
+function showScanError(title, message) {
+    document.getElementById('scanResult').style.display = 'none';
+    
+    const content = document.getElementById('scanErrorContent');
+    content.innerHTML = `
+        <p><strong>${escapeHtml(title)}</strong></p>
+        <p>${escapeHtml(message)}</p>
+        <p class="text-muted">Try scanning again or enter manually</p>
+    `;
+    
+    document.getElementById('scanError').style.display = 'block';
+}
+
+function resumeScanning() {
+    document.getElementById('scanResult').style.display = 'none';
+    document.getElementById('scanError').style.display = 'none';
+    
+    if (scannerStream) {
+        scannerActive = true;
+        document.getElementById('scannerStatus').innerHTML = '<i class="fas fa-qrcode"></i> Scanning... Position QR code in frame';
+        startQRScanning();
+    } else {
+        startScanner();
+    }
+}
+
+// ==================== SCAN HISTORY ====================
+function addToScanHistory(scan) {
+    scanHistory.unshift(scan);
+    
+    // Keep only last 20 scans
+    if (scanHistory.length > 20) {
+        scanHistory.pop();
+    }
+    
+    // Save to localStorage
+    localStorage.setItem('scanHistory', JSON.stringify(scanHistory));
+    
+    // Update display
+    renderScanHistory();
+}
+
+function loadScanHistory() {
+    const saved = localStorage.getItem('scanHistory');
+    if (saved) {
+        try {
+            scanHistory = JSON.parse(saved);
+        } catch (e) {
+            scanHistory = [];
+        }
+    }
+    renderScanHistory();
+}
+
+function renderScanHistory() {
+    const container = document.getElementById('recentScansList');
+    
+    if (scanHistory.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state small">
+                <i class="fas fa-qrcode"></i>
+                <p>No scans yet. Start scanning to see results.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '';
+    scanHistory.forEach((scan, index) => {
+        const time = new Date(scan.timestamp).toLocaleString();
+        
+        if (scan.type === 'success') {
+            html += `
+                <div class="history-item success" onclick="viewItemDetails(${scan.item.id})">
+                    <div class="history-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="history-content">
+                        <div class="history-title">${escapeHtml(scan.item.item_name)}</div>
+                        <div class="history-meta">
+                            <span>ID: #${scan.item.id}</span>
+                            <span>SKU: ${scan.item.sku || 'N/A'}</span>
+                        </div>
+                        <div class="history-time">${time}</div>
+                    </div>
+                </div>
+            `;
+        } else {
+            html += `
+                <div class="history-item error">
+                    <div class="history-icon">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    <div class="history-content">
+                        <div class="history-title">Scan Failed</div>
+                        <div class="history-meta">
+                            <span>Data: ${escapeHtml(scan.data || 'Unknown')}</span>
+                        </div>
+                        <div class="history-time">${time}</div>
+                    </div>
+                </div>
+            `;
+        }
+    });
+    
+    container.innerHTML = html;
+}
+
+function clearScanHistory() {
+    showConfirmation(
+        'Clear History',
+        'Are you sure you want to clear all scan history?',
+        'warning',
+        function() {
+            scanHistory = [];
+            localStorage.removeItem('scanHistory');
+            renderScanHistory();
+            showSuccess('Cleared', 'Scan history cleared');
+        }
+    );
+}
+
+// ==================== MANUAL ENTRY ====================
+function enterManualMode() {
+    stopScanner();
+    openModal('manualQRModal');
+}
+
+function fillSampleData() {
+    document.getElementById('manualQRData').value = JSON.stringify({
+        id: 123,
+        name: "Sample Product",
+        sku: "SMP-001",
+        price: 5000
+    }, null, 2);
+    document.getElementById('manualItemId').value = '123';
+}
+
+function clearManualForm() {
+    document.getElementById('manualQRData').value = '';
+    document.getElementById('manualItemId').value = '';
+}
+
+function lookupItemById() {
+    const itemId = document.getElementById('manualItemId').value.trim();
+    if (!itemId) {
+        showWarning('Input Required', 'Please enter an item ID');
+        return;
+    }
+    
+    if (isNaN(itemId)) {
+        showWarning('Invalid ID', 'Item ID must be a number');
+        return;
+    }
+    
+    closeModal('manualQRModal');
+    fetchItemById(parseInt(itemId));
+}
+
+function processManualEntry() {
+    const qrData = document.getElementById('manualQRData').value.trim();
+    const itemId = document.getElementById('manualItemId').value.trim();
+    
+    if (!qrData && !itemId) {
+        showWarning('Input Required', 'Please enter QR data or an item ID');
+        return;
+    }
+    
+    if (itemId) {
+        if (isNaN(itemId)) {
+            showWarning('Invalid ID', 'Item ID must be a number');
+            return;
+        }
+        closeModal('manualQRModal');
+        fetchItemById(parseInt(itemId));
+    } else {
+        closeModal('manualQRModal');
+        handleScan(qrData);
+    }
+}
+
+// ==================== ITEM DETAILS ====================
+async function viewItemDetails(itemId) {
+    if (!itemId) {
+        showError('Error', 'Invalid item ID');
+        return;
+    }
+    
+    showLoader('Loading item details...');
+    
+    try {
+        const response = await fetch(`${API_BASE}/items/${itemId}`);
+        const data = await response.json();
+        
+        hideLoader();
+        
+        if (!data.success) {
+            showError('Error', data.message || 'Failed to load item');
+            return;
+        }
+        
+        const item = data.item;
+        
+        const content = document.getElementById('itemDetailsContent');
+        const footer = document.getElementById('itemDetailsFooter');
+        
+        content.innerHTML = `
+            <div class="item-details-view">
+                <div class="detail-row">
+                    <span class="detail-label">ID:</span>
+                    <span class="detail-value">#${item.id}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Name:</span>
+                    <span class="detail-value">${escapeHtml(item.item_name)}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">SKU:</span>
+                    <span class="detail-value">${item.sku ? escapeHtml(item.sku) : '—'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Category:</span>
+                    <span class="detail-value">${item.category ? escapeHtml(item.category) : '—'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Stock:</span>
+                    <span class="detail-value">${item.stock ? item.stock.stock_name : '—'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Quantity:</span>
+                    <span class="detail-value ${item.current_quantity <= (item.reorder_level || 0) ? 'warning-text' : ''}">
+                        ${item.current_quantity || 0} ${item.unit || 'pcs'}
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Price:</span>
+                    <span class="detail-value">${formatCurrency(item.unit_price || 0)}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Location:</span>
+                    <span class="detail-value">${item.location ? escapeHtml(item.location) : '—'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">QR Status:</span>
+                    <span class="detail-value">
+                        ${item.qr_code ? 
+                            '<span class="badge success">Generated</span>' : 
+                            '<span class="badge warning">Missing</span>'}
+                    </span>
+                </div>
+            </div>
+        `;
+        
+        footer.innerHTML = `
+            <button class="btn btn-secondary" onclick="closeModal('itemDetailsModal')">Close</button>
+            <button class="btn btn-success" onclick="openStockInModal(${item.id})">
+                <i class="fas fa-arrow-down"></i> Stock In
+            </button>
+            <button class="btn btn-warning" onclick="openStockOutModal(${item.id})">
+                <i class="fas fa-arrow-up"></i> Stock Out
+            </button>
+        `;
+        
+        openModal('itemDetailsModal');
+    } catch (error) {
+        hideLoader();
+        console.error('Error loading item:', error);
+        showError('Error', 'Failed to load item details');
+    }
+}
+
+// ==================== STOCK OPERATIONS ====================
+function openStockInModal(itemId) {
+    const item = currentScannedItem || { id: itemId };
+    
+    document.getElementById('stockInItemId').value = itemId;
+    document.getElementById('stockInQuantity').value = '';
+    document.getElementById('stockInUnitPrice').value = '';
+    document.getElementById('stockInReference').value = '';
+    document.getElementById('stockInNotes').value = '';
+    
+    // Fetch latest item data
+    fetch(`${API_BASE}/items/${itemId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const item = data.item;
+                document.getElementById('stockInItemInfo').innerHTML = `
+                    <div class="info-panel">
+                        <strong>${escapeHtml(item.item_name)}</strong><br>
+                        <span>Current: ${item.current_quantity || 0} ${item.unit || 'pcs'}</span>
+                        <span> | Price: ${formatCurrency(item.unit_price || 0)}</span>
+                    </div>
+                `;
+                document.getElementById('stockInUnitPrice').value = item.unit_price || '';
+            }
+        });
+    
+    openModal('stockInModal');
+}
+
+function openStockOutModal(itemId) {
+    const item = currentScannedItem || { id: itemId };
+    
+    document.getElementById('stockOutItemId').value = itemId;
+    document.getElementById('stockOutQuantity').value = '';
+    document.getElementById('stockOutReference').value = '';
+    document.getElementById('stockOutNotes').value = '';
+    
+    // Fetch latest item data
+    fetch(`${API_BASE}/items/${itemId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const item = data.item;
+                document.getElementById('stockOutItemInfo').innerHTML = `
+                    <div class="info-panel warning">
+                        <strong>${escapeHtml(item.item_name)}</strong><br>
+                        <span>Available: ${item.current_quantity || 0} ${item.unit || 'pcs'}</span>
+                    </div>
+                `;
+                document.getElementById('stockOutAvailable').value = `${item.current_quantity || 0} ${item.unit || 'pcs'}`;
+            }
+        });
+    
+    openModal('stockOutModal');
+}
+
+async function processStockIn() {
+    const itemId = document.getElementById('stockInItemId').value;
+    const quantity = parseFloat(document.getElementById('stockInQuantity').value);
+    const unitPrice = parseFloat(document.getElementById('stockInUnitPrice').value);
+    const reference = document.getElementById('stockInReference').value;
+    const notes = document.getElementById('stockInNotes').value;
+    
+    if (!quantity || quantity <= 0) {
+        showWarning('Invalid Quantity', 'Please enter a valid quantity');
+        return;
+    }
+    
+    const transactionData = {
+        item_id: parseInt(itemId),
+        transaction_type: 'in',
+        quantity: quantity,
+        unit_price: unitPrice || null,
+        reference: reference || '',
+        notes: notes || ''
+    };
+    
+    showLoader('Processing stock in...');
+    
+    try {
+        const response = await fetch(`${API_BASE}/transaction`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(transactionData)
+        });
+        
+        const result = await response.json();
+        hideLoader();
+        
+        if (result.success) {
+            showSuccess('Success', 'Stock in processed successfully');
+            closeModal('stockInModal');
+            
+            // Refresh item data if it's the current item
+            if (currentScannedItem && currentScannedItem.id == itemId) {
+                fetchItemById(itemId);
+            }
+        } else {
+            showError('Error', result.message || 'Failed to process stock in');
+        }
+    } catch (error) {
+        hideLoader();
+        console.error('Error processing stock in:', error);
+        showError('Error', 'Failed to process stock in');
+    }
+}
+
+async function processStockOut() {
+    const itemId = document.getElementById('stockOutItemId').value;
+    const quantity = parseFloat(document.getElementById('stockOutQuantity').value);
+    const reference = document.getElementById('stockOutReference').value;
+    const notes = document.getElementById('stockOutNotes').value;
+    
+    if (!quantity || quantity <= 0) {
+        showWarning('Invalid Quantity', 'Please enter a valid quantity');
+        return;
+    }
+    
+    const transactionData = {
+        item_id: parseInt(itemId),
+        transaction_type: 'out',
+        quantity: quantity,
+        reference: reference || '',
+        notes: notes || ''
+    };
+    
+    showLoader('Processing stock out...');
+    
+    try {
+        const response = await fetch(`${API_BASE}/transaction`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(transactionData)
+        });
+        
+        const result = await response.json();
+        hideLoader();
+        
+        if (result.success) {
+            showSuccess('Success', 'Stock out processed successfully');
+            closeModal('stockOutModal');
+            
+            // Refresh item data if it's the current item
+            if (currentScannedItem && currentScannedItem.id == itemId) {
+                fetchItemById(itemId);
+            }
+        } else {
+            showError('Error', result.message || 'Failed to process stock out');
+        }
+    } catch (error) {
+        hideLoader();
+        console.error('Error processing stock out:', error);
+        showError('Error', 'Failed to process stock out');
+    }
+}
+
+// ==================== STATS FUNCTIONS ====================
+function updateStats() {
+    document.getElementById('scanCount').textContent = scanCount;
+    document.getElementById('foundCount').textContent = foundCount;
+    document.getElementById('pendingCount').textContent = pendingCount;
+    
+    const successRate = scanCount > 0 ? Math.round((foundCount / scanCount) * 100) : 0;
+    document.getElementById('successRate').textContent = successRate + '%';
+}
+
+// ==================== UTILITY FUNCTIONS ====================
+function formatCurrency(amount) {
+    return new Intl.NumberFormat('en-RW', {
+        style: 'currency',
+        currency: 'RWF',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    }).format(amount || 0);
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function setCurrentDate() {
+    const today = new Date();
+    const dateEl = document.getElementById('currentDate');
+    if (dateEl) {
+        dateEl.textContent = today.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric' 
+        });
+    }
+}
+
+function logout() {
+    window.location.href = '/logout';
+}
+
+// ==================== MODAL FUNCTIONS ====================
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+}
+
+function closeAllModals() {
+    const modals = document.querySelectorAll('.modal-overlay');
+    modals.forEach(modal => {
+        modal.style.display = 'none';
+    });
+    document.body.style.overflow = 'auto';
+}
+
+// ==================== NOTIFICATION FUNCTIONS ====================
+function showSuccess(title, message) {
+    const modal = document.getElementById('successModal');
+    if (!modal) return;
+    
+    document.getElementById('successTitle').textContent = title;
+    document.getElementById('successMessage').textContent = message;
+    openModal('successModal');
+    
+    setTimeout(() => closeModal('successModal'), 2000);
+}
+
+function showError(title, message) {
+    const modal = document.getElementById('errorModal');
+    if (!modal) return;
+    
+    document.getElementById('errorTitle').textContent = title;
+    document.getElementById('errorMessage').textContent = message;
+    openModal('errorModal');
+}
+
+function showWarning(title, message) {
+    const modal = document.getElementById('warningModal');
+    if (!modal) return;
+    
+    document.getElementById('warningTitle').textContent = title;
+    document.getElementById('warningMessage').textContent = message;
+    openModal('warningModal');
+}
+
+function showInfo(title, message) {
+    const modal = document.getElementById('infoModal');
+    if (!modal) return;
+    
+    document.getElementById('infoTitle').textContent = title;
+    document.getElementById('infoMessage').textContent = message;
+    openModal('infoModal');
+}
+
+function showConfirmation(title, message, icon = 'warning', onConfirm) {
+    const iconElem = document.getElementById('confirmationIconElem');
+    const iconContainer = document.getElementById('confirmationIcon');
+
+    iconElem.className = icon === 'warning' ? 'fas fa-exclamation-triangle' : 
+                        (icon === 'success' ? 'fas fa-check-circle' : 'fas fa-info-circle');
+    iconContainer.className = `confirmation-icon ${icon}`;
+
+    document.getElementById('confirmationTitle').textContent = title;
+    document.getElementById('confirmationMessage').textContent = message;
+
+    window.pendingAction = onConfirm;
+    openModal('confirmationModal');
+}
+
+function showLoader(message = 'Loading...') {
+    const overlay = document.getElementById('loadingOverlay');
+    const msgEl = document.getElementById('loadingMessage');
+    if (overlay && msgEl) {
+        msgEl.textContent = message;
+        overlay.style.display = 'flex';
+    }
+}
+
+function hideLoader() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.style.display = 'none';
+}
+
+// ==================== EVENT LISTENERS ====================
+function setupEventListeners() {
+    // Confirmation modal buttons
+    const confirmYesBtn = document.getElementById('confirmYesBtn');
+    if (confirmYesBtn) {
+        confirmYesBtn.addEventListener('click', function() {
+            if (window.pendingAction) {
+                window.pendingAction();
+                window.pendingAction = null;
+            }
+            closeModal('confirmationModal');
+        });
+    }
+
+    const confirmNoBtn = document.getElementById('confirmNoBtn');
+    if (confirmNoBtn) {
+        confirmNoBtn.addEventListener('click', function() {
+            window.pendingAction = null;
+            closeModal('confirmationModal');
+        });
+    }
+
+    // ESC key handler
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeAllModals();
+            if (scannerActive) {
+                stopScanner();
+            }
+        }
+    });
+
+    // Close modals when clicking outside
+    document.querySelectorAll('.modal-overlay').forEach(modal => {
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        });
+    });
+}
+</script>
+
+<style>
+/* ===== QR SCANNER PAGE - COMPLETE STYLING ===== */
+
+/* Scanner Container */
+.scanner-container {
+    position: relative;
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+.video-container {
+    position: relative;
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+    border-radius: var(--border-radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: #000;
+}
+
+#scanner-video {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.scanner-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.scanner-frame {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 70%;
+    height: 40%;
+    border: 2px solid rgba(100, 255, 218, 0.3);
+    border-radius: var(--border-radius-sm);
+}
+
+.scanner-corner {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--accent-blue);
+}
+
+.scanner-corner.top-left {
+    top: -2px;
+    left: -2px;
+    border-right: none;
+    border-bottom: none;
+}
+
+.scanner-corner.top-right {
+    top: -2px;
+    right: -2px;
+    border-left: none;
+    border-bottom: none;
+}
+
+.scanner-corner.bottom-left {
+    bottom: -2px;
+    left: -2px;
+    border-right: none;
+    border-top: none;
+}
+
+.scanner-corner.bottom-right {
+    bottom: -2px;
+    right: -2px;
+    border-left: none;
+    border-top: none;
+}
+
+.scanner-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+    animation: scan 2s linear infinite;
+}
+
+@keyframes scan {
+    0% { top: 0; }
+    50% { top: 100%; }
+    100% { top: 0; }
+}
+
+.camera-selector {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 10;
+    background: rgba(0,0,0,0.7);
+    border-radius: var(--border-radius-sm);
+    padding: 5px;
+}
+
+.camera-selector select {
+    background: transparent;
+    color: var(--text-light);
+    border: 1px solid var(--border-color);
+    padding: 5px 10px;
+    border-radius: var(--border-radius-sm);
+    font-size: 12px;
+}
+
+.scanner-status {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    background: rgba(0,0,0,0.7);
+    color: var(--text-light);
+    padding: 8px 15px;
+    border-radius: 30px;
+    text-align: center;
+    font-size: 13px;
+    z-index: 10;
+}
+
+.scanner-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 15px;
+    flex-wrap: wrap;
+}
+
+/* Scan Result */
+.scan-result,
+.scan-error {
+    margin-top: 20px;
+    padding: 20px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.result-header,
+.error-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.result-header h4,
+.error-header h4 {
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.result-time {
+    color: var(--text-dim);
+    font-size: 12px;
+}
+
+.result-content {
+    margin-bottom: 20px;
+}
+
+.item-details-compact {
+    background: rgba(255,255,255,0.02);
+    border-radius: var(--border-radius-sm);
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+.item-detail-row {
+    display: flex;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.item-detail-row:last-child {
+    border-bottom: none;
+}
+
+.detail-label {
+    width: 100px;
+    font-weight: 600;
+    color: var(--accent-blue);
+}
+
+.detail-value {
+    flex: 1;
+    color: var(--text-light);
+}
+
+.warning-text {
+    color: var(--warning);
+    font-weight: 600;
+}
+
+.qr-data-display {
+    background: rgba(255,255,255,0.02);
+    border-radius: var(--border-radius-sm);
+    padding: 15px;
+}
+
+.qr-data-display pre {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.result-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
+.error-content {
+    text-align: center;
+    padding: 20px;
+}
+
+.error-content p {
+    margin: 10px 0;
+    color: var(--text-dim);
+}
+
+.error-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+/* Recent Scans */
+.recent-scans-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.history-item:hover {
+    background: rgba(100,255,218,0.05);
+}
+
+.history-item.success .history-icon {
+    color: var(--success);
+}
+
+.history-item.error .history-icon {
+    color: var(--danger);
+}
+
+.history-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.history-content {
+    flex: 1;
+}
+
+.history-title {
+    font-weight: 600;
+    color: var(--text-light);
+    margin-bottom: 2px;
+}
+
+.history-meta {
+    display: flex;
+    gap: 15px;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+}
+
+.history-time {
+    font-size: 10px;
+    color: var(--text-dim);
+    opacity: 0.8;
+}
+
+/* Info Panel */
+.info-panel {
+    background: rgba(100,255,218,0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    padding: 12px;
+    margin-bottom: 15px;
+}
+
+.info-panel.warning {
+    background: rgba(255,209,102,0.05);
+    border-color: var(--warning);
+}
+
+.info-panel strong {
+    color: var(--accent-blue);
+    font-size: 14px;
+}
+
+/* Item Details View */
+.item-details-view {
+    padding: 10px;
+}
+
+.detail-row {
+    display: flex;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+.detail-label {
+    width: 120px;
+    font-weight: 600;
+    color: var(--accent-blue);
+}
+
+.detail-value {
+    flex: 1;
+    color: var(--text-light);
+}
+
+/* Form Elements */
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    color: var(--text-light);
+    font-size: 13px;
+    transition: var(--transition);
+}
+
+.form-control:focus {
+    border-color: var(--accent-blue);
+    outline: none;
+    background: rgba(100,255,218,0.05);
+    box-shadow: 0 0 0 3px rgba(100,255,218,0.1);
+}
+
+.form-text {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    display: block;
+}
+
+.input-group {
+    display: flex;
+    gap: 8px;
+}
+
+.input-group .form-control {
+    flex: 1;
+}
+
+.quick-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* Badges */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 30px;
+}
+
+.badge.success {
+    background: rgba(100,255,218,0.15);
+    color: var(--accent-blue);
+    border: 1px solid rgba(100,255,218,0.3);
+}
+
+.badge.warning {
+    background: rgba(255,209,102,0.15);
+    color: var(--warning);
+    border: 1px solid rgba(255,209,102,0.3);
+}
+
+/* Empty State */
+.empty-state.small {
+    padding: 30px 20px;
+    text-align: center;
+}
+
+.empty-state.small i {
+    font-size: 32px;
+    margin-bottom: 10px;
+    color: var(--border-color);
+}
+
+.empty-state.small p {
+    color: var(--text-dim);
+    font-size: 13px;
+}
+
+/* Loading */
+.loading-spinner {
+    border: 3px solid rgba(255,255,255,0.1);
+    border-top-color: var(--accent-purple);
+    border-right-color: var(--accent-blue);
+    width: 40px;
+    height: 40px;
+    animation: spin 0.8s linear infinite;
+    margin: 20px auto;
+    border-radius: 50%;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.loading-text {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+/* Modal Footer Center */
+.modal-footer.center {
+    justify-content: center;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .scanner-frame {
+        width: 80%;
+        height: 30%;
+    }
+    
+    .result-actions {
+        flex-direction: column;
+    }
+    
+    .result-actions .btn {
+        width: 100%;
+    }
+    
+    .history-meta {
+        flex-direction: column;
+        gap: 2px;
+    }
+    
+    .input-group {
+        flex-direction: column;
+    }
+    
+    .quick-actions {
+        flex-wrap: wrap;
+    }
+    
+    .detail-row {
+        flex-direction: column;
+        gap: 4px;
+    }
+    
+    .detail-label {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .scanner-controls {
+        flex-direction: column;
+    }
+    
+    .scanner-controls .btn {
+        width: 100%;
+    }
+    
+    .camera-selector {
+        left: 10px;
+        right: 10px;
+    }
+    
+    .camera-selector select {
+        width: 100%;
+    }
+}
+
+/* Light Theme Adjustments */
+[data-theme="light"] .scanner-status {
+    background: rgba(255,255,255,0.9);
+    color: #1e293b;
+}
+
+[data-theme="light"] .history-item:hover {
+    background: #f8fafc;
+}
+
+[data-theme="light"] .item-details-compact {
+    background: #f8fafc;
+}
+
+[data-theme="light"] .qr-data-display {
+    background: #f8fafc;
+}
+
+[data-theme="light"] .info-panel {
+    background: #f0fdf4;
+}
+
+[data-theme="light"] .info-panel.warning {
+    background: #fefce8;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voucher {{ voucher.voucher_number }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.5;
+            padding: 40px 20px;
+        }
+        
+        .voucher-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        .voucher-header {
+            background: linear-gradient(135deg, #7c3aed, #2563eb);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .voucher-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+        
+        .voucher-header .voucher-type {
+            font-size: 14px;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .voucher-header .voucher-status {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .voucher-body {
+            padding: 30px;
+        }
+        
+        .voucher-section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .voucher-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #7c3aed;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-title i {
+            font-size: 18px;
+        }
+        
+        .voucher-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        
+        .info-row {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        
+        .info-label {
+            width: 120px;
+            font-weight: 600;
+            color: #64748b;
+            font-size: 13px;
+        }
+        
+        .info-value {
+            flex: 1;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        .amount-box {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: right;
+            margin-top: 20px;
+        }
+        
+        .amount-label {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+        
+        .amount-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #7c3aed;
+            line-height: 1.2;
+        }
+        
+        .amount-value small {
+            font-size: 16px;
+            font-weight: 400;
+            color: #64748b;
+        }
+        
+        .voucher-footer {
+            background: #f8fafc;
+            padding: 20px 30px;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+        }
+        
+        .footer-text {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        
+        .footer-text:last-child {
+            margin-bottom: 0;
+        }
+        
+        .print-button {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .btn-print {
+            background: #7c3aed;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-print:hover {
+            background: #6d28d9;
+        }
+        
+        .btn-close {
+            background: #e2e8f0;
+            color: #475569;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-left: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-close:hover {
+            background: #cbd5e1;
+        }
+        
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .voucher-container {
+                box-shadow: none;
+                border-radius: 0;
+            }
+            
+            .print-button {
+                display: none;
+            }
+            
+            .voucher-header {
+                background: #7c3aed;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+        
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #0f172a;
+                color: #e2e8f0;
+            }
+            
+            .voucher-container {
+                background: #1e293b;
+            }
+            
+            .info-label {
+                color: #94a3b8;
+            }
+            
+            .info-value {
+                color: #f1f5f9;
+            }
+            
+            .amount-box {
+                background: #334155;
+            }
+            
+            .voucher-footer {
+                background: #334155;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="voucher-container">
+        <div class="voucher-header">
+            <h1>PAYMENT VOUCHER</h1>
+            <div class="voucher-type">{{ voucher.voucher_type|upper }} VOUCHER</div>
+            <div class="voucher-status">{{ voucher.status|upper }}</div>
+        </div>
+        
+        <div class="voucher-body">
+            <!-- Voucher Information -->
+            <div class="voucher-section">
+                <div class="section-title">
+                    <i class="fas fa-ticket-alt"></i>
+                    Voucher Information
+                </div>
+                <div class="voucher-grid">
+                    <div class="info-row">
+                        <span class="info-label">Voucher #:</span>
+                        <span class="info-value">{{ voucher.voucher_number }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Date:</span>
+                        <span class="info-value">{{ voucher.voucher_date.strftime('%Y-%m-%d') if voucher.voucher_date else '—' }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Type:</span>
+                        <span class="info-value">{{ voucher.voucher_type|replace('_', ' ')|upper }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Payment Method:</span>
+                        <span class="info-value">{{ voucher.payment_method|replace('_', ' ')|upper if voucher.payment_method else 'CASH' }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Payee Information -->
+            <div class="voucher-section">
+                <div class="section-title">
+                    <i class="fas fa-user"></i>
+                    Payee Information
+                </div>
+                <div class="voucher-grid">
+                    <div class="info-row">
+                        <span class="info-label">Name:</span>
+                        <span class="info-value">{{ voucher.payee_name }}</span>
+                    </div>
+                    {% if voucher.payee_contact %}
+                    <div class="info-row">
+                        <span class="info-label">Contact:</span>
+                        <span class="info-value">{{ voucher.payee_contact }}</span>
+                    </div>
+                    {% endif %}
+                    {% if voucher.reference %}
+                    <div class="info-row">
+                        <span class="info-label">Reference:</span>
+                        <span class="info-value">{{ voucher.reference }}</span>
+                    </div>
+                    {% endif %}
+                    {% if voucher.invoice_number %}
+                    <div class="info-row">
+                        <span class="info-label">Invoice #:</span>
+                        <span class="info-value">{{ voucher.invoice_number }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Description -->
+            <div class="voucher-section">
+                <div class="section-title">
+                    <i class="fas fa-file-alt"></i>
+                    Details
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Description:</span>
+                    <span class="info-value">{{ voucher.description }}</span>
+                </div>
+                {% if voucher.notes %}
+                <div class="info-row" style="margin-top: 10px;">
+                    <span class="info-label">Notes:</span>
+                    <span class="info-value">{{ voucher.notes }}</span>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Amount -->
+            <div class="amount-box">
+                <div class="amount-label">Total Amount</div>
+                <div class="amount-value">{{ format_currency(voucher.amount) }}</div>
+            </div>
+            
+            <div style="text-align: right; margin-top: 10px; font-size: 12px; color: #64748b;">
+                Payment to: {{ voucher.payee_name }}
+            </div>
+        </div>
+        
+        <div class="voucher-footer">
+            <div class="footer-text">This is a computer-generated voucher. No signature is required.</div>
+            <div class="footer-text">Generated on: {{ now().strftime('%Y-%m-%d %H:%M:%S') if now else utc_now().strftime('%Y-%m-%d %H:%M:%S') }}</div>
+            {% if creator %}
+            <div class="footer-text">Created by: {{ creator.full_name }}</div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="print-button">
+        <button class="btn-print" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Voucher
+        </button>
+        <button class="btn-close" onclick="window.close()">
+            <i class="fas fa-times"></i> Close
+        </button>
+    </div>
+    
+    <script>
+        window.onload = function() {
+            // Uncomment to auto-print
+            // window.print();
+        };
+    </script>
+</body>
+</html>

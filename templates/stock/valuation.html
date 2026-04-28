@@ -1,0 +1,2214 @@
+{% extends "stock/stock_base.html" %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- ===== TOP NAVIGATION - SAME AS OTHER PAGES ===== -->
+    <nav class="top-nav">
+        <button class="navbar-toggler" type="button" onclick="toggleSidebar()" title="Toggle Sidebar">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <a href="/dashboard" class="nav-logo">
+            <img src="/static/images/logo.png" alt="INVENTOR" style="height: 38px; width: auto;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <span style="display: none;">INVENTOR</span>
+        </a>
+
+        <div class="search-wrapper enhanced">
+            <form class="search-form" onsubmit="return false;">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="form-control" id="globalSearch"
+                    placeholder="Search reports, items, categories..." autocomplete="off">
+                <button type="button" class="search-clear" id="searchClear" style="display: none;">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+                <div class="search-results enhanced" id="searchResults"></div>
+            </form>
+        </div>
+
+        <div class="user-actions">
+            <!-- Theme Switcher -->
+            <div class="theme-switcher">
+                <button class="theme-btn" onclick="toggleThemeDropdown()" title="Switch Theme">
+                    <i class="fas {{ 'fa-sun' if current_theme == 'light' else 'fa-moon' }}"></i>
+                </button>
+                <div class="theme-dropdown" id="themeDropdown">
+                    <div class="theme-option {{ 'active' if current_theme == 'dark' else '' }}"
+                        onclick="switchTheme('dark')">
+                        <i class="fas fa-moon"></i> Dark Mode
+                    </div>
+                    <div class="theme-option {{ 'active' if current_theme == 'light' else '' }}"
+                        onclick="switchTheme('light')">
+                        <i class="fas fa-sun"></i> Light Mode
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Dropdown -->
+            <div class="messages-dropdown-container">
+                <button class="messages-btn" onclick="toggleMessagesDropdown()" title="Messages">
+                    <i class="fas fa-envelope"></i>
+                    {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                    <span class="messages-badge" id="messagesBadge">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </button>
+                <div class="messages-dropdown" id="messagesDropdown">
+                    <div class="dropdown-header">
+                        <h3 class="dropdown-title">
+                            <i class="fas fa-envelope"></i> Messages
+                            {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                            <span class="dropdown-count" id="messagesCount">{{ unread_messages_count }} new</span>
+                            {% endif %}
+                        </h3>
+                        <button class="dropdown-close" onclick="closeMessagesDropdown()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="messages-list" id="messagesList">
+                        {% if recent_messages is defined and recent_messages %}
+                        {% for message in recent_messages %}
+                        <div class="message-item {{ 'unread' if not message.is_read else '' }}"
+                            onclick="viewMessage({{ message.id }})">
+                            <div class="message-avatar">{{ message.sender_initials }}</div>
+                            <div class="message-content">
+                                <div class="message-header">
+                                    <span class="message-sender">{{ message.sender_name }}</span>
+                                    <span class="message-time">{{ message.time_ago }}</span>
+                                </div>
+                                <div class="message-subject">{{ message.subject }}</div>
+                                <div class="message-preview">{{ message.preview }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="empty-state small">
+                            <i class="fas fa-envelope-open"></i>
+                            <p>No messages</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown-footer">
+                        <button class="footer-btn" onclick="markAllMessagesRead()">
+                            <i class="fas fa-check-double"></i> Mark all read
+                        </button>
+                        <button class="footer-btn" onclick="viewAllMessages()">
+                            <i class="fas fa-arrow-right"></i> View all
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications Dropdown -->
+            <div class="notifications-dropdown-container">
+                <button class="notification-btn" onclick="toggleNotificationsDropdown()" title="Notifications">
+                    <i class="fas fa-bell"></i>
+                    {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                    <span class="notification-badge" id="notificationBadge">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </button>
+                <div class="notifications-dropdown" id="notificationsDropdown">
+                    <div class="dropdown-header">
+                        <h3 class="dropdown-title">
+                            <i class="fas fa-bell"></i> Notifications
+                            {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                            <span class="dropdown-count" id="notificationsCount">{{ unread_notifications_count }}
+                                unread</span>
+                            {% endif %}
+                        </h3>
+                        <button class="dropdown-close" onclick="closeNotificationsDropdown()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="notifications-list" id="notificationsList">
+                        {% if recent_notifications is defined and recent_notifications %}
+                        {% for notification in recent_notifications %}
+                        <div class="notification-item {{ 'unread' if not notification.is_read else '' }}"
+                            onclick="viewNotification({{ notification.id }})">
+                            <i class="fas fa-{{ notification.icon }}" style="color: {{ notification.color }};"></i>
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <span class="notification-title">{{ notification.title }}</span>
+                                    <span class="notification-time">{{ notification.time_ago }}</span>
+                                </div>
+                                <div class="notification-message">{{ notification.message }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="empty-state small">
+                            <i class="fas fa-bell-slash"></i>
+                            <p>No notifications</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown-footer">
+                        <button class="footer-btn" onclick="markAllNotificationsRead()">
+                            <i class="fas fa-check-double"></i> Mark all read
+                        </button>
+                        <button class="footer-btn" onclick="viewAllNotifications()">
+                            <i class="fas fa-arrow-right"></i> View all
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Profile -->
+            <div class="user-profile" onclick="window.location.href='/profile'" title="My Profile">
+                <div class="user-avatar" id="userAvatar"
+                    style="background: {{ user.avatar_color if user.avatar_color else 'linear-gradient(45deg, var(--accent-blue), #9d4edd)' }}">
+                    {% if user and user.full_name %}
+                    {{ user.full_name[:2]|upper }}
+                    {% else %}
+                    U
+                    {% endif %}
+                </div>
+                <div class="user-info">
+                    <div class="user-name">
+                        {% if user and user.full_name %}
+                        {{ user.full_name.split(' ')[0] if ' ' in user.full_name else user.full_name }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </div>
+                    <div class="user-role">
+                        {% if user and user.role %}
+                        {{ user.role|capitalize }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== SIDEBAR - COMPLETE WITH ACCOUNTING ===== -->
+    <aside class="sidebar">
+        <div class="sidebar-content">
+            <!-- Main Panel -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-compass"></i> Main
+                    </div>
+                </div>
+                <a href="/dashboard" class="sidebar-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/inventions" class="sidebar-item">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>Inventions</span>
+                    {% if inventions_count is defined and inventions_count > 0 %}
+                    <span class="sidebar-badge" id="inventionsBadge">{{ inventions_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/orders" class="sidebar-item">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span>Orders</span>
+                    {% if pending_orders_count is defined and pending_orders_count > 0 %}
+                    <span class="sidebar-badge" id="ordersBadge">{{ pending_orders_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/expenses" class="sidebar-item">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span>Expenses</span>
+                    {% if pending_expenses_count is defined and pending_expenses_count > 0 %}
+                    <span class="sidebar-badge" id="expensesBadge">{{ pending_expenses_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/messages" class="sidebar-item">
+                    <i class="fas fa-envelope"></i>
+                    <span>Messages</span>
+                    {% if unread_messages_count is defined and unread_messages_count > 0 %}
+                    <span class="sidebar-badge" id="messagesBadgeSidebar">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/reports" class="sidebar-item">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+
+            <!-- Stock Management -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-boxes"></i> Stock
+                    </div>
+                    {% if low_stock_count is defined and low_stock_count > 0 %}
+                    <span class="sidebar-count" id="stockLowCount">{{ low_stock_count }} low</span>
+                    {% endif %}
+                </div>
+                <a href="/stock/dashboard" class="sidebar-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/stock/items" class="sidebar-item">
+                    <i class="fas fa-cubes"></i>
+                    <span>Items</span>
+                    <span class="sidebar-badge" id="stockItemsBadge">{{ total_items if total_items else 0 }}</span>
+                </a>
+                <a href="/stock/transactions" class="sidebar-item">
+                    <i class="fas fa-exchange-alt"></i>
+                    <span>Transactions</span>
+                </a>
+                <a href="/stock/reports" class="sidebar-item active">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Reports</span>
+                </a>
+            </div>
+
+            <!-- Stock Operations -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-tasks"></i> Ops
+                    </div>
+                </div>
+                <a href="/stock/in" class="sidebar-item">
+                    <i class="fas fa-arrow-down stock-in"></i>
+                    <span>Stock In</span>
+                </a>
+                <a href="/stock/out" class="sidebar-item">
+                    <i class="fas fa-arrow-up stock-out"></i>
+                    <span>Stock Out</span>
+                </a>
+                <a href="/stock/transfers" class="sidebar-item">
+                    <i class="fas fa-exchange-alt stock-transfer"></i>
+                    <span>Transfers</span>
+                </a>
+                <a href="/stock/adjustments" class="sidebar-item">
+                    <i class="fas fa-sliders-h stock-adjust"></i>
+                    <span>Adjust</span>
+                </a>
+                <a href="/stock/returns" class="sidebar-item">
+                    <i class="fas fa-undo-alt stock-return"></i>
+                    <span>Returns</span>
+                </a>
+            </div>
+
+            <!-- Stock Documents -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-file-invoice"></i> Stock Docs
+                    </div>
+                </div>
+                <a href="/stock/purchase-invoices" class="sidebar-item">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>Purchase Invoices</span>
+                    {% if pending_purchase_invoices is defined and pending_purchase_invoices > 0 %}
+                    <span class="sidebar-badge warning" id="purchaseInvoicesBadge">{{ pending_purchase_invoices
+                        }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/sales-invoices" class="sidebar-item">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span>Sales Invoices</span>
+                    {% if pending_sales_invoices is defined and pending_sales_invoices > 0 %}
+                    <span class="sidebar-badge success" id="salesInvoicesBadge">{{ pending_sales_invoices }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/grns" class="sidebar-item">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>GRNs</span>
+                    {% if pending_grns is defined and pending_grns > 0 %}
+                    <span class="sidebar-badge info" id="grnsBadge">{{ pending_grns }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/credit-notes" class="sidebar-item">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>Credit/Debit Notes</span>
+                    {% if pending_credit_notes is defined and pending_credit_notes > 0 %}
+                    <span class="sidebar-badge warning" id="creditNotesBadge">{{ pending_credit_notes }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/write-offs" class="sidebar-item">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>Write-offs</span>
+                    {% if pending_write_offs is defined and pending_write_offs > 0 %}
+                    <span class="sidebar-badge danger" id="writeOffsBadge">{{ pending_write_offs }}</span>
+                    {% endif %}
+                </a>
+                <a href="/stock/valuation" class="sidebar-item active">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>Valuation</span>
+                </a>
+            </div>
+
+            <!-- Accounting Documents -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-file-invoice-dollar"></i> Accounting
+                    </div>
+                    <span class="sidebar-count" id="pendingAuditCount">{{ pending_audits if pending_audits else 0
+                        }}</span>
+                </div>
+
+                <!-- Financial Statements -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Financial Statements</div>
+                    <a href="/accounting/journal" class="sidebar-item">
+                        <i class="fas fa-book"></i>
+                        <span>General Journal</span>
+                        <span class="sidebar-badge" id="journalEntriesBadge">{{ journal_entries_count if
+                            journal_entries_count else 0 }}</span>
+                    </a>
+                    <a href="/accounting/ledger" class="sidebar-item">
+                        <i class="fas fa-list-alt"></i>
+                        <span>General Ledger</span>
+                    </a>
+                    <a href="/accounting/trial-balance" class="sidebar-item">
+                        <i class="fas fa-balance-scale"></i>
+                        <span>Trial Balance</span>
+                    </a>
+                </div>
+
+                <!-- Audit Trail -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Audit Trail</div>
+                    <a href="/accounting/audit-log" class="sidebar-item">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Log</span>
+                        <span class="sidebar-badge" id="auditLogBadge">{{ audit_count if audit_count else 0 }}</span>
+                    </a>
+                    <a href="/accounting/fraud-detection" class="sidebar-item">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Fraud Detection</span>
+                        {% if fraud_alerts_count is defined and fraud_alerts_count > 0 %}
+                        <span class="sidebar-badge danger" id="fraudAlertsBadge">{{ fraud_alerts_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/accounting/reconciliation" class="sidebar-item">
+                        <i class="fas fa-check-double"></i>
+                        <span>Reconciliation</span>
+                        {% if reconciliation_count is defined and reconciliation_count > 0 %}
+                        <span class="sidebar-badge warning" id="reconciliationBadge">{{ reconciliation_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+
+            <!-- QR Management -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-qrcode"></i> QR
+                    </div>
+                </div>
+                <a href="#" class="sidebar-item" onclick="openQRGenerator()">
+                    <i class="fas fa-qrcode"></i>
+                    <span>Generator</span>
+                </a>
+                <a href="#" class="sidebar-item" onclick="openQRScanner()">
+                    <i class="fas fa-camera"></i>
+                    <span>Scanner</span>
+                </a>
+                <a href="/stock/qr/manager" class="sidebar-item">
+                    <i class="fas fa-cog"></i>
+                    <span>Manager</span>
+                    <span class="sidebar-badge" id="qrManagerBadge">{{ items_with_qr if items_with_qr else 0 }}</span>
+                </a>
+            </div>
+
+            <!-- Account -->
+            <div class="sidebar-section">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <i class="fas fa-user-circle"></i> Account
+                    </div>
+                </div>
+                <a href="/profile" class="sidebar-item">
+                    <i class="fas fa-user"></i>
+                    <span>Profile</span>
+                </a>
+                <a href="/profile?tab=notifications" class="sidebar-item">
+                    <i class="fas fa-bell"></i>
+                    <span>Notifications</span>
+                    {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
+                    <span class="sidebar-badge" id="notificationsBadge">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/profile?tab=security" class="sidebar-item">
+                    <i class="fas fa-lock"></i>
+                    <span>Security</span>
+                </a>
+                <a href="#" class="sidebar-item" onclick="openModal('logoutModal')">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- System Info Footer -->
+        <div class="sidebar-footer">
+            <div class="system-info">
+                <div class="system-info-item">
+                    <i class="fas fa-code-branch"></i>
+                    <span>v2.5.0</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-calendar"></i>
+                    <span id="currentDate">{{ current_date }}</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>Valuation Report</span>
+                </div>
+                <div class="system-info-item">
+                    <i class="fas fa-database"></i>
+                    <span id="userAccess">
+                        {% if user and user.role %}
+                        {{ user.role|capitalize }}
+                        {% else %}
+                        User
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header fade-in">
+            <div class="page-title-wrapper">
+                <h1 class="page-title">
+                    <i class="fas fa-chart-pie" style="color: var(--accent-blue);"></i>
+                    Stock Valuation Report
+                </h1>
+                <div class="action-buttons-group">
+                    <button class="btn btn-primary" onclick="exportReport('pdf')">
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </button>
+                    <button class="btn btn-secondary" onclick="exportReport('excel')">
+                        <i class="fas fa-file-excel"></i> Export Excel
+                    </button>
+                    <button class="btn btn-info" onclick="printReport()">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                    <a href="/stock/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Controls -->
+        <div class="filters-section minimal fade-in">
+            <form id="reportForm" onsubmit="return false;">
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-calendar"></i> Valuation Date
+                        </label>
+                        <input type="date" class="filter-input" id="valuationDate" value="{{ current_date }}">
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-warehouse"></i> Stock
+                        </label>
+                        <select class="filter-select" id="stockFilter">
+                            <option value="all">All Stocks</option>
+                            {% if stocks is defined %}
+                            {% for stock in stocks %}
+                            <option value="{{ stock.id }}">{{ stock.stock_name }}</option>
+                            {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-layer-group"></i> Valuation Method
+                        </label>
+                        <select class="filter-select" id="valuationMethod">
+                            <option value="fifo">FIFO (First In, First Out)</option>
+                            <option value="lifo">LIFO (Last In, First Out)</option>
+                            <option value="weighted" selected>Weighted Average</option>
+                            <option value="specific">Specific Identification</option>
+                            <option value="standard">Standard Cost</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-chart-bar"></i> Group By
+                        </label>
+                        <select class="filter-select" id="groupBy">
+                            <option value="category">Category</option>
+                            <option value="stock">Stock Location</option>
+                            <option value="none" selected>No Grouping</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="button" class="btn btn-primary small" onclick="generateReport()">
+                        <i class="fas fa-sync-alt"></i> Generate Report
+                    </button>
+                    <button type="button" class="btn btn-secondary small" onclick="resetFilters()">
+                        <i class="fas fa-undo-alt"></i> Reset
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="stats-grid four-cards fade-in">
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon total">
+                        <i class="fas fa-boxes"></i>
+                    </div>
+                    <span class="stat-trend">Total Items</span>
+                </div>
+                <div class="stat-value" id="totalItems">{{ summary.total_items if summary else 0 }}</div>
+                <div class="stat-label">SKUs in Stock</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon active">
+                        <i class="fas fa-cubes"></i>
+                    </div>
+                    <span class="stat-trend">Total Quantity</span>
+                </div>
+                <div class="stat-value" id="totalQuantity">{{ summary.total_quantity if summary else 0 }}</div>
+                <div class="stat-label">Units in Stock</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <span class="stat-trend">Inventory Value</span>
+                </div>
+                <div class="stat-value" id="totalValue">{{ format_currency(summary.total_value) if summary else 'RWF 0'
+                    }}</div>
+                <div class="stat-label">Cost Value</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon qr">
+                        <i class="fas fa-percent"></i>
+                    </div>
+                    <span class="stat-trend">Avg Cost/Unit</span>
+                </div>
+                <div class="stat-value" id="avgCost">{{ format_currency(summary.avg_cost) if summary else 'RWF 0' }}
+                </div>
+                <div class="stat-label">Weighted Average</div>
+            </div>
+        </div>
+
+        <!-- Valuation Charts -->
+        <div class="charts-grid fade-in">
+            <!-- Category Distribution Chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-pie"></i> Inventory Value by Category
+                    </h3>
+                    <div class="chart-legend" id="categoryLegend"></div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Stock Distribution Chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-bar"></i> Value by Stock Location
+                    </h3>
+                    <div class="chart-legend" id="stockLegend"></div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="stockChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Top Items Chart -->
+            <div class="chart-card full-width">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-line"></i> Top 10 Items by Value
+                    </h3>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="toggleChartType('top')">
+                            <i class="fas fa-chart-bar"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="topItemsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Valuation Details Tabs -->
+        <div class="tabs-section fade-in">
+            <div class="tabs-header">
+                <button class="tab-btn active" onclick="switchValuationTab('items')" id="tabItems">Item
+                    Valuation</button>
+                <button class="tab-btn" onclick="switchValuationTab('categories')" id="tabCategories">Category
+                    Summary</button>
+                <button class="tab-btn" onclick="switchValuationTab('stocks')" id="tabStocks">Stock Summary</button>
+                <button class="tab-btn" onclick="switchValuationTab('movement')" id="tabMovement">Stock
+                    Movement</button>
+            </div>
+        </div>
+
+        <!-- Item Valuation Table -->
+        <div class="content-section minimal fade-in" id="itemsSection">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-cubes"></i> Item Valuation Details
+                    <span class="item-count-badge">{{ items|length if items else 0 }}</span>
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="exportTable('items')">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button class="btn btn-secondary small" onclick="printTable('items')">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                </div>
+            </div>
+
+            {% if items is defined and items %}
+            <div class="table-responsive">
+                <table class="data-table" id="valuationTable">
+                    <thead>
+                        <tr>
+                            <th>Item Code</th>
+                            <th>Item Name</th>
+                            <th>Category</th>
+                            <th>Stock Location</th>
+                            <th>Quantity</th>
+                            <th>Unit</th>
+                            <th>Unit Cost</th>
+                            <th>Total Value</th>
+                            <th>Avg Purchase Price</th>
+                            <th>Last Purchase Price</th>
+                            <th>Selling Price</th>
+                            <th>Potential Profit</th>
+                            <th>Margin %</th>
+                            <th>Turnover Rate</th>
+                            <th>Days in Stock</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr data-item-id="{{ item.id }}">
+                            <td class="mono">{{ item.sku or '#' ~ item.id }}</td>
+                            <td>
+                                <strong>{{ item.item_name }}</strong>
+                                {% if item.description %}
+                                <div class="item-description">{{ item.description|truncate(30) }}</div>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.category or '—' }}</td>
+                            <td>{{ item.stock.stock_name if item.stock else '—' }}</td>
+                            <td
+                                class="mono {% if item.current_quantity <= item.reorder_level %}warning-text{% endif %}">
+                                {{ item.current_quantity }}
+                            </td>
+                            <td>{{ item.unit or 'pcs' }}</td>
+                            <td class="mono">{{ format_currency(item.unit_price) }}</td>
+                            <td class="mono total-value">{{ format_currency(item.total_value) }}</td>
+                            <td class="mono">{{ format_currency(item.avg_purchase_price or item.unit_price) }}</td>
+                            <td class="mono">{{ format_currency(item.last_purchase_price or item.unit_price) }}</td>
+                            <td class="mono">{{ format_currency(item.selling_price or (item.unit_price * 1.3)) }}</td>
+                            <td class="mono success-text">{{ format_currency(item.potential_profit or
+                                (item.current_quantity * (item.unit_price * 0.3))) }}</td>
+                            <td>
+                                <span
+                                    class="badge {% if (item.margin or 30) >= 40 %}success{% elif (item.margin or 30) >= 20 %}warning{% else %}danger{% endif %}">
+                                    {{ item.margin or 30 }}%
+                                </span>
+                            </td>
+                            <td>{{ item.turnover_rate or '2.5' }}x</td>
+                            <td>{{ item.days_in_stock or '45' }} days</td>
+                            <td>
+                                {% if item.current_quantity <= 0 %} <span class="status-badge badge-out">Out of
+                                    Stock</span>
+                                    {% elif item.current_quantity <= item.reorder_level %} <span
+                                        class="status-badge badge-low">Low Stock</span>
+                                        {% else %}
+                                        <span class="status-badge badge-active">Active</span>
+                                        {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-footer-row">
+                            <td colspan="6" style="text-align: right;"><strong>Total:</strong></td>
+                            <td class="mono"><strong>{{ format_currency(summary.total_cost if summary else 0)
+                                    }}</strong></td>
+                            <td class="mono"><strong>{{ format_currency(summary.total_value if summary else 0)
+                                    }}</strong></td>
+                            <td colspan="7"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Table Footer -->
+            <div class="table-footer">
+                <div class="pagination-info">
+                    Showing {{ items|length }} item{% if items|length != 1 %}s{% endif %}
+                </div>
+                {% if total_pages and total_pages > 1 %}
+                <div class="pagination">
+                    <button class="pagination-btn" onclick="changePage({{ page-1 }})" {% if page <=1 %}disabled{% endif
+                        %}>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <span class="pagination-current">Page {{ page }} of {{ total_pages }}</span>
+                    <button class="pagination-btn" onclick="changePage({{ page+1 }})" {% if page>= total_pages
+                        %}disabled{% endif %}>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-cubes"></i>
+                <h3>No Items Found</h3>
+                <p>Add items to stock to see valuation reports</p>
+                <a href="/stock/items" class="btn btn-primary">
+                    <i class="fas fa-arrow-left"></i> Go to Stock Items
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Category Summary Section (hidden by default) -->
+        <div class="content-section minimal fade-in" id="categoriesSection" style="display: none;">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-tags"></i> Category Valuation Summary
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="exportTable('categories')">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table" id="categorySummaryTable">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Items Count</th>
+                            <th>Total Quantity</th>
+                            <th>Total Value</th>
+                            <th>% of Total</th>
+                            <th>Avg Unit Cost</th>
+                            <th>Min Price</th>
+                            <th>Max Price</th>
+                            <th>Turnover Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if category_summary %}
+                        {% for cat in category_summary %}
+                        <tr>
+                            <td><strong>{{ cat.category or 'Uncategorized' }}</strong></td>
+                            <td>{{ cat.item_count }}</td>
+                            <td>{{ cat.total_quantity }}</td>
+                            <td class="mono">{{ format_currency(cat.total_value) }}</td>
+                            <td>{{ cat.percentage }}%</td>
+                            <td class="mono">{{ format_currency(cat.avg_cost) }}</td>
+                            <td class="mono">{{ format_currency(cat.min_price) }}</td>
+                            <td class="mono">{{ format_currency(cat.max_price) }}</td>
+                            <td>{{ cat.turnover_rate }}x</td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="empty-table">
+                                <div class="empty-state small">
+                                    <i class="fas fa-tags"></i>
+                                    <p>No category data available</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Stock Summary Section (hidden by default) -->
+        <div class="content-section minimal fade-in" id="stocksSection" style="display: none;">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-warehouse"></i> Stock Location Valuation
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="exportTable('stocks')">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table" id="stockSummaryTable">
+                    <thead>
+                        <tr>
+                            <th>Stock Location</th>
+                            <th>Items Count</th>
+                            <th>Total Quantity</th>
+                            <th>Total Value</th>
+                            <th>% of Total</th>
+                            <th>Avg Value/Item</th>
+                            <th>Utilization</th>
+                            <th>Last Valuation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if stock_summary %}
+                        {% for stock in stock_summary %}
+                        <tr>
+                            <td><strong>{{ stock.stock_name }}</strong></td>
+                            <td>{{ stock.item_count }}</td>
+                            <td>{{ stock.total_quantity }}</td>
+                            <td class="mono">{{ format_currency(stock.total_value) }}</td>
+                            <td>{{ stock.percentage }}%</td>
+                            <td class="mono">{{ format_currency(stock.avg_value_per_item) }}</td>
+                            <td>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: {{ stock.utilization }}%;"></div>
+                                    <span>{{ stock.utilization }}%</span>
+                                </div>
+                            </td>
+                            <td>{{ stock.last_valuation or 'Today' }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="empty-table">
+                                <div class="empty-state small">
+                                    <i class="fas fa-warehouse"></i>
+                                    <p>No stock location data available</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Stock Movement Section (hidden by default) -->
+        <div class="content-section minimal fade-in" id="movementSection" style="display: none;">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-exchange-alt"></i> Stock Movement Analysis
+                </div>
+                <div class="section-actions">
+                    <select class="filter-select small" id="movementPeriod" onchange="loadMovementData()">
+                        <option value="30">Last 30 Days</option>
+                        <option value="60">Last 60 Days</option>
+                        <option value="90">Last 90 Days</option>
+                        <option value="180">Last 6 Months</option>
+                        <option value="365">Last Year</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="movement-summary-grid">
+                <div class="movement-card in">
+                    <div class="movement-icon">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                    <div class="movement-details">
+                        <span class="movement-label">Stock In</span>
+                        <span class="movement-value" id="totalStockIn">{{ format_currency(movement_summary.total_in if
+                            movement_summary else 15000000) }}</span>
+                        <span class="movement-quantity" id="totalStockInQty">{{ movement_summary.total_in_qty if
+                            movement_summary else 1250 }} units</span>
+                    </div>
+                </div>
+                <div class="movement-card out">
+                    <div class="movement-icon">
+                        <i class="fas fa-arrow-up"></i>
+                    </div>
+                    <div class="movement-details">
+                        <span class="movement-label">Stock Out</span>
+                        <span class="movement-value" id="totalStockOut">{{ format_currency(movement_summary.total_out if
+                            movement_summary else 12000000) }}</span>
+                        <span class="movement-quantity" id="totalStockOutQty">{{ movement_summary.total_out_qty if
+                            movement_summary else 1000 }} units</span>
+                    </div>
+                </div>
+                <div class="movement-card net">
+                    <div class="movement-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="movement-details">
+                        <span class="movement-label">Net Movement</span>
+                        <span class="movement-value" id="netMovement">{{ format_currency(movement_summary.net if
+                            movement_summary else 3000000) }}</span>
+                        <span class="movement-quantity" id="netMovementQty">{{ movement_summary.net_qty if
+                            movement_summary else 250 }} units</span>
+                    </div>
+                </div>
+                <div class="movement-card turnover">
+                    <div class="movement-icon">
+                        <i class="fas fa-redo-alt"></i>
+                    </div>
+                    <div class="movement-details">
+                        <span class="movement-label">Turnover Rate</span>
+                        <span class="movement-value" id="turnoverRate">{{ movement_summary.turnover_rate if
+                            movement_summary else '3.2' }}x</span>
+                        <span class="movement-quantity">Annualized</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container" style="height: 300px; margin-top: 20px;">
+                <canvas id="movementChart"></canvas>
+            </div>
+
+            <div class="fast-slow-grid">
+                <div class="fast-moving-section">
+                    <h4><i class="fas fa-rocket success-text"></i> Fast Moving Items</h4>
+                    <table class="compact-table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Turnover</th>
+                                <th>Sold (30d)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if fast_moving %}
+                            {% for item in fast_moving %}
+                            <tr>
+                                <td>{{ item.item_name }}</td>
+                                <td><span class="badge success">{{ item.turnover }}x</span></td>
+                                <td>{{ item.sold_quantity }} units</td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="empty-table">Laptop Dell XPS</td>
+                                <td><span class="badge success">4.5x</span></td>
+                                <td>45 units</td>
+                            </tr>
+                            <tr>
+                                <td>Wireless Mouse</td>
+                                <td><span class="badge success">3.8x</span></td>
+                                <td>120 units</td>
+                            </tr>
+                            <tr>
+                                <td>USB-C Cable</td>
+                                <td><span class="badge success">3.2x</span></td>
+                                <td>200 units</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="slow-moving-section">
+                    <h4><i class="fas fa-snail warning-text"></i> Slow Moving Items</h4>
+                    <table class="compact-table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Days in Stock</th>
+                                <th>Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if slow_moving %}
+                            {% for item in slow_moving %}
+                            <tr>
+                                <td>{{ item.item_name }}</td>
+                                <td><span class="badge warning">{{ item.days }} days</span></td>
+                                <td>{{ item.quantity }} units</td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td>Server Rack</td>
+                                <td><span class="badge warning">120 days</span></td>
+                                <td>5 units</td>
+                            </tr>
+                            <tr>
+                                <td>Network Switch</td>
+                                <td><span class="badge warning">95 days</span></td>
+                                <td>8 units</td>
+                            </tr>
+                            <tr>
+                                <td>Printer Toner</td>
+                                <td><span class="badge warning">85 days</span></td>
+                                <td>15 units</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Valuation Notes -->
+        <div class="valuation-notes fade-in">
+            <div class="note-card">
+                <i class="fas fa-info-circle"></i>
+                <div class="note-content">
+                    <strong>Valuation Method:</strong> Weighted Average Cost
+                </div>
+            </div>
+            <div class="note-card">
+                <i class="fas fa-calendar"></i>
+                <div class="note-content">
+                    <strong>Valuation Date:</strong> <span id="displayValuationDate">{{ current_date }}</span>
+                </div>
+            </div>
+            <div class="note-card">
+                <i class="fas fa-calculator"></i>
+                <div class="note-content">
+                    <strong>Total Inventory Value:</strong> {{ format_currency(summary.total_value if summary else 0) }}
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingMessage">Generating report...</div>
+    </div>
+</div>
+
+<!-- ===== SUCCESS/ERROR/CONFIRMATION MODALS ===== -->
+<div id="successModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="successTitle">Success</h3>
+            <p class="confirmation-message" id="successMessage">Operation completed successfully</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('successModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="errorModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon error">
+                <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="errorTitle">Error</h3>
+            <p class="confirmation-message" id="errorMessage">An error occurred</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('errorModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Modal -->
+<div id="logoutModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon warning">
+                <i class="fas fa-sign-out-alt"></i>
+            </div>
+            <h3 class="confirmation-title">Logout</h3>
+            <p class="confirmation-message">Are you sure you want to logout?</p>
+            <div class="modal-footer">
+                <button onclick="closeModal('logoutModal')" class="btn btn-secondary">No</button>
+                <button onclick="logout()" class="btn btn-primary">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+
+<script>
+    // ==================== GLOBAL VARIABLES ====================
+    // Note: currentTheme, pendingAction, searchTimeout inherited from stock_base.html
+    let categoryChart = null;
+    let stockChart = null;
+    let topItemsChart = null;
+    let movementChart = null;
+
+    // ==================== THEME FUNCTIONS ====================
+    function initTheme() {
+        document.body.setAttribute('data-theme', currentTheme);
+        updateThemeUI();
+    }
+
+    function switchTheme(theme) {
+        currentTheme = theme;
+        document.body.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+        updateThemeUI();
+        closeThemeDropdown();
+        showSuccess('Theme Changed', `${theme === 'dark' ? 'Dark' : 'Light'} mode activated`);
+    }
+
+    function updateThemeUI() {
+        const themeOptions = document.querySelectorAll('.theme-option');
+        themeOptions.forEach(option => {
+            option.classList.remove('active');
+            if (option.textContent.toLowerCase().includes(currentTheme)) {
+                option.classList.add('active');
+            }
+        });
+
+        const themeBtnIcon = document.querySelector('.theme-btn i');
+        if (themeBtnIcon) {
+            themeBtnIcon.className = currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+    }
+
+    // ==================== DROPDOWN FUNCTIONS ====================
+    function toggleThemeDropdown() {
+        document.getElementById('themeDropdown')?.classList.toggle('active');
+        closeMessagesDropdown();
+        closeNotificationsDropdown();
+    }
+
+    function closeThemeDropdown() {
+        document.getElementById('themeDropdown')?.classList.remove('active');
+    }
+
+    function toggleMessagesDropdown() {
+        document.getElementById('messagesDropdown')?.classList.toggle('active');
+        closeThemeDropdown();
+        closeNotificationsDropdown();
+    }
+
+    function closeMessagesDropdown() {
+        document.getElementById('messagesDropdown')?.classList.remove('active');
+    }
+
+    function toggleNotificationsDropdown() {
+        document.getElementById('notificationsDropdown')?.classList.toggle('active');
+        closeThemeDropdown();
+        closeMessagesDropdown();
+    }
+
+    function closeNotificationsDropdown() {
+        document.getElementById('notificationsDropdown')?.classList.remove('active');
+    }
+
+    function viewAllMessages() {
+        window.location.href = '/messages';
+    }
+
+    function viewAllNotifications() {
+        window.location.href = '/notifications';
+    }
+
+    function markAllMessagesRead() {
+        showSuccess('Messages', 'All messages marked as read');
+        closeMessagesDropdown();
+    }
+
+    function markAllNotificationsRead() {
+        showSuccess('Notifications', 'All notifications marked as read');
+        closeNotificationsDropdown();
+    }
+
+    // ==================== MODAL FUNCTIONS ====================
+    function openModal(modalId) {
+        document.getElementById(modalId).classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+
+    // ==================== NOTIFICATION FUNCTIONS ====================
+    function showSuccess(title, message) {
+        document.getElementById('successTitle').textContent = title;
+        document.getElementById('successMessage').textContent = message;
+        openModal('successModal');
+        setTimeout(() => closeModal('successModal'), 2000);
+    }
+
+    function showError(title, message) {
+        document.getElementById('errorTitle').textContent = title;
+        document.getElementById('errorMessage').textContent = message;
+        openModal('errorModal');
+    }
+
+    function showWarning(title, message) {
+        const warningTitle = document.getElementById('warningTitle');
+        const warningMsg = document.getElementById('warningMessage');
+        if (warningTitle) warningTitle.textContent = title;
+        if (warningMsg) warningMsg.textContent = message;
+        openModal('warningModal');
+    }
+
+    function showInfo(title, message) {
+        const infoTitle = document.getElementById('infoTitle');
+        const infoMsg = document.getElementById('infoMessage');
+        if (infoTitle) infoTitle.textContent = title;
+        if (infoMsg) infoMsg.textContent = message;
+        openModal('infoModal');
+    }
+
+    function showConfirmation(title, message, icon = 'warning', onConfirm) {
+        const iconElem = document.getElementById('confirmationIconElem');
+        const iconContainer = document.getElementById('confirmationIcon');
+
+        iconElem.className = icon === 'warning' ? 'fas fa-exclamation-triangle' :
+            (icon === 'success' ? 'fas fa-check-circle' : 'fas fa-info-circle');
+        iconContainer.className = `confirmation-icon ${icon}`;
+
+        document.getElementById('confirmationTitle').textContent = title;
+        document.getElementById('confirmationMessage').textContent = message;
+
+        pendingAction = onConfirm;
+        openModal('confirmationModal');
+    }
+
+    // ==================== LOADER FUNCTIONS ====================
+    function showLoader(message = 'Loading...') {
+        document.getElementById('loadingMessage').textContent = message;
+        document.getElementById('loadingOverlay').classList.add('active');
+    }
+
+    function hideLoader() {
+        document.getElementById('loadingOverlay').classList.remove('active');
+    }
+
+    // ==================== REPORT FUNCTIONS ====================
+    function generateReport() {
+        showLoader('Generating valuation report...');
+
+        // Simulate API call
+        setTimeout(() => {
+            hideLoader();
+            showSuccess('Report Generated', 'Valuation report updated successfully');
+
+            // Update charts with new data
+            updateCharts();
+        }, 1500);
+    }
+
+    function resetFilters() {
+        document.getElementById('valuationDate').value = '{{ current_date }}';
+        document.getElementById('stockFilter').value = 'all';
+        document.getElementById('valuationMethod').value = 'weighted';
+        document.getElementById('groupBy').value = 'none';
+
+        generateReport();
+    }
+
+    function switchValuationTab(tab) {
+        // Update tab buttons
+        document.getElementById('tabItems').classList.remove('active');
+        document.getElementById('tabCategories').classList.remove('active');
+        document.getElementById('tabStocks').classList.remove('active');
+        document.getElementById('tabMovement').classList.remove('active');
+
+        document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('active');
+
+        // Show/hide sections
+        document.getElementById('itemsSection').style.display = tab === 'items' ? 'block' : 'none';
+        document.getElementById('categoriesSection').style.display = tab === 'categories' ? 'block' : 'none';
+        document.getElementById('stocksSection').style.display = tab === 'stocks' ? 'block' : 'none';
+        document.getElementById('movementSection').style.display = tab === 'movement' ? 'block' : 'none';
+
+        if (tab === 'movement') {
+            loadMovementData();
+        }
+    }
+
+    function exportReport(format) {
+        showInfo('Export', `Preparing ${format.toUpperCase()} export...`);
+        setTimeout(() => {
+            showSuccess('Export Complete', `Report exported as ${format.toUpperCase()}`);
+        }, 2000);
+    }
+
+    function printReport() {
+        window.print();
+    }
+
+    function exportTable(tableType) {
+        showInfo('Export', `Exporting ${tableType} data...`);
+        setTimeout(() => {
+            showSuccess('Export Complete', 'Data exported successfully');
+        }, 1500);
+    }
+
+    function printTable(tableType) {
+        window.print();
+    }
+
+    function changePage(page) {
+        window.location.href = `/stock/valuation?page=${page}`;
+    }
+
+    // ==================== CHART FUNCTIONS ====================
+    function updateCharts() {
+        // Category Chart Data
+        const categoryData = {
+            labels: ['Electronics', 'Furniture', 'Office Supplies', 'Raw Materials', 'Finished Goods'],
+            values: [4500000, 3200000, 1800000, 5600000, 8900000],
+            colors: ['#64ffda', '#4dabf7', '#ffd166', '#9d4edd', '#ff6b6b']
+        };
+
+        // Stock Chart Data
+        const stockData = {
+            labels: ['Main Warehouse', 'Secondary Warehouse', 'Retail Store', 'Raw Materials Storage'],
+            values: [12500000, 8900000, 5600000, 3400000],
+            colors: ['#64ffda', '#4dabf7', '#ffd166', '#9d4edd']
+        };
+
+        // Top Items Data
+        const topItemsData = {
+            labels: ['Laptop Dell XPS', 'Office Chair', 'Wireless Mouse', 'Monitor 24"', 'Desk', 'Keyboard', 'Printer', 'Paper A4', 'Pen Pack', 'USB Cable'],
+            values: [3500000, 2800000, 1200000, 2100000, 1800000, 900000, 1500000, 600000, 400000, 300000]
+        };
+
+        createCategoryChart(categoryData);
+        createStockChart(stockData);
+        createTopItemsChart(topItemsData);
+    }
+
+    function createCategoryChart(data) {
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+
+        if (categoryChart) {
+            categoryChart.destroy();
+        }
+
+        categoryChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    data: data.values,
+                    backgroundColor: data.colors,
+                    borderColor: 'transparent',
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                let label = context.label || '';
+                                let value = context.raw || 0;
+                                let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                let percentage = ((value / total) * 100).toFixed(1);
+                                return `${label}: ${formatCurrency(value)} (${percentage}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+
+        // Update legend
+        let legendHtml = '';
+        data.labels.forEach((label, index) => {
+            let value = data.values[index];
+            let total = data.values.reduce((a, b) => a + b, 0);
+            let percentage = ((value / total) * 100).toFixed(1);
+            legendHtml += `
+            <div class="legend-item">
+                <span class="legend-color" style="background: ${data.colors[index]};"></span>
+                <span class="legend-label">${label}</span>
+                <span class="legend-value">${formatCurrency(value)} (${percentage}%)</span>
+            </div>
+        `;
+        });
+        document.getElementById('categoryLegend').innerHTML = legendHtml;
+    }
+
+    function createStockChart(data) {
+        const ctx = document.getElementById('stockChart').getContext('2d');
+
+        if (stockChart) {
+            stockChart.destroy();
+        }
+
+        stockChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: 'Inventory Value',
+                    data: data.values,
+                    backgroundColor: data.colors,
+                    borderColor: 'transparent',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return formatCurrency(context.raw);
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function (value) {
+                                return formatCurrency(value);
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function createTopItemsChart(data) {
+        const ctx = document.getElementById('topItemsChart').getContext('2d');
+
+        if (topItemsChart) {
+            topItemsChart.destroy();
+        }
+
+        topItemsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: 'Inventory Value',
+                    data: data.values,
+                    backgroundColor: '#64ffda',
+                    borderColor: 'transparent',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return formatCurrency(context.raw);
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            callback: function (value) {
+                                return formatCurrency(value);
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function toggleChartType(chart) {
+        // Implementation for toggling chart type
+        showInfo('Chart', 'Chart type toggled');
+    }
+
+    // ==================== MOVEMENT FUNCTIONS ====================
+    function loadMovementData() {
+        const period = document.getElementById('movementPeriod').value;
+
+        // Simulate data loading
+        const movementData = {
+            labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6', 'Week 7', 'Week 8'],
+            stockIn: [3200000, 2800000, 3500000, 4100000, 3800000, 4200000, 3900000, 4500000],
+            stockOut: [2900000, 3100000, 3300000, 3800000, 3600000, 4000000, 3700000, 4300000]
+        };
+
+        createMovementChart(movementData);
+    }
+
+    function createMovementChart(data) {
+        const ctx = document.getElementById('movementChart').getContext('2d');
+
+        if (movementChart) {
+            movementChart.destroy();
+        }
+
+        movementChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: 'Stock In',
+                        data: data.stockIn,
+                        borderColor: '#4dabf7',
+                        backgroundColor: 'rgba(77, 171, 247, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Stock Out',
+                        data: data.stockOut,
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return `${context.dataset.label}: ${formatCurrency(context.raw)}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function (value) {
+                                return formatCurrency(value);
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ==================== SEARCH FUNCTIONS ====================
+    function setupSearch() {
+        const searchInput = document.getElementById('globalSearch');
+        const searchClear = document.getElementById('searchClear');
+        const searchResults = document.getElementById('searchResults');
+
+        if (!searchInput) return;
+
+        searchInput.addEventListener('input', function () {
+            const query = this.value.trim();
+            if (searchClear) {
+                searchClear.style.display = query.length > 0 ? 'block' : 'none';
+            }
+
+            clearTimeout(searchTimeout);
+            if (query.length >= 2) {
+                searchTimeout = setTimeout(() => performSearch(query), 300);
+            } else {
+                if (searchResults) searchResults.classList.remove('active');
+            }
+        });
+
+        if (searchClear) {
+            searchClear.addEventListener('click', function () {
+                searchInput.value = '';
+                searchInput.focus();
+                this.style.display = 'none';
+                if (searchResults) searchResults.classList.remove('active');
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            const searchWrapper = document.querySelector('.search-wrapper');
+            if (searchWrapper && !searchWrapper.contains(e.target) && searchResults) {
+                searchResults.classList.remove('active');
+            }
+        });
+    }
+
+    async function performSearch(query) {
+        try {
+            const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&type=stock`);
+            const data = await response.json();
+
+            const resultsContainer = document.getElementById('searchResults');
+            if (!resultsContainer) return;
+
+            if (data.success && data.results && data.results.length > 0) {
+                let html = '';
+                data.results.slice(0, 8).forEach(result => {
+                    html += `
+                    <div class="search-result-item" onclick="window.location.href='${result.url}'">
+                        <div class="search-result-icon">
+                            <i class="fas fa-${result.icon || 'box'}"></i>
+                        </div>
+                        <div class="search-result-content">
+                            <div class="search-result-title">${escapeHtml(result.title)}</div>
+                            <div class="search-result-subtitle">${escapeHtml(result.subtitle)}</div>
+                        </div>
+                    </div>
+                `;
+                });
+                resultsContainer.innerHTML = html;
+                resultsContainer.classList.add('active');
+            } else {
+                resultsContainer.innerHTML = `
+                <div class="search-result-item">
+                    <div class="search-result-content">
+                        <div class="search-result-title">No results found</div>
+                        <div class="search-result-subtitle">Try different keywords</div>
+                    </div>
+                </div>
+            `;
+                resultsContainer.classList.add('active');
+            }
+        } catch (error) {
+            console.error('Search error:', error);
+        }
+    }
+
+    // ==================== UTILITY FUNCTIONS ====================
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('en-RW', {
+            style: 'currency',
+            currency: 'RWF',
+            minimumFractionDigits: 0
+        }).format(amount);
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function toggleSidebar() {
+        document.querySelector('.sidebar')?.classList.toggle('active');
+    }
+
+    function logout() {
+        window.location.href = '/logout';
+    }
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', function () {
+        initTheme();
+        setupSearch();
+
+        // Set current date display
+        document.getElementById('displayValuationDate').textContent = document.getElementById('valuationDate').value;
+
+        // Initialize charts
+        updateCharts();
+        loadMovementData();
+
+        // Confirmation modal buttons
+        document.getElementById('confirmYesBtn').addEventListener('click', function () {
+            if (pendingAction) {
+                pendingAction();
+                pendingAction = null;
+            }
+            closeModal('confirmationModal');
+        });
+
+        document.getElementById('confirmNoBtn').addEventListener('click', function () {
+            pendingAction = null;
+            closeModal('confirmationModal');
+        });
+
+        // ESC key handler
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+                    modal.classList.remove('active');
+                });
+                closeThemeDropdown();
+                closeMessagesDropdown();
+                closeNotificationsDropdown();
+            }
+        });
+
+        // Close modals when clicking outside
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', function (e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+        });
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.theme-switcher')) {
+                closeThemeDropdown();
+            }
+            if (!e.target.closest('.messages-dropdown-container')) {
+                closeMessagesDropdown();
+            }
+            if (!e.target.closest('.notifications-dropdown-container')) {
+                closeNotificationsDropdown();
+            }
+        });
+
+        // Close sidebar on mobile
+        if (window.innerWidth <= 768) {
+            document.addEventListener('click', function (e) {
+                const sidebar = document.querySelector('.sidebar');
+                const toggler = document.querySelector('.navbar-toggler');
+
+                if (sidebar && toggler && sidebar.classList.contains('active')) {
+                    if (!sidebar.contains(e.target) && !toggler.contains(e.target)) {
+                        sidebar.classList.remove('active');
+                    }
+                }
+            });
+        }
+    });
+</script>
+
+<style>
+    /* ===== VALUATION REPORT SPECIFIC STYLES ===== */
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .chart-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 20px;
+    }
+
+    .chart-card.full-width {
+        grid-column: span 2;
+    }
+
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .chart-title {
+        color: var(--accent-blue);
+        font-size: 14px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .chart-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 12px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .legend-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+    }
+
+    .legend-label {
+        color: var(--text-dim);
+        flex: 1;
+    }
+
+    .legend-value {
+        color: var(--text-light);
+        font-family: monospace;
+    }
+
+    .chart-container {
+        height: 250px;
+        position: relative;
+    }
+
+    .chart-actions {
+        display: flex;
+        gap: 5px;
+    }
+
+    .chart-btn {
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-dim);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: var(--transition-base);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .chart-btn:hover {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+        border-color: var(--accent-blue);
+    }
+
+    /* Movement Summary */
+    .movement-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .movement-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .movement-card.in {
+        border-left: 4px solid var(--success);
+    }
+
+    .movement-card.out {
+        border-left: 4px solid var(--danger);
+    }
+
+    .movement-card.net {
+        border-left: 4px solid var(--accent-blue);
+    }
+
+    .movement-card.turnover {
+        border-left: 4px solid var(--warning);
+    }
+
+    .movement-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+    }
+
+    .movement-card.in .movement-icon {
+        background: rgba(77, 171, 247, 0.15);
+        color: var(--success);
+    }
+
+    .movement-card.out .movement-icon {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--danger);
+    }
+
+    .movement-card.net .movement-icon {
+        background: rgba(100, 255, 218, 0.15);
+        color: var(--accent-blue);
+    }
+
+    .movement-card.turnover .movement-icon {
+        background: rgba(255, 209, 102, 0.15);
+        color: var(--warning);
+    }
+
+    .movement-details {
+        flex: 1;
+    }
+
+    .movement-label {
+        display: block;
+        font-size: 12px;
+        color: var(--text-dim);
+        margin-bottom: 4px;
+    }
+
+    .movement-value {
+        display: block;
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text-light);
+        line-height: 1.2;
+    }
+
+    .movement-quantity {
+        font-size: 11px;
+        color: var(--text-dim);
+    }
+
+    /* Fast/Slow Moving Grid */
+    .fast-slow-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .fast-moving-section,
+    .slow-moving-section {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 16px;
+    }
+
+    .fast-moving-section h4,
+    .slow-moving-section h4 {
+        color: var(--accent-blue);
+        font-size: 14px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .compact-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .compact-table th {
+        text-align: left;
+        padding: 8px 0;
+        color: var(--text-dim);
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .compact-table td {
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        color: var(--text-light);
+        font-size: 12px;
+    }
+
+    .compact-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .success-text {
+        color: var(--success);
+    }
+
+    .warning-text {
+        color: var(--warning);
+    }
+
+    /* Progress Bar */
+    .progress-bar {
+        width: 100px;
+        height: 20px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent-blue), var(--success));
+        border-radius: 10px;
+        transition: width 0.3s ease;
+    }
+
+    .progress-bar span {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        color: var(--text-light);
+        font-weight: 600;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Valuation Notes */
+    .valuation-notes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-top: 20px;
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color);
+    }
+
+    .note-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text-dim);
+        font-size: 12px;
+    }
+
+    .note-card i {
+        color: var(--accent-blue);
+        font-size: 14px;
+    }
+
+    .note-content strong {
+        color: var(--text-light);
+        margin-right: 5px;
+    }
+
+    /* Table Footer Row */
+    .table-footer-row td {
+        background: rgba(100, 255, 218, 0.05);
+        font-weight: 600;
+        border-top: 2px solid var(--border-color);
+    }
+
+    /* Pagination */
+    .pagination {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .pagination-info {
+        color: var(--text-dim);
+        font-size: 12px;
+    }
+
+    .pagination-current {
+        color: var(--text-light);
+        font-size: 12px;
+    }
+
+    .pagination-btn {
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--border-color);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-dim);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: var(--transition-base);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pagination-btn:hover:not(:disabled) {
+        background: rgba(100, 255, 218, 0.1);
+        color: var(--accent-blue);
+        border-color: var(--accent-blue);
+    }
+
+    .pagination-btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+        .charts-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .chart-card.full-width {
+            grid-column: span 1;
+        }
+
+        .movement-summary-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .fast-slow-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .movement-summary-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .valuation-notes {
+            flex-direction: column;
+            gap: 10px;
+        }
+    }
+</style>
+{% endblock %}

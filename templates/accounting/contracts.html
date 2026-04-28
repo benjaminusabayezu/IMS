@@ -1,0 +1,2334 @@
+{% extends "stock/stock_base.html" %}
+
+{% block content %}
+<style>
+/* ===== CONTRACTS PAGE WITH RECEIPT-LIKE STYLING ===== */
+
+/* Page Header - Receipt-like gradient */
+.page-header {
+    margin-bottom: 24px;
+}
+
+.page-title-wrapper {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    padding: 20px 24px;
+    border-radius: var(--border-radius-md);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    transition: var(--transition);
+    box-shadow: 0 4px 20px rgba(37, 99, 235, 0.2);
+}
+
+.page-title-wrapper:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(37, 99, 235, 0.3);
+}
+
+.page-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+}
+
+.page-title i {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 28px;
+}
+
+.welcome-subtext {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.action-buttons-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: var(--border-radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.btn-primary {
+    background: #2563eb;
+    color: white;
+    font-weight: 600;
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+}
+
+.btn-success {
+    background: #10b981;
+    color: white;
+}
+
+.btn-success:hover {
+    background: #059669;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.btn-warning {
+    background: #f59e0b;
+    color: white;
+}
+
+.btn-warning:hover {
+    background: #d97706;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.btn-info {
+    background: #3b82f6;
+    color: white;
+}
+
+.btn-info:hover {
+    background: #2563eb;
+    transform: translateY(-2px);
+}
+
+.btn.small {
+    padding: 4px 10px;
+    font-size: 11px;
+}
+
+/* Stats Cards - Receipt-like */
+.stats-grid.four-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 20px;
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--card-shadow);
+    border-color: #2563eb;
+}
+
+.stat-card .stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.stat-card .stat-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--border-radius-sm);
+    font-size: 20px;
+}
+
+.stat-card .stat-icon.total {
+    background: rgba(37, 99, 235, 0.1);
+    color: #3b82f6;
+}
+
+.stat-card .stat-icon.active {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+}
+
+.stat-card .stat-icon.expiring {
+    background: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+}
+
+.stat-card .stat-icon.value {
+    background: rgba(124, 58, 237, 0.1);
+    color: #8b5cf6;
+}
+
+.stat-card .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-light);
+    line-height: 1.2;
+}
+
+.stat-card .stat-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-card .stat-trend {
+    font-size: 11px;
+    padding: 4px 10px;
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border-radius: 30px;
+    font-weight: 600;
+}
+
+/* Filters Section */
+.filters-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 20px;
+    margin-bottom: 20px;
+    transition: var(--transition);
+}
+
+.filters-section:hover {
+    border-color: #2563eb;
+    box-shadow: var(--card-shadow);
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.filter-group {
+    position: relative;
+}
+
+.filter-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #2563eb;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.filter-label i {
+    margin-right: 5px;
+    font-size: 11px;
+}
+
+.filter-input-wrapper {
+    position: relative;
+}
+
+.filter-input-wrapper .input-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 13px;
+    z-index: 1;
+}
+
+.filter-input {
+    width: 100%;
+    padding: 10px 12px 10px 36px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    color: var(--text-light);
+    font-size: 13px;
+    transition: var(--transition);
+}
+
+.filter-select {
+    width: 100%;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    color: var(--text-light);
+    font-size: 13px;
+    cursor: pointer;
+    transition: var(--transition);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238892b0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px;
+}
+
+.filter-select option {
+    background: var(--card-bg);
+    color: var(--text-light);
+}
+
+.filter-input:focus,
+.filter-select:focus {
+    border-color: #2563eb;
+    outline: none;
+    background: rgba(37, 99, 235, 0.05);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.filter-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    border-top: 1px solid var(--border-color);
+    padding-top: 16px;
+}
+
+/* Active Filters */
+.active-filters {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.active-filters-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1;
+}
+
+.active-filter-badge {
+    background: rgba(37, 99, 235, 0.1);
+    border: 1px solid var(--border-color);
+    color: #2563eb;
+    padding: 5px 10px;
+    border-radius: 30px;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+}
+
+.active-filter-badge i {
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--text-dim);
+    transition: var(--transition);
+}
+
+.active-filter-badge i:hover {
+    color: var(--danger);
+}
+
+.clear-filters-btn {
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-dim);
+    padding: 5px 12px;
+    border-radius: 30px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.clear-filters-btn:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border-color: #ef4444;
+}
+
+/* Content Section */
+.content-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 20px;
+    transition: var(--transition);
+    margin-bottom: 24px;
+}
+
+.content-section:hover {
+    border-color: #2563eb;
+    box-shadow: var(--card-shadow);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section-title i {
+    color: #2563eb;
+}
+
+.item-count-badge {
+    background: rgba(37, 99, 235, 0.1);
+    color: #2563eb;
+    padding: 2px 10px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.section-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* Table Styles - Receipt-like */
+.table-responsive {
+    overflow-x: auto;
+    margin-bottom: 16px;
+    border-radius: var(--border-radius-sm);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1200px;
+}
+
+.data-table thead th {
+    padding: 14px 12px;
+    text-align: left;
+    color: var(--text-dim);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), rgba(124, 58, 237, 0.05));
+    border-bottom: 1px solid var(--border-color);
+}
+
+.data-table tbody td {
+    padding: 14px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    color: var(--text-light);
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+.data-table tbody tr {
+    transition: var(--transition);
+}
+
+.data-table tbody tr:hover {
+    background: rgba(37, 99, 235, 0.03);
+}
+
+.mono {
+    font-family: 'Courier New', monospace;
+    font-weight: 500;
+}
+
+.total-value {
+    font-weight: 600;
+    color: #10b981;
+}
+
+/* Type Badge */
+.type-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 30px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.type-sales {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.type-purchase {
+    background: rgba(37, 99, 235, 0.15);
+    color: #3b82f6;
+    border: 1px solid rgba(37, 99, 235, 0.3);
+}
+
+.type-service {
+    background: rgba(124, 58, 237, 0.15);
+    color: #8b5cf6;
+    border: 1px solid rgba(124, 58, 237, 0.3);
+}
+
+.type-lease {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.type-employment {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.type-other {
+    background: rgba(136, 146, 176, 0.15);
+    color: var(--text-dim);
+    border: 1px solid rgba(136, 146, 176, 0.3);
+}
+
+/* Status Badge */
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 30px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-badge.draft {
+    background: rgba(136, 146, 176, 0.15);
+    color: var(--text-dim);
+    border: 1px solid rgba(136, 146, 176, 0.3);
+}
+
+.status-badge.active {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.status-badge.expired {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.status-badge.terminated {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* Expiring Soon Badge */
+.expiring-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 30px;
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    margin-left: 5px;
+}
+
+.warning-text {
+    color: #f59e0b;
+    font-weight: 600;
+}
+
+/* Action Buttons */
+.action-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.action-btn {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+}
+
+.action-btn:hover {
+    transform: translateY(-1px);
+}
+
+.action-btn.view:hover {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border-color: #10b981;
+}
+
+.action-btn.download:hover {
+    background: rgba(37, 99, 235, 0.15);
+    color: #3b82f6;
+    border-color: #3b82f6;
+}
+
+.action-btn.print:hover {
+    background: rgba(124, 58, 237, 0.15);
+    color: #8b5cf6;
+    border-color: #8b5cf6;
+}
+
+.action-btn.edit:hover {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+    border-color: #f59e0b;
+}
+
+.action-btn.delete:hover {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+    border-color: #ef4444;
+}
+
+/* Table Footer */
+.table-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+}
+
+.pagination-info {
+    color: var(--text-dim);
+    font-size: 12px;
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pagination-current {
+    color: var(--text-light);
+    font-size: 12px;
+    padding: 0 8px;
+}
+
+.pagination-btn {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pagination-btn:hover:not(:disabled) {
+    background: rgba(37, 99, 235, 0.1);
+    color: #3b82f6;
+    border-color: #3b82f6;
+}
+
+.pagination-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+}
+
+.empty-state i {
+    font-size: 48px;
+    margin-bottom: 16px;
+    color: var(--border-color);
+}
+
+.empty-state h3 {
+    font-size: 18px;
+    margin-bottom: 8px;
+    color: var(--text-light);
+}
+
+.empty-state p {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+}
+
+.empty-state.small {
+    padding: 40px 20px;
+}
+
+.empty-state.small i {
+    font-size: 32px;
+}
+
+.empty-state-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+/* Loading Spinner */
+.loading-spinner {
+    border: 3px solid rgba(255,255,255,0.1);
+    border-top-color: #3b82f6;
+    border-right-color: #8b5cf6;
+    width: 40px;
+    height: 40px;
+    animation: spin 0.8s linear infinite;
+    margin: 20px auto;
+    border-radius: 50%;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Form Elements - Receipt-like */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2563eb;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    color: var(--text-light);
+    font-size: 13px;
+    transition: var(--transition);
+}
+
+.form-control:focus {
+    border-color: #2563eb;
+    outline: none;
+    background: rgba(37, 99, 235, 0.05);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+textarea.form-control {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.required {
+    color: #ef4444;
+    margin-left: 2px;
+}
+
+/* Modal Header - Receipt-like */
+.modal-header {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: white;
+    padding: 18px 22px;
+    border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-title {
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.modal-title i {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.modal-close {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    cursor: pointer;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--border-radius-sm);
+    font-size: 16px;
+    transition: var(--transition);
+}
+
+.modal-close:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.1);
+}
+
+.modal-body {
+    padding: 22px;
+    background: var(--card-bg);
+}
+
+.modal-footer {
+    padding: 18px 22px;
+    border-top: 1px solid var(--border-color);
+    background: var(--card-bg);
+    border-radius: 0 0 var(--border-radius-md) var(--border-radius-md);
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+/* Confirmation Icon */
+.confirmation-icon {
+    width: 70px;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--border-radius-sm);
+    margin: 0 auto 20px;
+    font-size: 32px;
+}
+
+.confirmation-icon.warning {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+}
+
+.confirmation-icon.success {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+}
+
+.confirmation-icon.info {
+    background: rgba(37, 99, 235, 0.15);
+    color: #3b82f6;
+}
+
+.confirmation-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-light);
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.confirmation-message {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    text-align: center;
+    line-height: 1.6;
+}
+
+/* Contract View Modal */
+.contract-view {
+    padding: 10px;
+}
+
+.contract-view h3 {
+    color: #2563eb;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.contract-view p {
+    margin: 12px 0;
+    color: var(--text-dim);
+    font-size: 13px;
+}
+
+.contract-view p strong {
+    color: var(--text-light);
+    width: 120px;
+    display: inline-block;
+}
+
+.contract-details {
+    background: rgba(255, 255, 255, 0.02);
+    padding: 20px;
+    border-radius: var(--border-radius-sm);
+    margin-top: 15px;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+    .stats-grid.four-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .filter-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 992px) {
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .stats-grid.four-cards {
+        grid-template-columns: 1fr;
+    }
+    
+    .page-title-wrapper {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .action-buttons-group {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    
+    .section-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    
+    .table-footer {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 480px) {
+    .filter-actions {
+        flex-direction: column;
+    }
+    
+    .filter-actions .btn {
+        width: 100%;
+    }
+    
+    .action-buttons-group {
+        flex-direction: column;
+    }
+    
+    .action-buttons-group .btn {
+        width: 100%;
+    }
+    
+    .section-actions {
+        flex-direction: column;
+    }
+    
+    .section-actions .btn {
+        width: 100%;
+    }
+    
+    .data-table {
+        min-width: 1100px;
+    }
+}
+
+/* Light Theme Adjustments */
+[data-theme="light"] .stat-card {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+}
+
+[data-theme="light"] .stat-card .stat-value {
+    color: #1e293b;
+}
+
+[data-theme="light"] .filter-input,
+[data-theme="light"] .filter-select {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    color: #1e293b;
+}
+
+[data-theme="light"] .filter-select option {
+    background: #ffffff;
+    color: #1e293b;
+}
+
+[data-theme="light"] .action-btn {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    color: #64748b;
+}
+
+[data-theme="light"] .data-table tbody tr:hover {
+    background: #f1f5f9;
+}
+
+[data-theme="light"] .data-table tbody td {
+    color: #334155;
+    border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .data-table thead th {
+    background: #f8fafc;
+    color: #475569;
+}
+
+[data-theme="light"] .form-control {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    color: #1e293b;
+}
+</style>
+
+<!-- ===== PAGE HEADER ===== -->
+<div class="page-header">
+    <div class="page-title-wrapper">
+        <div>
+            <h1 class="page-title">
+                <i class="fas fa-file-signature"></i>
+                Contracts Management
+            </h1>
+            <div class="welcome-subtext">
+                <i class="fas fa-calendar-alt"></i> {{ now.strftime('%B %d, %Y') if now else utc_now().strftime('%B %d, %Y') }}
+            </div>
+        </div>
+        <div class="action-buttons-group">
+            <button class="btn btn-primary" onclick="openCreateContractModal()">
+                <i class="fas fa-plus-circle"></i> New Contract
+            </button>
+            <button class="btn btn-secondary" onclick="exportContracts()">
+                <i class="fas fa-download"></i> Export
+            </button>
+            <button class="btn btn-secondary" onclick="window.location.reload()">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== STATS CARDS ===== -->
+<div class="stats-grid four-cards">
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon total">
+                <i class="fas fa-file-contract"></i>
+            </div>
+            <span class="stat-trend">Total</span>
+        </div>
+        <div class="stat-value">{{ stats.total_contracts if stats and stats.total_contracts is defined else 0 }}</div>
+        <div class="stat-label">Total Contracts</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon active">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <span class="stat-trend">Active</span>
+        </div>
+        <div class="stat-value">{{ stats.active_contracts if stats and stats.active_contracts is defined else 0 }}</div>
+        <div class="stat-label">Active Contracts</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon expiring">
+                <i class="fas fa-hourglass-half"></i>
+            </div>
+            <span class="stat-trend">Expiring Soon</span>
+        </div>
+        <div class="stat-value">{{ stats.expiring_contracts if stats and stats.expiring_contracts is defined else 0 }}</div>
+        <div class="stat-label">Within 30 Days</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon value">
+                <i class="fas fa-coins"></i>
+            </div>
+            <span class="stat-trend">Total Value</span>
+        </div>
+        <div class="stat-value">{{ format_currency(stats.total_value) if stats and stats.total_value is defined else format_currency(0) }}</div>
+        <div class="stat-label">Contract Value</div>
+    </div>
+</div>
+
+<!-- ===== FILTERS SECTION ===== -->
+<div class="filters-section" id="filtersSection">
+    <div class="filter-grid">
+        <div class="filter-group">
+            <label class="filter-label"><i class="fas fa-search"></i> Search</label>
+            <div class="filter-input-wrapper">
+                <i class="fas fa-search input-icon"></i>
+                <input type="text" class="filter-input" id="searchInput" placeholder="Contract #, Party, Title..." value="{{ search_term|default('') }}">
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label"><i class="fas fa-tag"></i> Type</label>
+            <select class="filter-select" id="typeFilter">
+                <option value="">All Types</option>
+                <option value="sales" {{ 'selected' if type_filter == 'sales' else '' }}>Sales</option>
+                <option value="purchase" {{ 'selected' if type_filter == 'purchase' else '' }}>Purchase</option>
+                <option value="service" {{ 'selected' if type_filter == 'service' else '' }}>Service</option>
+                <option value="lease" {{ 'selected' if type_filter == 'lease' else '' }}>Lease</option>
+                <option value="employment" {{ 'selected' if type_filter == 'employment' else '' }}>Employment</option>
+                <option value="other" {{ 'selected' if type_filter == 'other' else '' }}>Other</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label"><i class="fas fa-circle"></i> Status</label>
+            <select class="filter-select" id="statusFilter">
+                <option value="">All Statuses</option>
+                <option value="draft" {{ 'selected' if status_filter == 'draft' else '' }}>Draft</option>
+                <option value="active" {{ 'selected' if status_filter == 'active' else '' }}>Active</option>
+                <option value="expired" {{ 'selected' if status_filter == 'expired' else '' }}>Expired</option>
+                <option value="terminated" {{ 'selected' if status_filter == 'terminated' else '' }}>Terminated</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label"><i class="fas fa-calendar-alt"></i> From Date</label>
+            <input type="date" class="filter-input" id="fromDate" value="{{ from_date|default('') }}">
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label"><i class="fas fa-calendar-alt"></i> To Date</label>
+            <input type="date" class="filter-input" id="toDate" value="{{ to_date|default('') }}">
+        </div>
+    </div>
+
+    <div class="filter-actions">
+        <button class="btn btn-secondary" onclick="resetFilters()">
+            <i class="fas fa-undo-alt"></i> Reset
+        </button>
+        <button class="btn btn-primary" onclick="applyFilters()">
+            <i class="fas fa-filter"></i> Apply Filters
+        </button>
+    </div>
+</div>
+
+<!-- ===== ACTIVE FILTERS ===== -->
+{% if active_filters is defined and active_filters %}
+<div class="active-filters">
+    <div class="active-filters-list">
+        {% if active_filters.search %}
+        <span class="active-filter-badge">
+            Search: "{{ active_filters.search }}" <i class="fas fa-times" onclick="removeFilter('search')"></i>
+        </span>
+        {% endif %}
+        {% if active_filters.type %}
+        <span class="active-filter-badge">
+            Type: {{ active_filters.type|title }} <i class="fas fa-times" onclick="removeFilter('type')"></i>
+        </span>
+        {% endif %}
+        {% if active_filters.status %}
+        <span class="active-filter-badge">
+            Status: {{ active_filters.status|title }} <i class="fas fa-times" onclick="removeFilter('status')"></i>
+        </span>
+        {% endif %}
+        {% if active_filters.from_date %}
+        <span class="active-filter-badge">
+            From: {{ active_filters.from_date }} <i class="fas fa-times" onclick="removeFilter('from_date')"></i>
+        </span>
+        {% endif %}
+        {% if active_filters.to_date %}
+        <span class="active-filter-badge">
+            To: {{ active_filters.to_date }} <i class="fas fa-times" onclick="removeFilter('to_date')"></i>
+        </span>
+        {% endif %}
+    </div>
+    <button class="clear-filters-btn" onclick="clearAllFilters()">
+        <i class="fas fa-times-circle"></i> Clear All
+    </button>
+</div>
+{% endif %}
+
+<!-- ===== CONTRACTS TABLE ===== -->
+<div class="content-section">
+    <div class="section-header">
+        <div class="section-title">
+            <i class="fas fa-file-signature"></i>
+            All Contracts
+            <span class="item-count-badge">{{ total_contracts|default(0) }}</span>
+        </div>
+        <div class="section-actions">
+            <button class="btn btn-secondary small" onclick="refreshTable()">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+            <button class="btn btn-secondary small" onclick="toggleColumns()">
+                <i class="fas fa-columns"></i> Columns
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="contractsTable">
+            <thead>
+                <tr>
+                    <th>Contract #</th>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Party</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Status</th>
+                    <th>Value</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="contractsTableBody">
+                {% if contracts and contracts|length > 0 %}
+                    {% for contract in contracts %}
+                    <tr id="contract-row-{{ contract.id }}" class="contract-row {{ 'expiring-soon' if contract.is_expiring_soon else '' }}">
+                        <td>
+                            <span class="mono">{{ contract.contract_number }}</span>
+                            {% if contract.is_expiring_soon %}
+                            <span class="expiring-badge">
+                                <i class="fas fa-exclamation-triangle"></i> Expiring Soon
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ contract.title }}</strong>
+                            {% if contract.description %}
+                            <div class="item-description">{{ contract.description|truncate(30) }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="type-badge type-{{ contract.contract_type }}">
+                                {{ contract.contract_type|upper }}
+                            </span>
+                        </td>
+                        <td>
+                            {{ contract.party_name }}
+                            {% if contract.party_contact %}
+                            <div class="item-description">{{ contract.party_contact }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ contract.start_date.strftime('%Y-%m-%d') if contract.start_date else '—' }}</td>
+                        <td class="{{ 'warning-text' if contract.is_expiring_soon else '' }}">
+                            {{ contract.end_date.strftime('%Y-%m-%d') if contract.end_date else '—' }}
+                            {% if contract.is_expiring_soon %}
+                            <i class="fas fa-exclamation-triangle warning-text" title="Expiring soon"></i>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge {{ contract.status }}">
+                                {{ contract.status|upper }}
+                            </span>
+                        </td>
+                        <td class="total-value">{{ format_currency(contract.total_value) }}</td>
+                        <td>
+                            {{ get_time_ago(contract.created_at) }}
+                            <div class="item-description">by {{ contract.creator_name|default('System') }}</div>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn view" onclick="viewContract({{ contract.id }})" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn download" onclick="downloadContract({{ contract.id }})" title="Download PDF">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                                <button class="action-btn print" onclick="printContract({{ contract.id }})" title="Print">
+                                    <i class="fas fa-print"></i>
+                                </button>
+                                <button class="action-btn edit" onclick="editContract({{ contract.id }})" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="action-btn delete" onclick="deleteContract({{ contract.id }})" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="10">
+                            <div class="empty-state">
+                                <i class="fas fa-file-signature"></i>
+                                <h3>No Contracts Found</h3>
+                                <p>Get started by creating your first contract.</p>
+                                <div class="empty-state-actions">
+                                    <button class="btn btn-primary" onclick="openCreateContractModal()">
+                                        <i class="fas fa-plus-circle"></i> Create Contract
+                                    </button>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Table Footer with Pagination -->
+    {% if total_pages is defined and total_pages > 1 %}
+    <div class="table-footer">
+        <div class="pagination-info">
+            Showing {{ ((current_page|default(1) - 1) * per_page|default(20) + 1) }} to 
+            {{ min(current_page|default(1) * per_page|default(20), total_contracts|default(0)) }} of 
+            {{ total_contracts|default(0) }} contracts
+        </div>
+        <div class="pagination">
+            <button class="pagination-btn" onclick="changePage({{ current_page|default(1) - 1 }})" 
+                    {{ 'disabled' if current_page|default(1) <= 1 else '' }}>
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <span class="pagination-current">Page {{ current_page|default(1) }} of {{ total_pages|default(1) }}</span>
+            <button class="pagination-btn" onclick="changePage({{ current_page|default(1) + 1 }})" 
+                    {{ 'disabled' if current_page|default(1) >= total_pages|default(1) else '' }}>
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ===== CREATE CONTRACT MODAL ===== -->
+<div id="createContractModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-header">
+            <h2 class="modal-title">
+                <i class="fas fa-file-signature"></i>
+                Create New Contract
+            </h2>
+            <button class="modal-close" onclick="closeModal('createContractModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <form id="createContractForm" onsubmit="event.preventDefault(); saveContract();">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">
+                            Contract Number <span class="required">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="contract_number" 
+                               placeholder="CTR-YYYYMMDD-XXXX" value="CTR-{{ now.strftime('%Y%m%d') if now else '' }}-{{ range(1000, 9999)|random }}">
+                        <div class="item-description">Leave empty to auto-generate</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">
+                            Contract Title <span class="required">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="title" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">
+                            Contract Type <span class="required">*</span>
+                        </label>
+                        <select class="form-control" id="contract_type" required>
+                            <option value="sales">Sales Contract</option>
+                            <option value="purchase">Purchase Contract</option>
+                            <option value="service">Service Agreement</option>
+                            <option value="lease">Lease Agreement</option>
+                            <option value="employment">Employment Contract</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">
+                            Party Name <span class="required">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="party_name" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Party Contact</label>
+                    <input type="text" class="form-control" id="party_contact" placeholder="Phone, Email, etc.">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">
+                            Start Date <span class="required">*</span>
+                        </label>
+                        <input type="date" class="form-control" id="start_date" value="{{ today_date|default(now.strftime('%Y-%m-%d') if now else '') }}" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="end_date">
+                        <div class="item-description">Leave empty for open-ended</div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">
+                            Total Value <span class="required">*</span>
+                        </label>
+                        <div style="display: flex; gap: 8px;">
+                            <select class="form-control" id="currency" style="width: 80px;">
+                                <option value="RWF">RWF</option>
+                                <option value="USD">USD</option>
+                                <option value="EUR">EUR</option>
+                            </select>
+                            <input type="number" class="form-control" id="total_value" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select class="form-control" id="status">
+                            <option value="draft">Draft</option>
+                            <option value="active">Active</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" id="description" rows="3" placeholder="Brief description of the contract"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" id="notes" rows="3" placeholder="Additional notes or terms"></textarea>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('createContractModal')">
+                <i class="fas fa-times"></i> Cancel
+            </button>
+            <button class="btn btn-primary" onclick="saveContract()">
+                <i class="fas fa-save"></i> Create Contract
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== VIEW CONTRACT MODAL ===== -->
+<div id="viewContractModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-header">
+            <h2 class="modal-title">
+                <i class="fas fa-file-signature"></i>
+                Contract Details
+            </h2>
+            <button class="modal-close" onclick="closeModal('viewContractModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <div id="contractDetails" class="contract-view">
+                <div style="text-align: center; padding: 40px;">
+                    <div class="loading-spinner"></div>
+                    <p>Loading contract details...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('viewContractModal')">
+                <i class="fas fa-times"></i> Close
+            </button>
+            <button class="btn btn-primary" onclick="downloadCurrentContract()">
+                <i class="fas fa-download"></i> Download PDF
+            </button>
+            <button class="btn btn-info" onclick="printCurrentContract()">
+                <i class="fas fa-print"></i> Print
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== DELETE CONFIRMATION MODAL ===== -->
+<div id="deleteContractModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header">
+            <h2 class="modal-title">
+                <i class="fas fa-trash-alt"></i>
+                Delete Contract
+            </h2>
+            <button class="modal-close" onclick="closeModal('deleteContractModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <div class="confirmation-icon warning">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 class="confirmation-title">Are you sure?</h3>
+            <p class="confirmation-message" id="deleteContractMessage">
+                This action cannot be undone. This will permanently delete the contract.
+            </p>
+        </div>
+
+        <div class="modal-footer center">
+            <button class="btn btn-secondary" onclick="closeModal('deleteContractModal')">
+                <i class="fas fa-times"></i> Cancel
+            </button>
+            <button class="btn btn-danger" onclick="confirmDeleteContract()">
+                <i class="fas fa-trash"></i> Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== SUCCESS MODAL ===== -->
+<div id="successModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content" style="max-width: 450px;">
+        <div class="modal-header" style="background: linear-gradient(135deg, #10b981, #059669);">
+            <h2 class="modal-title">
+                <i class="fas fa-check-circle"></i>
+                Success
+            </h2>
+            <button class="modal-close" onclick="closeModal('successModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <div class="confirmation-icon success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="successTitle">Success!</h3>
+            <p class="confirmation-message" id="successMessage">Operation completed successfully.</p>
+        </div>
+
+        <div class="modal-footer center">
+            <button class="btn btn-primary" onclick="closeModal('successModal')">
+                <i class="fas fa-check"></i> OK
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== ERROR MODAL ===== -->
+<div id="errorModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content" style="max-width: 450px;">
+        <div class="modal-header" style="background: linear-gradient(135deg, #ef4444, #dc2626);">
+            <h2 class="modal-title">
+                <i class="fas fa-exclamation-circle"></i>
+                Error
+            </h2>
+            <button class="modal-close" onclick="closeModal('errorModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="modal-body">
+            <div class="confirmation-icon error">
+                <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <h3 class="confirmation-title" id="errorTitle">Error!</h3>
+            <p class="confirmation-message" id="errorMessage">An error occurred. Please try again.</p>
+        </div>
+
+        <div class="modal-footer center">
+            <button class="btn btn-primary" onclick="closeModal('errorModal')">
+                <i class="fas fa-check"></i> OK
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==================== GLOBAL VARIABLES ====================
+let currentContractId = null;
+let currentPage = {{ current_page|default(1) }};
+let totalPages = {{ total_pages|default(1) }};
+let totalContracts = {{ total_contracts|default(0) }};
+let contractsData = {{ contracts_data|tojson|safe if contracts_data else '[]' }};
+
+// ==================== DOCUMENT READY ====================
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Contracts page loaded');
+    console.log('Current Page:', currentPage);
+    console.log('Total Pages:', totalPages);
+    console.log('Total Contracts:', totalContracts);
+    console.log('Contracts Data:', contractsData);
+    
+    // Initialize page
+    updatePaginationInfo();
+    highlightCurrentPage();
+    
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Ctrl+N for new contract
+        if (e.ctrlKey && e.key === 'n') {
+            e.preventDefault();
+            openCreateContractModal();
+        }
+        // Ctrl+F for focus search
+        if (e.ctrlKey && e.key === 'f') {
+            e.preventDefault();
+            document.getElementById('globalSearch')?.focus();
+        }
+        // Escape to close modals
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.style.display = 'none';
+            });
+            document.body.style.overflow = 'auto';
+        }
+    });
+    
+    // Load filter values from URL
+    loadFiltersFromURL();
+});
+
+// ==================== PAGE NAVIGATION ====================
+function updatePaginationInfo() {
+    const paginationInfo = document.querySelector('.pagination-info');
+    if (paginationInfo) {
+        const start = ((currentPage - 1) * {{ per_page|default(20) }} + 1);
+        const end = Math.min(currentPage * {{ per_page|default(20) }}, totalContracts);
+        paginationInfo.innerHTML = `Showing ${start} to ${end} of ${totalContracts} contracts`;
+    }
+    
+    // Update pagination buttons
+    const prevBtn = document.querySelector('.pagination-btn:first-child');
+    const nextBtn = document.querySelector('.pagination-btn:last-child');
+    const pageSpan = document.querySelector('.pagination-current');
+    
+    if (prevBtn) {
+        if (currentPage <= 1) {
+            prevBtn.disabled = true;
+        } else {
+            prevBtn.disabled = false;
+        }
+    }
+    
+    if (nextBtn) {
+        if (currentPage >= totalPages) {
+            nextBtn.disabled = true;
+        } else {
+            nextBtn.disabled = false;
+        }
+    }
+    
+    if (pageSpan) {
+        pageSpan.textContent = `Page ${currentPage} of ${totalPages}`;
+    }
+}
+
+function highlightCurrentPage() {
+    // Highlight current page in any navigation elements
+    const pageLinks = document.querySelectorAll('.page-link');
+    pageLinks.forEach(link => {
+        const page = parseInt(link.getAttribute('data-page'));
+        if (page === currentPage) {
+            link.classList.add('active');
+        } else {
+            link.classList.remove('active');
+        }
+    });
+}
+
+function changePage(page) {
+    if (page < 1 || page > totalPages) return;
+    
+    // Get current URL parameters
+    const params = new URLSearchParams(window.location.search);
+    params.set('page', page);
+    
+    // Preserve existing filters
+    const search = document.getElementById('searchInput')?.value;
+    const type = document.getElementById('typeFilter')?.value;
+    const status = document.getElementById('statusFilter')?.value;
+    const fromDate = document.getElementById('fromDate')?.value;
+    const toDate = document.getElementById('toDate')?.value;
+    
+    if (search) params.set('search', search);
+    if (type) params.set('type', type);
+    if (status) params.set('status', status);
+    if (fromDate) params.set('from_date', fromDate);
+    if (toDate) params.set('to_date', toDate);
+    
+    // Navigate to new page
+    window.location.href = '/accounting/contracts?' + params.toString();
+}
+
+// ==================== CONTRACT FUNCTIONS ====================
+
+function openCreateContractModal() {
+    // Reset form
+    document.getElementById('createContractForm').reset();
+    
+    // Set default dates
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('start_date').value = today;
+    
+    // Auto-generate contract number
+    const year = today.replace(/-/g, '');
+    const random = Math.floor(1000 + Math.random() * 9000);
+    document.getElementById('contract_number').value = `CTR-${year}-${random}`;
+    
+    // Reset modal title and button
+    document.querySelector('#createContractModal .modal-title').innerHTML = 
+        '<i class="fas fa-file-signature"></i> Create New Contract';
+    const saveBtn = document.querySelector('#createContractModal .btn-primary');
+    saveBtn.innerHTML = '<i class="fas fa-save"></i> Create Contract';
+    saveBtn.setAttribute('onclick', 'saveContract()');
+    
+    // Show modal
+    openModal('createContractModal');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+    document.body.style.overflow = 'auto';
+}
+
+function openModal(modalId) {
+    document.getElementById(modalId).style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+function saveContract() {
+    // Validate form
+    const title = document.getElementById('title').value;
+    const partyName = document.getElementById('party_name').value;
+    const startDate = document.getElementById('start_date').value;
+    const totalValue = document.getElementById('total_value').value;
+    
+    if (!title || !partyName || !startDate || !totalValue) {
+        showError('Validation Error', 'Please fill in all required fields');
+        return;
+    }
+    
+    // Prepare data
+    const contractData = {
+        contract_number: document.getElementById('contract_number').value,
+        title: title,
+        contract_type: document.getElementById('contract_type').value,
+        party_name: partyName,
+        party_contact: document.getElementById('party_contact').value,
+        start_date: startDate,
+        end_date: document.getElementById('end_date').value || null,
+        currency: document.getElementById('currency').value,
+        total_value: parseFloat(totalValue),
+        description: document.getElementById('description').value,
+        notes: document.getElementById('notes').value,
+        status: document.getElementById('status').value
+    };
+    
+    // Show loading
+    const saveBtn = document.querySelector('#createContractModal .btn-primary');
+    const originalText = saveBtn.innerHTML;
+    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    saveBtn.disabled = true;
+    
+    // Send request
+    fetch('/api/contracts/save', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(contractData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeModal('createContractModal');
+            showSuccess('Contract Created', 'Contract created successfully!');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showError('Error', data.message || 'Failed to create contract');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showError('Error', 'An error occurred while creating the contract');
+    })
+    .finally(() => {
+        saveBtn.innerHTML = originalText;
+        saveBtn.disabled = false;
+    });
+}
+
+function viewContract(contractId) {
+    currentContractId = contractId;
+    
+    // Show modal with loading
+    openModal('viewContractModal');
+    document.getElementById('contractDetails').innerHTML = `
+        <div style="text-align: center; padding: 40px;">
+            <div class="loading-spinner"></div>
+            <p>Loading contract details...</p>
+        </div>
+    `;
+    
+    // Fetch contract details
+    fetch(`/api/contracts/${contractId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayContractDetails(data.contract);
+            } else {
+                document.getElementById('contractDetails').innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <h3>Error Loading Contract</h3>
+                        <p>${data.message || 'Could not load contract details'}</p>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('contractDetails').innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h3>Error</h3>
+                    <p>Failed to load contract details</p>
+                </div>
+            `;
+        });
+}
+
+function displayContractDetails(contract) {
+    const startDate = contract.start_date ? new Date(contract.start_date).toLocaleDateString() : '—';
+    const endDate = contract.end_date ? new Date(contract.end_date).toLocaleDateString() : 'Open-ended';
+    const createdDate = contract.created_at ? new Date(contract.created_at).toLocaleString() : '—';
+    
+    const isExpiring = contract.is_expiring_soon ? '<span class="expiring-badge"><i class="fas fa-exclamation-triangle"></i> Expiring Soon</span>' : '';
+    
+    const html = `
+        <div class="contract-view">
+            <h3>Contract Information</h3>
+            <p><strong>Contract #:</strong> ${contract.contract_number} ${isExpiring}</p>
+            <p><strong>Title:</strong> ${contract.title}</p>
+            <p><strong>Type:</strong> <span class="type-badge type-${contract.contract_type}">${contract.contract_type.toUpperCase()}</span></p>
+            <p><strong>Status:</strong> <span class="status-badge ${contract.status}">${contract.status.toUpperCase()}</span></p>
+            
+            <h3>Party Information</h3>
+            <p><strong>Name:</strong> ${contract.party_name}</p>
+            <p><strong>Contact:</strong> ${contract.party_contact || '—'}</p>
+            
+            <h3>Dates</h3>
+            <p><strong>Start Date:</strong> ${startDate}</p>
+            <p><strong>End Date:</strong> ${endDate}</p>
+            
+            <h3>Value</h3>
+            <p><strong>Total Value:</strong> <span class="total-value">${formatCurrency(contract.total_value)} ${contract.currency}</span></p>
+            
+            ${contract.description ? `
+            <h3>Description</h3>
+            <div class="contract-details">
+                <p>${contract.description}</p>
+            </div>
+            ` : ''}
+            
+            ${contract.notes ? `
+            <h3>Notes</h3>
+            <div class="contract-details">
+                <p>${contract.notes}</p>
+            </div>
+            ` : ''}
+            
+            <h3>Metadata</h3>
+            <p><strong>Created:</strong> ${createdDate}</p>
+            <p><strong>Created By:</strong> ${contract.creator_name || 'System'}</p>
+        </div>
+    `;
+    
+    document.getElementById('contractDetails').innerHTML = html;
+}
+
+function editContract(contractId) {
+    // Fetch contract details
+    fetch(`/api/contracts/${contractId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Populate form with contract data
+                document.getElementById('contract_number').value = data.contract.contract_number;
+                document.getElementById('title').value = data.contract.title;
+                document.getElementById('contract_type').value = data.contract.contract_type;
+                document.getElementById('party_name').value = data.contract.party_name;
+                document.getElementById('party_contact').value = data.contract.party_contact || '';
+                document.getElementById('start_date').value = data.contract.start_date;
+                document.getElementById('end_date').value = data.contract.end_date || '';
+                document.getElementById('currency').value = data.contract.currency || 'RWF';
+                document.getElementById('total_value').value = data.contract.total_value;
+                document.getElementById('description').value = data.contract.description || '';
+                document.getElementById('notes').value = data.contract.notes || '';
+                document.getElementById('status').value = data.contract.status;
+                
+                // Change modal title and button
+                document.querySelector('#createContractModal .modal-title').innerHTML = 
+                    '<i class="fas fa-edit"></i> Edit Contract';
+                const saveBtn = document.querySelector('#createContractModal .btn-primary');
+                saveBtn.innerHTML = '<i class="fas fa-save"></i> Update Contract';
+                saveBtn.setAttribute('onclick', `updateContract(${contractId})`);
+                
+                // Store contract ID
+                currentContractId = contractId;
+                
+                // Open modal
+                openModal('createContractModal');
+            } else {
+                showError('Error', data.message || 'Failed to load contract details');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showError('Error', 'Failed to load contract details');
+        });
+}
+
+function updateContract(contractId) {
+    // Validate form
+    const title = document.getElementById('title').value;
+    const partyName = document.getElementById('party_name').value;
+    const startDate = document.getElementById('start_date').value;
+    const totalValue = document.getElementById('total_value').value;
+    
+    if (!title || !partyName || !startDate || !totalValue) {
+        showError('Validation Error', 'Please fill in all required fields');
+        return;
+    }
+    
+    // Prepare data
+    const contractData = {
+        title: title,
+        contract_type: document.getElementById('contract_type').value,
+        party_name: partyName,
+        party_contact: document.getElementById('party_contact').value,
+        start_date: startDate,
+        end_date: document.getElementById('end_date').value || null,
+        currency: document.getElementById('currency').value,
+        total_value: parseFloat(totalValue),
+        description: document.getElementById('description').value,
+        notes: document.getElementById('notes').value,
+        status: document.getElementById('status').value
+    };
+    
+    // Show loading
+    const updateBtn = document.querySelector('#createContractModal .btn-primary');
+    const originalText = updateBtn.innerHTML;
+    updateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+    updateBtn.disabled = true;
+    
+    // Send request
+    fetch(`/api/contracts/${contractId}/update`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(contractData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeModal('createContractModal');
+            showSuccess('Contract Updated', 'Contract updated successfully!');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showError('Error', data.message || 'Failed to update contract');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showError('Error', 'An error occurred while updating the contract');
+    })
+    .finally(() => {
+        updateBtn.innerHTML = originalText;
+        updateBtn.disabled = false;
+        
+        // Reset modal for next use
+        document.querySelector('#createContractModal .modal-title').innerHTML = 
+            '<i class="fas fa-file-signature"></i> Create New Contract';
+        const saveBtn = document.querySelector('#createContractModal .btn-primary');
+        saveBtn.innerHTML = '<i class="fas fa-save"></i> Create Contract';
+        saveBtn.setAttribute('onclick', 'saveContract()');
+    });
+}
+
+function downloadContract(contractId) {
+    window.location.href = `/api/contracts/${contractId}/pdf`;
+}
+
+function downloadCurrentContract() {
+    if (currentContractId) {
+        downloadContract(currentContractId);
+    }
+}
+
+function printContract(contractId) {
+    window.open(`/api/contracts/${contractId}/print`, '_blank');
+}
+
+function printCurrentContract() {
+    if (currentContractId) {
+        printContract(currentContractId);
+    }
+}
+
+function deleteContract(contractId) {
+    currentContractId = contractId;
+    
+    // Get contract info
+    fetch(`/api/contracts/${contractId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('deleteContractMessage').innerHTML = 
+                    `This action cannot be undone. This will permanently delete contract <strong>${data.contract.contract_number}</strong>.`;
+            }
+        })
+        .catch(() => {
+            document.getElementById('deleteContractMessage').innerHTML = 
+                'This action cannot be undone. This will permanently delete the contract.';
+        });
+    
+    openModal('deleteContractModal');
+}
+
+function confirmDeleteContract() {
+    if (!currentContractId) return;
+    
+    fetch(`/api/contracts/${currentContractId}/delete`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        closeModal('deleteContractModal');
+        if (data.success) {
+            showSuccess('Contract Deleted', 'Contract deleted successfully!');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showError('Error', data.message || 'Failed to delete contract');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        closeModal('deleteContractModal');
+        showError('Error', 'An error occurred while deleting the contract');
+    });
+}
+
+function updateContractStatus(contractId, newStatus) {
+    fetch(`/api/contracts/${contractId}/status`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ status: newStatus })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showSuccess('Status Updated', `Contract status changed to ${newStatus}`);
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showError('Error', data.message || 'Failed to update status');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showError('Error', 'Failed to update contract status');
+    });
+}
+
+function exportContracts() {
+    // Get current filter values
+    const type = document.getElementById('typeFilter')?.value;
+    const status = document.getElementById('statusFilter')?.value;
+    const fromDate = document.getElementById('fromDate')?.value;
+    const toDate = document.getElementById('toDate')?.value;
+    
+    // Prepare filter data
+    const filterData = {
+        type: type || '',
+        status: status || '',
+        from_date: fromDate || '',
+        to_date: toDate || ''
+    };
+    
+    // Show loading
+    showLoader('Exporting contracts...');
+    
+    // Send export request
+    fetch('/api/contracts/export', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(filterData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoader();
+        if (data.success) {
+            // Download CSV
+            const blob = new Blob([data.csv_data], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = data.filename;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            showSuccess('Export Complete', `Exported ${data.contracts_count || 'all'} contracts`);
+        } else {
+            showError('Error', data.message || 'Failed to export contracts');
+        }
+    })
+    .catch(error => {
+        hideLoader();
+        console.error('Error:', error);
+        showError('Error', 'Failed to export contracts');
+    });
+}
+
+// ==================== FILTER FUNCTIONS ====================
+
+function loadFiltersFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    
+    // Set filter values from URL
+    if (params.has('search')) {
+        document.getElementById('searchInput').value = params.get('search');
+    }
+    if (params.has('type')) {
+        document.getElementById('typeFilter').value = params.get('type');
+    }
+    if (params.has('status')) {
+        document.getElementById('statusFilter').value = params.get('status');
+    }
+    if (params.has('from_date')) {
+        document.getElementById('fromDate').value = params.get('from_date');
+    }
+    if (params.has('to_date')) {
+        document.getElementById('toDate').value = params.get('to_date');
+    }
+}
+
+function applyFilters() {
+    const search = document.getElementById('searchInput').value;
+    const type = document.getElementById('typeFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    const fromDate = document.getElementById('fromDate').value;
+    const toDate = document.getElementById('toDate').value;
+    
+    // Build URL with filters
+    let url = '/accounting/contracts?';
+    const params = [];
+    
+    if (search) params.push(`search=${encodeURIComponent(search)}`);
+    if (type) params.push(`type=${type}`);
+    if (status) params.push(`status=${status}`);
+    if (fromDate) params.push(`from_date=${fromDate}`);
+    if (toDate) params.push(`to_date=${toDate}`);
+    
+    // Reset to page 1 when applying new filters
+    params.push('page=1');
+    
+    window.location.href = url + params.join('&');
+}
+
+function resetFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('typeFilter').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('fromDate').value = '';
+    document.getElementById('toDate').value = '';
+    applyFilters();
+}
+
+function removeFilter(filterName) {
+    const params = new URLSearchParams(window.location.search);
+    params.delete(filterName);
+    window.location.href = '/accounting/contracts?' + params.toString();
+}
+
+function clearAllFilters() {
+    window.location.href = '/accounting/contracts?page=1';
+}
+
+function refreshTable() {
+    showSuccess('Refreshing', 'Loading latest data...');
+    setTimeout(() => {
+        window.location.reload();
+    }, 500);
+}
+
+function toggleColumns() {
+    // Column visibility toggle - can be implemented later
+    showError('Coming Soon', 'Column customization will be available soon');
+}
+
+// ==================== HELPER FUNCTIONS ====================
+
+function formatCurrency(amount) {
+    return new Intl.NumberFormat('en-RW', {
+        style: 'currency',
+        currency: 'RWF',
+        minimumFractionDigits: 0
+    }).format(amount);
+}
+
+function showSuccess(title, message) {
+    document.getElementById('successTitle').textContent = title;
+    document.getElementById('successMessage').textContent = message;
+    openModal('successModal');
+}
+
+function showError(title, message) {
+    document.getElementById('errorTitle').textContent = title;
+    document.getElementById('errorMessage').textContent = message;
+    openModal('errorModal');
+}
+
+function showLoader(message) {
+    document.getElementById('loadingMessage').textContent = message;
+    document.getElementById('loadingOverlay').style.display = 'flex';
+}
+
+function hideLoader() {
+    document.getElementById('loadingOverlay').style.display = 'none';
+}
+
+// ==================== GLOBAL SEARCH ====================
+
+// Use base template's global search but enhance it for contracts
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('globalSearch');
+    if (searchInput) {
+        // Store original handler if needed
+        const originalHandler = searchInput.oninput;
+        
+        // Enhance search to include contracts
+        searchInput.addEventListener('input', function(e) {
+            const query = e.target.value.trim();
+            
+            if (query.length >= 2) {
+                // You can add contract-specific search here if needed
+                console.log('Searching for contracts:', query);
+            }
+        });
+    }
+});
+
+// ==================== CLOSE MODALS ON OUTSIDE CLICK ====================
+window.onclick = function(event) {
+    if (event.target.classList.contains('modal-overlay')) {
+        event.target.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+}
+</script>
+{% endblock %}

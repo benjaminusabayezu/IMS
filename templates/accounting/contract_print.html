@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contract {{ contract.contract_number }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.5;
+            padding: 40px 20px;
+        }
+        
+        .contract-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        .contract-header {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .contract-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+        
+        .contract-header .contract-type {
+            font-size: 14px;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .contract-header .contract-status {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .contract-body {
+            padding: 30px;
+        }
+        
+        .contract-section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .contract-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2563eb;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-title i {
+            font-size: 18px;
+        }
+        
+        .contract-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        
+        .info-row {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        
+        .info-label {
+            width: 120px;
+            font-weight: 600;
+            color: #64748b;
+            font-size: 13px;
+        }
+        
+        .info-value {
+            flex: 1;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        .amount-box {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: right;
+            margin-top: 20px;
+        }
+        
+        .amount-label {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+        
+        .amount-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #2563eb;
+            line-height: 1.2;
+        }
+        
+        .amount-value small {
+            font-size: 16px;
+            font-weight: 400;
+            color: #64748b;
+        }
+        
+        .contract-footer {
+            background: #f8fafc;
+            padding: 20px 30px;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+        }
+        
+        .footer-text {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        
+        .footer-text:last-child {
+            margin-bottom: 0;
+        }
+        
+        .print-button {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .btn-print {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-print:hover {
+            background: #1d4ed8;
+        }
+        
+        .btn-close {
+            background: #e2e8f0;
+            color: #475569;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-left: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-close:hover {
+            background: #cbd5e1;
+        }
+        
+        .expiring-badge {
+            display: inline-block;
+            margin-left: 10px;
+            padding: 2px 8px;
+            background: rgba(245, 158, 11, 0.15);
+            color: #f59e0b;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .contract-container {
+                box-shadow: none;
+                border-radius: 0;
+            }
+            
+            .print-button {
+                display: none;
+            }
+            
+            .contract-header {
+                background: #2563eb;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="contract-container">
+        <div class="contract-header">
+            <h1>CONTRACT AGREEMENT</h1>
+            <div class="contract-type">{{ contract.contract_type|replace('_', ' ')|upper }}</div>
+            <div class="contract-status">{{ contract.status|upper }}</div>
+            {% if contract.is_expiring_soon %}
+            <span class="expiring-badge"><i class="fas fa-exclamation-triangle"></i> EXPIRING SOON</span>
+            {% endif %}
+        </div>
+        
+        <div class="contract-body">
+            <!-- Contract Information -->
+            <div class="contract-section">
+                <div class="section-title">
+                    <i class="fas fa-file-signature"></i>
+                    Contract Information
+                </div>
+                <div class="contract-grid">
+                    <div class="info-row">
+                        <span class="info-label">Contract #:</span>
+                        <span class="info-value">{{ contract.contract_number }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Title:</span>
+                        <span class="info-value">{{ contract.title }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Type:</span>
+                        <span class="info-value">{{ contract.contract_type|replace('_', ' ')|title }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Status:</span>
+                        <span class="info-value">{{ contract.status|title }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Start Date:</span>
+                        <span class="info-value">{{ contract.start_date.strftime('%Y-%m-%d') if contract.start_date else '—' }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">End Date:</span>
+                        <span class="info-value">{{ contract.end_date.strftime('%Y-%m-%d') if contract.end_date else 'Open-ended' }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Party Information -->
+            <div class="contract-section">
+                <div class="section-title">
+                    <i class="fas fa-user"></i>
+                    Party Information
+                </div>
+                <div class="contract-grid">
+                    <div class="info-row">
+                        <span class="info-label">Name:</span>
+                        <span class="info-value">{{ contract.party_name }}</span>
+                    </div>
+                    {% if contract.party_contact %}
+                    <div class="info-row">
+                        <span class="info-label">Contact:</span>
+                        <span class="info-value">{{ contract.party_contact }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Description -->
+            {% if contract.description %}
+            <div class="contract-section">
+                <div class="section-title">
+                    <i class="fas fa-file-alt"></i>
+                    Description
+                </div>
+                <div class="info-row">
+                    <span class="info-value">{{ contract.description }}</span>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Amount -->
+            <div class="amount-box">
+                <div class="amount-label">Total Contract Value</div>
+                <div class="amount-value">{{ format_currency(contract.total_value) }} <small>{{ contract.currency }}</small></div>
+            </div>
+            
+            <!-- Notes -->
+            {% if contract.notes %}
+            <div style="margin-top: 20px;">
+                <div class="section-title">
+                    <i class="fas fa-sticky-note"></i>
+                    Additional Notes
+                </div>
+                <div style="background: #f8fafc; padding: 15px; border-radius: 8px;">
+                    {{ contract.notes }}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="contract-footer">
+            <div class="footer-text">This is a computer-generated contract. No signature is required.</div>
+            <div class="footer-text">Generated on: {{ now.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+            {% if creator %}
+            <div class="footer-text">Created by: {{ creator.full_name }}</div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="print-button">
+        <button class="btn-print" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Contract
+        </button>
+        <button class="btn-close" onclick="window.close()">
+            <i class="fas fa-times"></i> Close
+        </button>
+    </div>
+</body>
+</html>

@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventor System - User Profile: {{ target_user.full_name }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Inherit styles from user management page */
+        :root {
+            --primary-dark: #0a192f;
+            --secondary-dark: #112240;
+            --accent-blue: #64ffda;
+            --accent-gold: #f9c74f;
+            --accent-purple: #9d4edd;
+            --text-light: #e6f1ff;
+            --text-dim: #8892b0;
+            --card-bg: #112240;
+            --border-color: #233554;
+            --success: #4dabf7;
+            --danger: #ff6b6b;
+            --warning: #ffd166;
+            --info: #64ffda;
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-size: 13px;
+            --card-shadow: 0 8px 25px rgba(2, 12, 27, 0.6);
+            --transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        [data-theme="light"] {
+            --primary-dark: #86a2cc;
+            --secondary-dark: #182a32;
+            --accent-blue: #2a7a9a;
+            --accent-gold: #d4a017;
+            --accent-purple: #6a4c93;
+            --text-light: #0c0c0c;
+            --text-dim: #4a5568;
+            --card-bg: #fcfcfc;
+            --border-color: #e2e8f0;
+            --success: #2d9cdb;
+            --danger: #eb5757;
+            --warning: #f2994a;
+            --info: #27ae60;
+            --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-family);
+        }
+
+        body {
+            background-color: var(--primary-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        .dashboard {
+            min-height: 100vh;
+            padding-top: 55px;
+        }
+
+        /* Top Navigation */
+        .top-nav {
+            background-color: var(--secondary-dark);
+            padding: 0 15px;
+            height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.3);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .navbar-toggler {
+            border: none;
+            background: none;
+            color: var(--accent-blue);
+            font-size: 1.1rem;
+            margin-right: 1rem;
+            cursor: pointer;
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: var(--transition);
+        }
+
+        .navbar-toggler:hover {
+            background-color: rgba(100, 255, 218, 0.1);
+        }
+
+        .nav-logo {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .user-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: var(--transition);
+        }
+
+        .user-profile:hover {
+            background-color: rgba(100, 255, 218, 0.05);
+        }
+
+        .user-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--accent-blue), var(--accent-purple));
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .user-info {
+            line-height: 1.2;
+        }
+
+        .user-name {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-light);
+        }
+
+        .user-role {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-top: 55px;
+            padding: 20px;
+            background-color: var(--primary-dark);
+            min-height: calc(100vh - 55px);
+        }
+
+        /* Page Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .page-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent-blue);
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .page-title i {
+            color: var(--accent-blue);
+        }
+
+        .back-btn {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-light);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .back-btn:hover {
+            background-color: rgba(100, 255, 218, 0.1);
+            border-color: var(--accent-blue);
+        }
+
+        /* User Profile Container */
+        .user-profile-container {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 992px) {
+            .user-profile-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* User Info Sidebar */
+        .user-info-sidebar {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            position: sticky;
+            top: 75px;
+        }
+
+        .user-avatar-large {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--accent-blue), var(--accent-purple));
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 600;
+            margin: 0 auto 15px;
+            border: 3px solid var(--accent-blue);
+        }
+
+        .user-name-large {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-light);
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .user-role-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(100, 255, 218, 0.15);
+            color: var(--accent-blue);
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+            margin: 0 auto 15px;
+            display: block;
+            width: fit-content;
+        }
+
+        .user-status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+            margin: 0 auto 20px;
+            display: block;
+            width: fit-content;
+        }
+
+        .status-active {
+            background: rgba(77, 171, 247, 0.15);
+            color: var(--success);
+        }
+
+        .status-inactive {
+            background: rgba(136, 146, 176, 0.15);
+            color: var(--text-dim);
+        }
+
+        .status-suspended {
+            background: rgba(255, 107, 107, 0.15);
+            color: var(--danger);
+        }
+
+        .user-details {
+            margin-top: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-icon {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(100, 255, 218, 0.1);
+            color: var(--accent-blue);
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .detail-content {
+            flex: 1;
+        }
+
+        .detail-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .detail-value {
+            font-size: 13px;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .user-actions-panel {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        /* User Content */
+        .user-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Stats Cards */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--card-shadow);
+            border-color: var(--accent-blue);
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            background: rgba(100, 255, 218, 0.1);
+            color: var(--accent-blue);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: var(--text-light);
+        }
+
+        .stat-label {
+            color: var(--text-dim);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Content Sections */
+        .content-section {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .section-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-content {
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        /* Activity List */
+        .activity-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .activity-item {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            border-radius: 50%;
+            background: rgba(100, 255, 218, 0.1);
+            color: var(--accent-blue);
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-light);
+            margin-bottom: 2px;
+        }
+
+        .activity-desc {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-bottom: 2px;
+        }
+
+        .activity-time {
+            font-size: 10px;
+            color: var(--text-dim);
+        }
+
+        /* Inventions Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 8px 10px;
+            color: var(--text-dim);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 11px;
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .data-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 12px;
+        }
+
+        .data-table tr:hover {
+            background-color: rgba(100, 255, 218, 0.03);
+        }
+
+        /* Status Badges */
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 12px;
+        }
+
+        .badge-approved {
+            background-color: rgba(77, 171, 247, 0.15);
+            color: var(--success);
+        }
+
+        .badge-pending {
+            background-color: rgba(255, 209, 102, 0.15);
+            color: var(--warning);
+        }
+
+        .badge-draft {
+            background-color: rgba(136, 146, 176, 0.15);
+            color: var(--text-dim);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            text-decoration: none;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 11px;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-blue);
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background-color: #52e6c9;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-light);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: var(--text-dim);
+        }
+
+        .btn-success {
+            background-color: rgba(77, 171, 247, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(77, 171, 247, 0.3);
+        }
+
+        .btn-success:hover {
+            background-color: rgba(77, 171, 247, 0.2);
+            border-color: var(--success);
+        }
+
+        .btn-danger {
+            background-color: rgba(255, 107, 107, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-danger:hover {
+            background-color: rgba(255, 107, 107, 0.2);
+            border-color: var(--danger);
+        }
+
+        /* Toast Container */
+        .toast-container {
+            position: fixed;
+            top: 70px;
+            right: 15px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideInRight 0.3s ease;
+            max-width: 300px;
+            border-left: 3px solid;
+            border-radius: 4px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .toast.success {
+            border-left-color: var(--accent-blue);
+        }
+
+        .toast.error {
+            border-left-color: var(--danger);
+        }
+
+        .toast.warning {
+            border-left-color: var(--warning);
+        }
+
+        .toast.info {
+            border-left-color: var(--info);
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 25, 47, 0.95);
+            z-index: 10001;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .loading-content {
+            text-align: center;
+            background: var(--card-bg);
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            max-width: 280px;
+            width: 90%;
+            border-radius: 6px;
+        }
+
+        .loading-spinner {
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--accent-blue);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 12px;
+            border-radius: 50%;
+        }
+
+        .loading-text {
+            color: var(--text-light);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* Animations */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Empty States */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-dim);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: var(--border-color);
+        }
+
+        .empty-state p {
+            font-size: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .user-profile-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p id="loadingMessage" class="loading-text">Processing...</p>
+        </div>
+    </div>
+
+    <!-- Dashboard Layout -->
+    <div class="dashboard">
+        <!-- Top Navigation -->
+        <nav class="top-nav">
+            <button class="navbar-toggler" type="button" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <a href="/dashboard" class="nav-logo">
+                <i class="fas fa-lightbulb" style="margin-right: 8px;"></i>
+                <span>INVENTOR - USER PROFILE</span>
+            </a>
+            
+            <div class="user-actions">
+                <div class="user-profile">
+                    <div class="user-avatar">{{ get_avatar_initials(admin.full_name) }}</div>
+                    <div class="user-info">
+                        <div class="user-name">{{ admin.full_name.split(' ')[0] if ' ' in admin.full_name else admin.full_name }}</div>
+                        <div class="user-role">Admin</div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Page Header -->
+            <div class="page-header">
+                <div class="page-title">
+                    <i class="fas fa-user-circle"></i>
+                    <span>User Profile: {{ target_user.full_name }}</span>
+                </div>
+                <button class="back-btn" onclick="goToUsers()">
+                    <i class="fas fa-arrow-left"></i> Back to Users
+                </button>
+            </div>
+            
+            <!-- User Profile Container -->
+            <div class="user-profile-container">
+                <!-- User Info Sidebar -->
+                <div class="user-info-sidebar">
+                    <div class="user-avatar-large">
+                        {{ get_avatar_initials(target_user.full_name) }}
+                    </div>
+                    <h2 class="user-name-large">{{ target_user.full_name }}</h2>
+                    <span class="user-role-badge">{{ target_user.role|capitalize }}</span>
+                    <span class="user-status-badge status-{{ target_user.status }}">
+                        {{ target_user.status|capitalize }}
+                    </span>
+                    
+                    <div class="user-details">
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-phone"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Phone</div>
+                                <div class="detail-value">{{ target_user.phone }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-envelope"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Email</div>
+                                <div class="detail-value">{{ target_user.email or 'Not set' }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-calendar"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Member Since</div>
+                                <div class="detail-value">{{ target_user.created_at.strftime('%B %d, %Y') }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-sign-in-alt"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Last Login</div>
+                                <div class="detail-value">
+                                    {% if target_user.last_login %}
+                                        {{ get_time_ago(target_user.last_login) }}
+                                    {% else %}
+                                        Never
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="user-actions-panel">
+                        <div class="action-buttons">
+                            <button class="btn btn-success" onclick="toggleUserStatus({{ target_user.id }}, '{{ target_user.status }}')">
+                                <i class="fas fa-power-off"></i> 
+                                {{ 'Deactivate' if target_user.status == 'active' else 'Activate' }}
+                            </button>
+                            <button class="btn btn-danger" onclick="resetUserPassword({{ target_user.id }})">
+                                <i class="fas fa-key"></i> Reset Password
+                            </button>
+                            <button class="btn btn-secondary" onclick="editUser({{ target_user.id }})">
+                                <i class="fas fa-edit"></i> Edit User
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- User Content -->
+                <div class="user-content">
+                    <!-- Statistics -->
+                    <div class="stats-container">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-history"></i>
+                            </div>
+                            <div class="stat-value">{{ activity_summary.total_activities }}</div>
+                            <div class="stat-label">Total Activities</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-lightbulb"></i>
+                            </div>
+                            <div class="stat-value">{{ inventions|length }}</div>
+                            <div class="stat-label">Inventions</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div class="stat-value">{{ notifications|length }}</div>
+                            <div class="stat-label">Notifications</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div class="stat-value">{{ activity_summary.login_count or 0 }}</div>
+                            <div class="stat-label">Logins</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Activities -->
+                    <div class="content-section">
+                        <div class="section-header">
+                            <div class="section-title">
+                                <i class="fas fa-history"></i> Recent Activities
+                            </div>
+                        </div>
+                        <div class="section-content">
+                            <div class="activity-list">
+                                {% for activity in activities[:10] %}
+                                <div class="activity-item">
+                                    <div class="activity-icon">
+                                        <i class="fas fa-{{ 'user' if activity.action == 'login' else 'sign-out-alt' if activity.action == 'logout' else 'cog' if activity.action == 'system' else 'info-circle' }}"></i>
+                                    </div>
+                                    <div class="activity-content">
+                                        <div class="activity-title">{{ activity.action|replace('_', ' ')|title }}</div>
+                                        <div class="activity-desc">{{ activity.description[:60] }}{% if activity.description|length > 60 %}...{% endif %}</div>
+                                        <div class="activity-time">{{ get_time_ago(activity.created_at) }}</div>
+                                    </div>
+                                </div>
+                                {% else %}
+                                <div class="empty-state">
+                                    <i class="fas fa-history"></i>
+                                    <p>No recent activities</p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- User Inventions -->
+                    <div class="content-section">
+                        <div class="section-header">
+                            <div class="section-title">
+                                <i class="fas fa-lightbulb"></i> Recent Inventions
+                            </div>
+                        </div>
+                        <div class="section-content">
+                            {% if inventions %}
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Title</th>
+                                        <th>Category</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for invention in inventions[:5] %}
+                                    <tr>
+                                        <td>{{ invention.title }}</td>
+                                        <td>{{ invention.category or 'Uncategorized' }}</td>
+                                        <td>
+                                            <span class="status-badge badge-{{ invention.status }}">
+                                                {{ invention.status|capitalize }}
+                                            </span>
+                                        </td>
+                                        <td>{{ invention.created_at.strftime('%Y-%m-%d') }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            {% else %}
+                            <div class="empty-state">
+                                <i class="fas fa-lightbulb"></i>
+                                <p>No inventions found</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- User Permissions -->
+                    <div class="content-section">
+                        <div class="section-header">
+                            <div class="section-title">
+                                <i class="fas fa-shield-alt"></i> User Permissions
+                            </div>
+                        </div>
+                        <div class="section-content">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px;">
+                                {% for perm_key, perm_enabled in permissions.items() %}
+                                <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 4px; padding: 10px; display: flex; align-items: center; gap: 8px;">
+                                    <div style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(100, 255, 218, 0.1); color: var(--accent-blue); border-radius: 4px; flex-shrink: 0;">
+                                        <i class="fas fa-{{ 
+                                            'tachometer-alt' if perm_key == 'dashboard' else
+                                            'lightbulb' if perm_key == 'inventions' else
+                                            'user' if perm_key == 'profile' else
+                                            'bell' if perm_key == 'notifications' else
+                                            'history' if perm_key == 'activities' else
+                                            'users-cog' if perm_key == 'user_management' else
+                                            'boxes' if perm_key == 'stock_management' else
+                                            'users' if perm_key == 'employee_management' else
+                                            'industry' if perm_key == 'manufacture' else
+                                            'chart-bar' if perm_key == 'reports' else
+                                            'cog' if perm_key == 'settings' else
+                                            'history' if perm_key == 'activity_logs' else
+                                            'check-circle'
+                                        }}"></i>
+                                    </div>
+                                    <span style="font-size: 12px; color: var(--text-light);">
+                                        {{ perm_key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) }}
+                                    </span>
+                                    <span style="margin-left: auto; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; background: {{ 'rgba(77, 171, 247, 0.15)' if perm_enabled else 'rgba(136, 146, 176, 0.15)' }}; color: {{ 'var(--success)' if perm_enabled else 'var(--text-dim)' }};">
+                                        {{ 'Enabled' if perm_enabled else 'Disabled' }}
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Toast notification system
+        function showToast(type, title, message, duration = 4000) {
+            const container = document.getElementById('toastContainer');
+            const toastId = 'toast-' + Date.now();
+            
+            const toast = document.createElement('div');
+            toast.id = toastId;
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <i class="fas fa-${getNotificationIcon(type)}"></i>
+                </div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close" onclick="hideToast('${toastId}')">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                hideToast(toastId);
+            }, duration);
+            
+            return toastId;
+        }
+        
+        function hideToast(toastId) {
+            const toast = document.getElementById(toastId);
+            if (toast) {
+                toast.style.animation = 'slideOutRight 0.3s ease';
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 300);
+            }
+        }
+        
+        function getNotificationIcon(type) {
+            switch(type) {
+                case 'success': return 'check-circle';
+                case 'error': return 'exclamation-circle';
+                case 'warning': return 'exclamation-triangle';
+                case 'info': return 'info-circle';
+                default: return 'bell';
+            }
+        }
+
+        // Loader functions
+        function showLoader(message = 'Processing...') {
+            document.getElementById('loadingMessage').textContent = message;
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+        
+        function hideLoader() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+
+        // Navigation
+        function goBack() {
+            window.history.back();
+        }
+        
+        function goToUsers() {
+            window.location.href = '/users';
+        }
+        
+        function editUser(userId) {
+            window.location.href = `/users?edit=${userId}`;
+        }
+
+        // User Actions
+        async function toggleUserStatus(userId, currentStatus) {
+            if (confirm(`Are you sure you want to ${currentStatus === 'active' ? 'deactivate' : 'activate'} this user?`)) {
+                try {
+                    showLoader('Updating user status...');
+                    const response = await fetch(`/api/users/${userId}/toggle_status`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        showToast('success', 'Success', data.message);
+                        // Reload page to reflect changes
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                    } else {
+                        showToast('error', 'Error', data.message);
+                    }
+                } catch (error) {
+                    showToast('error', 'Error', 'Failed to update user status');
+                } finally {
+                    hideLoader();
+                }
+            }
+        }
+        
+        async function resetUserPassword(userId) {
+            if (confirm('Are you sure you want to reset this user\'s password? A new password will be generated.')) {
+                try {
+                    showLoader('Resetting password...');
+                    const response = await fetch(`/api/users/${userId}/reset_password`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        showToast('success', 'Success', data.message);
+                        alert(`Password reset successful!\n\nNew Password: ${data.new_password}\n\n${data.note}`);
+                    } else {
+                        showToast('error', 'Error', data.message);
+                    }
+                } catch (error) {
+                    showToast('error', 'Error', 'Failed to reset password');
+                } finally {
+                    hideLoader();
+                }
+            }
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add any initialization code here
+        });
+    </script>
+</body>
+</html>

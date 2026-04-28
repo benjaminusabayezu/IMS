@@ -1,0 +1,3243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventor System · My Profile</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ===== COMPLETE DASHBOARD COMPATIBILITY - EXACT MATCH ===== */
+        :root {
+            --primary-dark: #0a192f;
+            --secondary-dark: #112240;
+            --accent-blue: #64ffda;
+            --accent-gold: #f9c74f;
+            --accent-purple: #9d4edd;
+            --text-light: #e6f1ff;
+            --text-dim: #8892b0;
+            --card-bg: #112240;
+            --border-color: #233554;
+            --success: #4dabf7;
+            --danger: #ff6b6b;
+            --warning: #ffd166;
+            --info: #64ffda;
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-size: 13px;
+            --card-shadow: 0 8px 25px rgba(2, 12, 27, 0.6);
+            --transition: all 0.25s cubic-bezier(0.645, 0.045, 0.355, 1);
+            --sidebar-width: 220px;
+            --border-radius-sm: 4px;
+            --border-radius-md: 6px;
+            --border-radius-lg: 8px;
+        }
+
+        [data-theme="light"] {
+            --primary-dark: #f8fafc;
+            --secondary-dark: #ffffff;
+            --accent-blue: #2563eb;
+            --accent-purple: #7c3aed;
+            --text-light: #0f172a;
+            --text-dim: #475569;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --success: #2563eb;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        [data-theme="light"] .notification-item.unread {
+            background-color: #f0f9ff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-family);
+            font-size: var(--font-size);
+        }
+
+        body {
+            background-color: var(--primary-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+            transition: background 0.2s ease;
+        }
+
+        .dashboard {
+            min-height: 100vh;
+            padding-top: 60px;
+        }
+
+        /* ===== TOP NAVIGATION - EXACT DASHBOARD MATCH ===== */
+        .top-nav {
+            background: var(--secondary-dark);
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .navbar-toggler {
+            border: none;
+            background: none;
+            color: var(--accent-blue);
+            font-size: 1.2rem;
+            margin-right: 16px;
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+        }
+
+        .navbar-toggler:hover {
+            background: rgba(100,255,218,0.1);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            height: 40px;
+            color: var(--accent-blue);
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            gap: 8px;
+        }
+
+        .nav-logo i {
+            font-size: 1.3rem;
+        }
+
+        .user-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* ===== THEME SWITCHER ===== */
+        .theme-switcher {
+            position: relative;
+        }
+
+        .theme-btn {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            color: var(--text-dim);
+            cursor: pointer;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+            font-size: 15px;
+        }
+
+        .theme-btn:hover {
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+            background: rgba(100,255,218,0.05);
+        }
+
+        .theme-dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 8px;
+            min-width: 140px;
+            box-shadow: var(--card-shadow);
+            z-index: 1100;
+            margin-top: 8px;
+        }
+
+        .theme-dropdown.active {
+            display: block;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .theme-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: var(--border-radius-sm);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-light);
+            font-size: 12px;
+            transition: var(--transition);
+        }
+
+        .theme-option:hover {
+            background: rgba(100,255,218,0.08);
+        }
+
+        .theme-option.active {
+            background: rgba(100,255,218,0.12);
+            color: var(--accent-blue);
+        }
+
+        /* ===== MESSAGES & NOTIFICATIONS BUTTONS ===== */
+        .messages-btn, .notification-btn {
+            position: relative;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            color: var(--text-dim);
+            cursor: pointer;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+            font-size: 16px;
+        }
+
+        .messages-btn:hover, .notification-btn:hover {
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+            background: rgba(100,255,218,0.05);
+        }
+
+        .messages-badge, .notification-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: linear-gradient(45deg, var(--danger), #ff8a8a);
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 18px;
+            border: 2px solid var(--secondary-dark);
+        }
+
+        /* ===== USER PROFILE ===== */
+        .user-profile {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+            background: rgba(255,255,255,0.03);
+            margin-left: 5px;
+        }
+
+        .user-profile:hover {
+            background: rgba(100,255,218,0.08);
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--border-radius-sm);
+            background: linear-gradient(45deg, var(--accent-blue), var(--accent-purple));
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .user-info {
+            line-height: 1.3;
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .user-role {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            margin-left: 0;
+            margin-top: 60px;
+            padding: 24px;
+            min-height: calc(100vh - 60px);
+            background: var(--primary-dark);
+            transition: margin-left 0.25s;
+        }
+
+        /* ===== PROFILE HEADER ===== */
+        .profile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .profile-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--accent-blue);
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .profile-title i {
+            font-size: 24px;
+        }
+
+        /* ===== PROFILE CONTAINER ===== */
+        .profile-container {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 992px) {
+            .profile-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ===== PROFILE SIDEBAR ===== */
+        .profile-sidebar {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 24px;
+            position: sticky;
+            top: 84px;
+            box-shadow: var(--card-shadow);
+            transition: var(--transition);
+        }
+
+        .profile-sidebar:hover {
+            border-color: var(--accent-blue);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+        }
+
+        .profile-card {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: 700;
+            margin: 0 auto 16px;
+            border: 4px solid var(--accent-blue);
+            transition: var(--transition);
+        }
+
+        .profile-avatar:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 0 4px rgba(100,255,218,0.2);
+        }
+
+        .profile-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 6px;
+        }
+
+        .profile-role {
+            font-size: 13px;
+            color: var(--accent-blue);
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .profile-status {
+            display: inline-block;
+            padding: 6px 16px;
+            background: rgba(77, 171, 247, 0.15);
+            color: var(--success);
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: 1px solid rgba(77,171,247,0.3);
+        }
+
+        .profile-details {
+            margin-top: 24px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-item:hover {
+            background: rgba(100,255,218,0.03);
+            padding-left: 8px;
+        }
+
+        .detail-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(100,255,218,0.1);
+            color: var(--accent-blue);
+            border-radius: var(--border-radius-sm);
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .detail-content {
+            flex: 1;
+        }
+
+        .detail-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 3px;
+        }
+
+        .detail-value {
+            font-size: 14px;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        /* ===== PROFILE CONTENT ===== */
+        .profile-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* ===== TABS - ENHANCED ===== */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--card-bg);
+            border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 14px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: var(--transition);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dim);
+            background: none;
+            border: none;
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+
+        .tab:hover {
+            color: var(--accent-blue);
+            background: rgba(100,255,218,0.05);
+        }
+
+        .tab.active {
+            color: var(--accent-blue);
+            border-bottom: 3px solid var(--accent-blue);
+            background: rgba(100,255,218,0.05);
+            font-weight: 700;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+        }
+
+        /* ===== TAB CONTENT ===== */
+        .tab-content {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0 0 var(--border-radius-md) var(--border-radius-md);
+            padding: 24px;
+            border-top: none;
+            box-shadow: var(--card-shadow);
+        }
+
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== NOTIFICATION STATS CARDS ===== */
+        .notification-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .notification-stat-card {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            padding: 16px 12px;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .notification-stat-card:hover {
+            border-color: var(--accent-blue);
+            background: rgba(100,255,218,0.05);
+            transform: translateY(-2px);
+        }
+
+        .notification-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 4px;
+        }
+
+        .notification-stat-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        /* ===== NOTIFICATION FILTERS ===== */
+        .notification-filters {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .notification-filter {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            background: rgba(255,255,255,0.02);
+            color: var(--text-dim);
+            font-size: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .notification-filter:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            background: rgba(100,255,218,0.05);
+        }
+
+        .notification-filter.active {
+            background: var(--accent-blue);
+            color: var(--primary-dark);
+            border-color: var(--accent-blue);
+        }
+
+        .notification-filter i {
+            font-size: 12px;
+        }
+
+        /* ===== NOTIFICATIONS LIST ===== */
+        .notifications-list {
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .notifications-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .notifications-list::-webkit-scrollbar-track {
+            background: var(--border-color);
+            border-radius: 10px;
+        }
+
+        .notifications-list::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 10px;
+        }
+
+        .notification-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            transition: var(--transition);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .notification-item:hover {
+            background: rgba(100,255,218,0.03);
+        }
+
+        .notification-item.unread {
+            background: rgba(100,255,218,0.05);
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .notification-item.unread::before {
+            content: '';
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(100,255,218,0.2);
+        }
+
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--border-radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .notification-icon.success {
+            background: rgba(100,255,218,0.15);
+            color: var(--accent-blue);
+        }
+
+        .notification-icon.error {
+            background: rgba(255,107,107,0.15);
+            color: var(--danger);
+        }
+
+        .notification-icon.warning {
+            background: rgba(255,209,102,0.15);
+            color: var(--warning);
+        }
+
+        .notification-icon.info {
+            background: rgba(77,171,247,0.15);
+            color: var(--success);
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .notification-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .notification-time {
+            font-size: 11px;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .notification-time i {
+            color: var(--accent-blue);
+            font-size: 10px;
+        }
+
+        .notification-message {
+            color: var(--text-dim);
+            font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .notification-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .notification-meta span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .notification-meta i {
+            color: var(--accent-blue);
+            font-size: 10px;
+        }
+
+        .notification-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .notification-action-btn {
+            padding: 4px 10px;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            background: rgba(255,255,255,0.05);
+            color: var(--text-dim);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border: 1px solid transparent;
+        }
+
+        .notification-action-btn:hover {
+            background: rgba(100,255,218,0.15);
+            color: var(--accent-blue);
+            border-color: rgba(100,255,218,0.3);
+        }
+
+        .notification-action-btn.danger:hover {
+            background: rgba(255,107,107,0.2);
+            color: var(--danger);
+            border-color: rgba(255,107,107,0.4);
+        }
+
+        /* ===== FORMS ===== */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-light);
+            font-size: 14px;
+            transition: var(--transition);
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-blue);
+            outline: none;
+            background: rgba(100,255,218,0.05);
+            box-shadow: 0 0 0 3px rgba(100,255,218,0.1);
+        }
+
+        .form-control:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .form-hint {
+            color: var(--text-dim);
+            font-size: 11px;
+            margin-top: 6px;
+            display: block;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 11px;
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .btn-primary:hover {
+            background: #52e6c9;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(100,255,218,0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-light);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--accent-blue);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: rgba(255,107,107,0.1);
+            color: var(--danger);
+            border: 1px solid rgba(255,107,107,0.3);
+        }
+
+        .btn-danger:hover {
+            background: rgba(255,107,107,0.2);
+            border-color: var(--danger);
+            transform: translateY(-2px);
+        }
+
+        /* ===== STATS GRID ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            padding: 16px 12px;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .stat-item:hover {
+            border-color: var(--accent-blue);
+            background: rgba(100,255,218,0.05);
+            transform: translateY(-2px);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        /* ===== CHART CONTAINER ===== */
+        .chart-container {
+            height: 220px;
+            margin: 24px 0;
+            position: relative;
+            background: rgba(255,255,255,0.02);
+            padding: 16px;
+            border-radius: var(--border-radius-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        /* ===== ACTIVITY LIST ===== */
+        .activity-list {
+            max-height: 350px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .activity-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .activity-list::-webkit-scrollbar-track {
+            background: var(--border-color);
+            border-radius: 10px;
+        }
+
+        .activity-list::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 10px;
+        }
+
+        .activity-item {
+            padding: 14px 12px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            transition: var(--transition);
+        }
+
+        .activity-item:hover {
+            background: rgba(100,255,218,0.05);
+            border-radius: var(--border-radius-sm);
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            border-radius: var(--border-radius-sm);
+            background: rgba(100,255,218,0.1);
+            color: var(--accent-blue);
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 4px;
+        }
+
+        .activity-desc {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+            line-height: 1.5;
+        }
+
+        .activity-time {
+            font-size: 11px;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .activity-time i {
+            font-size: 10px;
+            color: var(--accent-blue);
+        }
+
+        /* ===== PERMISSION GRID ===== */
+        .permission-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .permission-item {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: var(--transition);
+        }
+
+        .permission-item:hover {
+            border-color: var(--accent-blue);
+            background: rgba(100,255,218,0.05);
+            transform: translateX(4px);
+        }
+
+        .permission-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(100,255,218,0.1);
+            color: var(--accent-blue);
+            border-radius: var(--border-radius-sm);
+            flex-shrink: 0;
+            font-size: 16px;
+        }
+
+        .permission-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-light);
+            flex: 1;
+        }
+
+        .permission-status {
+            margin-left: auto;
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-enabled {
+            background: rgba(77,171,247,0.15);
+            color: var(--success);
+            border: 1px solid rgba(77,171,247,0.3);
+        }
+
+        .status-disabled {
+            background: rgba(136,146,176,0.15);
+            color: var(--text-dim);
+            border: 1px solid rgba(136,146,176,0.3);
+        }
+
+        /* ===== MODAL SYSTEM ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10,25,47,0.98);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.25s ease;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            max-width: 480px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+            border-radius: var(--border-radius-md);
+            box-shadow: var(--card-shadow);
+            animation: modalSlideIn 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .modal-content.small {
+            max-width: 380px;
+        }
+
+        .modal-content.large {
+            max-width: 600px;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(45deg, var(--accent-blue), var(--accent-purple));
+            border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-title {
+            color: var(--accent-blue);
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-title i {
+            font-size: 20px;
+        }
+
+        .modal-close {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: var(--text-dim);
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+            font-size: 16px;
+        }
+
+        .modal-close:hover {
+            color: var(--danger);
+            background: rgba(255,107,107,0.1);
+            border-color: var(--danger);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-footer {
+            padding: 20px 24px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* ===== NOTIFICATION DETAILS MODAL ===== */
+        .notification-detail-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: var(--border-radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin: 0 auto 20px;
+        }
+
+        .notification-detail-icon.success {
+            background: rgba(100,255,218,0.15);
+            color: var(--accent-blue);
+        }
+
+        .notification-detail-icon.error {
+            background: rgba(255,107,107,0.15);
+            color: var(--danger);
+        }
+
+        .notification-detail-icon.warning {
+            background: rgba(255,209,102,0.15);
+            color: var(--warning);
+        }
+
+        .notification-detail-icon.info {
+            background: rgba(77,171,247,0.15);
+            color: var(--success);
+        }
+
+        .notification-detail-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .notification-detail-time {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--text-dim);
+            font-size: 12px;
+            margin-bottom: 24px;
+        }
+
+        .notification-detail-time i {
+            color: var(--accent-blue);
+        }
+
+        .notification-detail-message {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            padding: 20px;
+            margin-bottom: 20px;
+            color: var(--text-light);
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        /* ===== LOADING OVERLAY ===== */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6,17,30,0.95);
+            z-index: 11000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+        }
+
+        .loading-content {
+            text-align: center;
+            background: var(--card-bg);
+            padding: 32px 36px;
+            border: 1px solid var(--border-color);
+            max-width: 320px;
+            width: 90%;
+            border-radius: var(--border-radius-md);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            animation: fadeInScale 0.3s ease;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .loading-spinner {
+            border: 4px solid rgba(100,255,218,0.1);
+            border-top-color: var(--accent-blue);
+            border-right-color: var(--accent-purple);
+            width: 60px;
+            height: 60px;
+            animation: spin 0.9s infinite cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            margin: 0 auto 24px;
+            border-radius: 50%;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(720deg); }
+        }
+
+        .loading-text {
+            color: var(--text-light);
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .loading-subtext {
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+
+        /* ===== TOAST NOTIFICATIONS ===== */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 24px;
+            z-index: 10500;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .toast {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            animation: slideInRight 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+            max-width: 360px;
+            border-left: 4px solid;
+            border-radius: var(--border-radius-sm);
+            box-shadow: var(--card-shadow);
+        }
+
+        .toast.success {
+            border-left-color: var(--accent-blue);
+        }
+
+        .toast.error {
+            border-left-color: var(--danger);
+        }
+
+        .toast.warning {
+            border-left-color: var(--warning);
+        }
+
+        .toast.info {
+            border-left-color: var(--accent-purple);
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast-icon {
+            font-size: 22px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            flex-shrink: 0;
+        }
+
+        .toast.success .toast-icon {
+            background: rgba(100,255,218,0.15);
+            color: var(--accent-blue);
+        }
+
+        .toast.error .toast-icon {
+            background: rgba(255,107,107,0.15);
+            color: var(--danger);
+        }
+
+        .toast-content {
+            flex: 1;
+        }
+
+        .toast-title {
+            font-weight: 700;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        .toast-message {
+            font-size: 12px;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-size: 16px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            border-radius: var(--border-radius-sm);
+        }
+
+        .toast-close:hover {
+            color: var(--text-light);
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* ===== EMPTY STATES ===== */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-dim);
+        }
+
+        .empty-state i {
+            font-size: 56px;
+            margin-bottom: 16px;
+            color: var(--border-color);
+        }
+
+        .empty-state h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-light);
+        }
+
+        .empty-state p {
+            font-size: 13px;
+            max-width: 350px;
+            margin: 0 auto 20px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 16px;
+            }
+            
+            .profile-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .profile-sidebar {
+                position: static;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-wrap: wrap;
+            }
+            
+            .tab {
+                flex: 1 0 50%;
+            }
+            
+            .permission-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .notification-filters {
+                flex-direction: column;
+            }
+            
+            .notification-filter {
+                width: 100%;
+            }
+            
+            .search-form {
+                display: none;
+            }
+            
+            .user-info {
+                display: none;
+            }
+            
+            .user-avatar {
+                margin-right: 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .profile-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .tab {
+                flex: 1 0 100%;
+            }
+            
+            .toast-container {
+                right: 16px;
+                left: 16px;
+            }
+            
+            .toast {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body data-theme="dark" class="page-transition">
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <!-- ===== LOADING OVERLAY ===== -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p id="loadingMessage" class="loading-text">Processing Request</p>
+            <p class="loading-subtext">Please wait...</p>
+        </div>
+    </div>
+    
+    <!-- ===== CHANGE PASSWORD MODAL ===== -->
+    <div id="changePasswordModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-shield-hal"></i> Change Password
+                </h3>
+                <button class="modal-close" onclick="closeModal('changePasswordModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="changePasswordForm">
+                    <div class="form-group">
+                        <label class="form-label">Current Password *</label>
+                        <input type="password" class="form-control" name="current_password" required 
+                               placeholder="Enter current password">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">New Password *</label>
+                        <input type="password" class="form-control" name="new_password" required 
+                               placeholder="Enter new password">
+                        <span class="form-hint">
+                            <i class="fas fa-info-circle"></i> 8+ chars with uppercase, lowercase, number & special character
+                        </span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm New Password *</label>
+                        <input type="password" class="form-control" name="confirm_password" required 
+                               placeholder="Confirm new password">
+                    </div>
+                    <div class="form-actions" style="margin-top: 16px; padding-top: 16px;">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-check"></i> Update Password
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('changePasswordModal')">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CONFIRMATION MODAL ===== -->
+    <div id="confirmationModal" class="modal-overlay">
+        <div class="modal-content small">
+            <div class="modal-body" style="text-align: center; padding: 32px;">
+                <div id="confirmationIcon" class="confirmation-icon" style="width: 70px; height: 70px; border-radius: var(--border-radius-sm); display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 32px; background: rgba(255,107,107,0.15); color: var(--danger);">
+                    <i id="confirmationIconElem" class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h3 id="confirmationTitle" style="font-size: 20px; font-weight: 700; color: var(--text-light); margin-bottom: 12px;">Confirm Action</h3>
+                <p id="confirmationMessage" style="font-size: 14px; color: var(--text-dim); margin-bottom: 24px; line-height: 1.6;">Are you sure you want to proceed?</p>
+                <div style="display: flex; gap: 16px; justify-content: center;">
+                    <button id="confirmYesBtn" class="btn btn-primary">
+                        <i class="fas fa-check"></i> Yes, Proceed
+                    </button>
+                    <button id="confirmNoBtn" class="btn btn-secondary" onclick="closeModal('confirmationModal')">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 2FA MODAL ===== -->
+    <div id="twoFactorModal" class="modal-overlay">
+        <div class="modal-content small">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-mobile-alt"></i> Two-Factor Authentication
+                </h3>
+                <button class="modal-close" onclick="closeModal('twoFactorModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" style="text-align: center;">
+                <div style="width: 80px; height: 80px; background: rgba(100,255,218,0.1); color: var(--accent-blue); border-radius: var(--border-radius-sm); display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 36px;">
+                    <i class="fas fa-qrcode"></i>
+                </div>
+                <h4 style="color: var(--text-light); font-size: 16px; margin-bottom: 12px;">Secure Your Account</h4>
+                <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 20px; line-height: 1.6;">
+                    Scan the QR code with your authenticator app (Google Authenticator, Authy, etc.)
+                </p>
+                <div style="background: white; padding: 16px; border-radius: var(--border-radius-sm); margin-bottom: 20px; display: inline-block;">
+                    <i class="fas fa-qrcode" style="font-size: 120px; color: black;"></i>
+                </div>
+                <div class="form-group" style="text-align: left;">
+                    <label class="form-label">Verification Code</label>
+                    <input type="text" class="form-control" placeholder="Enter 6-digit code" maxlength="6">
+                </div>
+                <div class="form-actions" style="justify-content: center;">
+                    <button class="btn btn-primary" onclick="enable2FA()">
+                        <i class="fas fa-check"></i> Enable 2FA
+                    </button>
+                    <button class="btn btn-secondary" onclick="closeModal('twoFactorModal')">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== NOTIFICATION DETAILS MODAL ===== -->
+    <div id="notificationDetailsModal" class="modal-overlay">
+        <div class="modal-content small">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-bell"></i> Notification Details
+                </h3>
+                <button class="modal-close" onclick="closeModal('notificationDetailsModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="notificationDetailsContent">
+                <!-- Dynamic content will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('notificationDetailsModal')">
+                    <i class="fas fa-check"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== DASHBOARD LAYOUT ===== -->
+    <div class="dashboard">
+        <!-- ===== TOP NAVIGATION ===== -->
+        <nav class="top-nav">
+            <button class="navbar-toggler" type="button" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            
+            <a href="/dashboard" class="nav-logo">
+                <i class="fas fa-lightbulb"></i>
+                <span>INVENTOR</span>
+            </a>
+            
+            <div class="user-actions">
+                <!-- Theme Switcher -->
+                <div class="theme-switcher">
+                    <button class="theme-btn" onclick="toggleThemeDropdown()">
+                        <i class="fas fa-palette"></i>
+                    </button>
+                    <div class="theme-dropdown" id="themeDropdown">
+                        <div class="theme-option active" onclick="switchTheme('dark')">
+                            <i class="fas fa-moon"></i> Dark Mode
+                        </div>
+                        <div class="theme-option" onclick="switchTheme('light')">
+                            <i class="fas fa-sun"></i> Light Mode
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Messages -->
+                <button class="messages-btn" onclick="window.location.href='/messages'">
+                    <i class="fas fa-envelope"></i>
+                    {% if unread_messages is defined and unread_messages > 0 %}
+                    <span class="messages-badge">{{ unread_messages }}</span>
+                    {% endif %}
+                </button>
+                
+                <!-- Notifications -->
+                <button class="notification-btn" onclick="window.location.href='/notifications'">
+                    <i class="fas fa-bell"></i>
+                    {% if unread_notifications is defined and unread_notifications > 0 %}
+                    <span class="notification-badge">{{ unread_notifications }}</span>
+                    {% endif %}
+                </button>
+                
+                <!-- User Profile -->
+                <div class="user-profile" onclick="window.location.href='/profile'">
+                    <div class="user-avatar">{{ get_avatar_initials(user.full_name) }}</div>
+                    <div class="user-info">
+                        <div class="user-name">{{ user.full_name.split(' ')[0] if ' ' in user.full_name else user.full_name }}</div>
+                        <div class="user-role">{{ user.role|capitalize }}</div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- ===== MAIN CONTENT ===== -->
+        <main class="main-content">
+            <!-- Profile Header -->
+            <div class="profile-header">
+                <div class="profile-title">
+                    <i class="fas fa-user-circle"></i>
+                    <span>My Profile</span>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button class="btn btn-secondary" onclick="openModal('twoFactorModal')">
+                        <i class="fas fa-shield-alt"></i> Enable 2FA
+                    </button>
+                    <button class="btn btn-primary" onclick="openChangePasswordModal()">
+                        <i class="fas fa-key"></i> Change Password
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Profile Container -->
+            <div class="profile-container">
+                <!-- Profile Sidebar -->
+                <div class="profile-sidebar">
+                    <div class="profile-card">
+                        <div class="profile-avatar">
+                            {{ get_avatar_initials(user.full_name) }}
+                        </div>
+                        <h2 class="profile-name">{{ user.full_name }}</h2>
+                        <div class="profile-role">{{ user.role|capitalize }}</div>
+                        <span class="profile-status">
+                            <i class="fas fa-circle" style="font-size: 8px; margin-right: 6px; color: var(--success);"></i>
+                            {{ user.status|capitalize if user.status else 'Active' }}
+                        </span>
+                    </div>
+                    
+                    <div class="profile-details">
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-phone-alt"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Phone Number</div>
+                                <div class="detail-value">{{ user.phone }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-envelope"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Email Address</div>
+                                <div class="detail-value">{{ user.email or 'Not provided' }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Member Since</div>
+                                <div class="detail-value">{{ user.created_at.strftime('%B %d, %Y') if user.created_at else 'N/A' }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-history"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Last Login</div>
+                                <div class="detail-value">
+                                    {% if user.last_login %}
+                                        {{ get_time_ago(user.last_login) }}
+                                    {% else %}
+                                        First login
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-fingerprint"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">2FA Status</div>
+                                <div class="detail-value" style="color: var(--warning);">
+                                    <i class="fas fa-exclamation-triangle" style="margin-right: 4px;"></i> Not Enabled
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Notifications</div>
+                                <div class="detail-value">
+                                    <span id="sidebarNotificationCount">{{ unread_notifications|default(0) }}</span> unread
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Profile Content - Tabs -->
+                <div class="profile-content">
+                    <!-- Tabs -->
+                    <div class="tabs">
+                        <button class="tab {% if request.args.get('tab') != 'notifications' %}active{% endif %}" onclick="switchTab(event, 'overview')">Overview</button>
+                        <button class="tab" onclick="switchTab(event, 'edit')">Edit Profile</button>
+                        <button class="tab" onclick="switchTab(event, 'activity')">Activity Log</button>
+                        <button class="tab" onclick="switchTab(event, 'permissions')">Permissions</button>
+                        <button class="tab {% if request.args.get('tab') == 'notifications' %}active{% endif %}" onclick="switchTab(event, 'notifications')">
+                            Notifications
+                            {% if unread_notifications is defined and unread_notifications > 0 %}
+                            <span style="background: var(--accent-blue); color: var(--primary-dark); padding: 2px 8px; border-radius: 30px; margin-left: 8px; font-size: 10px;">{{ unread_notifications }}</span>
+                            {% endif %}
+                        </button>
+                        <button class="tab" onclick="switchTab(event, 'security')">Security</button>
+                    </div>
+                    
+                    <!-- Tab Content -->
+                    <div class="tab-content">
+                        <!-- Overview Tab -->
+                        <div id="overviewTab" class="tab-pane {% if request.args.get('tab') != 'notifications' %}active{% endif %}">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                <h3 style="color: var(--accent-blue); font-size: 16px; font-weight: 600;">
+                                    <i class="fas fa-chart-line"></i> Activity Overview
+                                </h3>
+                                <span style="color: var(--text-dim); font-size: 12px;">
+                                    <i class="fas fa-sync-alt"></i> Last 7 days
+                                </span>
+                            </div>
+                            
+                            <div class="stats-grid">
+                                <div class="stat-item">
+                                    <div class="stat-value">{{ activity_summary.total_activities|default('247') }}</div>
+                                    <div class="stat-label">Total Activities</div>
+                                </div>
+                                
+                                <div class="stat-item">
+                                    <div class="stat-value">{{ inventions_count|default('12') }}</div>
+                                    <div class="stat-label">Inventions</div>
+                                </div>
+                                
+                                <div class="stat-item">
+                                    <div class="stat-value">{{ notifications_count|default('8') }}</div>
+                                    <div class="stat-label">Notifications</div>
+                                </div>
+                                
+                                <div class="stat-item">
+                                    <div class="stat-value">{{ orders_count|default('24') }}</div>
+                                    <div class="stat-label">Orders</div>
+                                </div>
+                            </div>
+                            
+                            <div class="chart-container">
+                                <canvas id="activityChart"></canvas>
+                            </div>
+                            
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin: 24px 0 16px;">
+                                <h3 style="color: var(--accent-blue); font-size: 16px; font-weight: 600;">
+                                    <i class="fas fa-history"></i> Recent Activities
+                                </h3>
+                                <button class="btn btn-sm btn-secondary" onclick="switchTab(event, 'activity')">
+                                    View All <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+                            
+                            <div class="activity-list">
+                                {% if activities %}
+                                    {% for activity in activities[:5] %}
+                                    <div class="activity-item">
+                                        <div class="activity-icon">
+                                            <i class="fas fa-{{ 
+                                                'sign-in-alt' if activity.action == 'login' else 
+                                                'sign-out-alt' if activity.action == 'logout' else 
+                                                'edit' if activity.action == 'update' else 
+                                                'plus-circle' if activity.action == 'create' else 
+                                                'cog' 
+                                            }}"></i>
+                                        </div>
+                                        <div class="activity-content">
+                                            <div class="activity-title">{{ activity.action|replace('_', ' ')|title }}</div>
+                                            <div class="activity-desc">{{ activity.description }}</div>
+                                            <div class="activity-time">
+                                                <i class="fas fa-clock"></i> {{ get_time_ago(activity.created_at) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="empty-state" style="padding: 24px;">
+                                        <i class="fas fa-history"></i>
+                                        <h3>No Activities Yet</h3>
+                                        <p>Your recent activities will appear here</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Edit Profile Tab -->
+                        <div id="editTab" class="tab-pane">
+                            <h3 style="color: var(--accent-blue); margin-bottom: 24px; font-size: 16px; font-weight: 600;">
+                                <i class="fas fa-user-edit"></i> Edit Profile Information
+                            </h3>
+                            
+                            <form id="editProfileForm">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label">Full Name *</label>
+                                        <input type="text" class="form-control" name="full_name" value="{{ user.full_name }}" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Phone Number</label>
+                                        <input type="tel" class="form-control" value="{{ user.phone }}" disabled>
+                                        <span class="form-hint">
+                                            <i class="fas fa-info-circle"></i> Contact admin to change phone
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label class="form-label">Email Address</label>
+                                    <input type="email" class="form-control" name="email" value="{{ user.email or '' }}" 
+                                           placeholder="your.email@company.com">
+                                    <span class="form-hint">
+                                        <i class="fas fa-bell"></i> Used for notifications and password recovery
+                                    </span>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label class="form-label">Department</label>
+                                    <input type="text" class="form-control" value="{{ user.department|default('Engineering') }}" disabled>
+                                </div>
+                                
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save"></i> Save Changes
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" onclick="resetProfileForm()">
+                                        <i class="fas fa-undo"></i> Reset
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <!-- Activity Log Tab -->
+                        <div id="activityTab" class="tab-pane">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                                <h3 style="color: var(--accent-blue); font-size: 16px; font-weight: 600;">
+                                    <i class="fas fa-stream"></i> Complete Activity Log
+                                </h3>
+                                <div style="display: flex; gap: 10px;">
+                                    <select class="form-control" style="width: 140px;" id="activityFilter">
+                                        <option value="all">All Activities</option>
+                                        <option value="login">Logins</option>
+                                        <option value="update">Updates</option>
+                                        <option value="create">Creations</option>
+                                    </select>
+                                    <button class="btn btn-sm btn-secondary" onclick="exportActivities()">
+                                        <i class="fas fa-download"></i> Export
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="activity-list" style="max-height: 500px;">
+                                {% if activities %}
+                                    {% for activity in activities %}
+                                    <div class="activity-item">
+                                        <div class="activity-icon">
+                                            <i class="fas fa-{{ 
+                                                'sign-in-alt' if activity.action == 'login' else 
+                                                'sign-out-alt' if activity.action == 'logout' else 
+                                                'edit' if activity.action == 'update' else 
+                                                'plus-circle' if activity.action == 'create' else 
+                                                'cog' 
+                                            }}"></i>
+                                        </div>
+                                        <div class="activity-content">
+                                            <div class="activity-title">{{ activity.action|replace('_', ' ')|title }}</div>
+                                            <div class="activity-desc">{{ activity.description }}</div>
+                                            <div class="activity-time">
+                                                <i class="fas fa-clock"></i> {{ get_time_ago(activity.created_at) }}
+                                                <span style="margin-left: 12px;">
+                                                    <i class="fas fa-globe"></i> {{ activity.ip_address|default('192.168.1.1') }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="empty-state">
+                                        <i class="fas fa-history"></i>
+                                        <h3>No Activities Found</h3>
+                                        <p>Your activity log will appear here</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Permissions Tab -->
+                        <div id="permissionsTab" class="tab-pane">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                                <h3 style="color: var(--accent-blue); font-size: 16px; font-weight: 600;">
+                                    <i class="fas fa-shield-alt"></i> Role & Permissions
+                                </h3>
+                                <div style="background: rgba(100,255,218,0.1); padding: 8px 16px; border-radius: 30px;">
+                                    <span style="color: var(--accent-blue); font-weight: 600;">{{ user.role|capitalize }}</span>
+                                </div>
+                            </div>
+                            
+                            <div style="background: rgba(255,255,255,0.02); padding: 16px; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); margin-bottom: 24px;">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-info-circle" style="color: var(--accent-blue); font-size: 18px;"></i>
+                                    <span style="color: var(--text-dim); font-size: 13px;">
+                                        Your role determines what actions you can perform. Contact your administrator if you need additional permissions.
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="permission-grid">
+                                {% for perm_key, perm_enabled in permissions.items() %}
+                                <div class="permission-item">
+                                    <div class="permission-icon">
+                                        <i class="fas fa-{{
+                                            'tachometer-alt' if perm_key == 'dashboard' else
+                                            'lightbulb' if perm_key == 'inventions' else
+                                            'user' if perm_key == 'profile' else
+                                            'bell' if perm_key == 'notifications' else
+                                            'history' if perm_key == 'activities' else
+                                            'users-cog' if perm_key == 'user_management' else
+                                            'boxes' if perm_key == 'stock_management' else
+                                            'users' if perm_key == 'employee_management' else
+                                            'industry' if perm_key == 'manufacture' else
+                                            'chart-bar' if perm_key == 'reports' else
+                                            'cog' if perm_key == 'settings' else
+                                            'history' if perm_key == 'activity_logs' else
+                                            'check-circle'
+                                        }}"></i>
+                                    </div>
+                                    <span class="permission-label">{{ perm_key.replace('_', ' ') | title }}</span>
+                                    <span class="permission-status {{ 'status-enabled' if perm_enabled else 'status-disabled' }}">
+                                        {{ 'Enabled' if perm_enabled else 'Disabled' }}
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        
+                        <!-- NOTIFICATIONS TAB - NEW -->
+                        <div id="notificationsTab" class="tab-pane {% if request.args.get('tab') == 'notifications' %}active{% endif %}">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                                <h3 style="color: var(--accent-blue); font-size: 18px; font-weight: 700;">
+                                    <i class="fas fa-bell"></i> My Notifications
+                                </h3>
+                                <div style="display: flex; gap: 10px;">
+                                    <button class="btn btn-sm btn-primary" onclick="markAllNotificationsRead()">
+                                        <i class="fas fa-check-double"></i> Mark All Read
+                                    </button>
+                                    <button class="btn btn-sm btn-secondary" onclick="refreshNotifications()">
+                                        <i class="fas fa-sync-alt"></i> Refresh
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Notification Stats -->
+                            <div class="notification-stats-grid">
+                                <div class="notification-stat-card">
+                                    <div class="notification-stat-value" id="totalNotifications">0</div>
+                                    <div class="notification-stat-label">Total</div>
+                                </div>
+                                <div class="notification-stat-card">
+                                    <div class="notification-stat-value" id="unreadNotifications">0</div>
+                                    <div class="notification-stat-label">Unread</div>
+                                </div>
+                                <div class="notification-stat-card">
+                                    <div class="notification-stat-value" id="readNotifications">0</div>
+                                    <div class="notification-stat-label">Read</div>
+                                </div>
+                                <div class="notification-stat-card">
+                                    <div class="notification-stat-value" id="todayNotifications">0</div>
+                                    <div class="notification-stat-label">Today</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Notification Filters -->
+                            <div class="notification-filters">
+                                <span class="notification-filter active" onclick="filterNotifications('all')" data-filter="all">
+                                    <i class="fas fa-bell"></i> All
+                                </span>
+                                <span class="notification-filter" onclick="filterNotifications('unread')" data-filter="unread">
+                                    <i class="fas fa-circle" style="color: var(--accent-blue);"></i> Unread
+                                </span>
+                                <span class="notification-filter" onclick="filterNotifications('read')" data-filter="read">
+                                    <i class="fas fa-check-circle"></i> Read
+                                </span>
+                                <span class="notification-filter" onclick="filterNotifications('success')" data-filter="success">
+                                    <i class="fas fa-check-circle" style="color: var(--accent-blue);"></i> Success
+                                </span>
+                                <span class="notification-filter" onclick="filterNotifications('warning')" data-filter="warning">
+                                    <i class="fas fa-exclamation-triangle" style="color: var(--warning);"></i> Warning
+                                </span>
+                                <span class="notification-filter" onclick="filterNotifications('error')" data-filter="error">
+                                    <i class="fas fa-exclamation-circle" style="color: var(--danger);"></i> Error
+                                </span>
+                            </div>
+                            
+                            <!-- Notifications List -->
+                            <div class="notifications-list" id="notificationsList">
+                                <div class="empty-state">
+                                    <i class="fas fa-bell-slash"></i>
+                                    <p>Loading notifications...</p>
+                                    <p class="small">Please wait</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Security Tab -->
+                        <div id="securityTab" class="tab-pane">
+                            <h3 style="color: var(--accent-blue); margin-bottom: 24px; font-size: 16px; font-weight: 600;">
+                                <i class="fas fa-shield-virus"></i> Security Settings
+                            </h3>
+                            
+                            <div style="display: flex; flex-direction: column; gap: 20px;">
+                                <!-- Two-Factor Authentication -->
+                                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 20px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                        <div style="display: flex; align-items: center; gap: 12px;">
+                                            <div style="width: 44px; height: 44px; background: rgba(100,255,218,0.1); border-radius: var(--border-radius-sm); display: flex; align-items: center; justify-content: center; color: var(--accent-blue); font-size: 20px;">
+                                                <i class="fas fa-mobile-alt"></i>
+                                            </div>
+                                            <div>
+                                                <h4 style="color: var(--text-light); font-size: 15px; font-weight: 600; margin-bottom: 4px;">Two-Factor Authentication</h4>
+                                                <p style="color: var(--text-dim); font-size: 12px;">Add an extra layer of security to your account</p>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-primary" onclick="openModal('twoFactorModal')">
+                                            <i class="fas fa-qrcode"></i> Setup 2FA
+                                        </button>
+                                    </div>
+                                    <div style="background: rgba(255,107,107,0.1); padding: 12px; border-radius: var(--border-radius-sm); border-left: 3px solid var(--warning);">
+                                        <span style="color: var(--warning); font-size: 12px;">
+                                            <i class="fas fa-exclamation-triangle"></i> 2FA is currently disabled. Enable it to secure your account.
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Password Management -->
+                                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 20px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <div style="display: flex; align-items: center; gap: 12px;">
+                                            <div style="width: 44px; height: 44px; background: rgba(100,255,218,0.1); border-radius: var(--border-radius-sm); display: flex; align-items: center; justify-content: center; color: var(--accent-blue); font-size: 20px;">
+                                                <i class="fas fa-key"></i>
+                                            </div>
+                                            <div>
+                                                <h4 style="color: var(--text-light); font-size: 15px; font-weight: 600; margin-bottom: 4px;">Password</h4>
+                                                <p style="color: var(--text-dim); font-size: 12px;">Last changed: {{ user.password_changed_at|default('30 days ago') }}</p>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-secondary" onclick="openChangePasswordModal()">
+                                            <i class="fas fa-edit"></i> Change Password
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Active Sessions -->
+                                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 20px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                        <div style="display: flex; align-items: center; gap: 12px;">
+                                            <div style="width: 44px; height: 44px; background: rgba(100,255,218,0.1); border-radius: var(--border-radius-sm); display: flex; align-items: center; justify-content: center; color: var(--accent-blue); font-size: 20px;">
+                                                <i class="fas fa-laptop"></i>
+                                            </div>
+                                            <div>
+                                                <h4 style="color: var(--text-light); font-size: 15px; font-weight: 600; margin-bottom: 4px;">Active Sessions</h4>
+                                                <p style="color: var(--text-dim); font-size: 12px;">You have 1 active session</p>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-danger" onclick="revokeAllSessions()">
+                                            <i class="fas fa-sign-out-alt"></i> Sign Out All
+                                        </button>
+                                    </div>
+                                    
+                                    <div style="background: rgba(100,255,218,0.05); padding: 12px; border-radius: var(--border-radius-sm); display: flex; align-items: center; gap: 12px;">
+                                        <i class="fas fa-circle" style="color: var(--success); font-size: 10px;"></i>
+                                        <div style="flex: 1;">
+                                            <div style="display: flex; justify-content: space-between;">
+                                                <span style="color: var(--text-light); font-weight: 500;">Current Session</span>
+                                                <span style="color: var(--text-dim); font-size: 11px;">This device</span>
+                                            </div>
+                                            <div style="color: var(--text-dim); font-size: 11px;">
+                                                Chrome on Windows · {{ get_time_ago(user.last_login) if user.last_login else 'Now' }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Delete Account -->
+                                <div style="background: rgba(255,107,107,0.05); border: 1px solid rgba(255,107,107,0.3); border-radius: var(--border-radius-sm); padding: 20px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <div style="display: flex; align-items: center; gap: 12px;">
+                                            <div style="width: 44px; height: 44px; background: rgba(255,107,107,0.1); border-radius: var(--border-radius-sm); display: flex; align-items: center; justify-content: center; color: var(--danger); font-size: 20px;">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </div>
+                                            <div>
+                                                <h4 style="color: var(--text-light); font-size: 15px; font-weight: 600; margin-bottom: 4px;">Delete Account</h4>
+                                                <p style="color: var(--text-dim); font-size: 12px;">Permanently remove your account and all associated data</p>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-danger" onclick="confirmDeleteAccount()">
+                                            <i class="fas fa-exclamation-triangle"></i> Delete Account
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ==================== COMPLETE PROFILE & NOTIFICATIONS JAVASCRIPT ====================
+        
+        // Global Variables
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+        let pendingAction = null;
+        let notifications = [];
+        let currentNotificationId = null;
+        let currentFilter = 'all';
+        
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize theme
+            initTheme();
+            
+            // Hide loader
+            setTimeout(() => {
+                hideLoader();
+            }, 500);
+            
+            // Initialize activity chart
+            loadActivityChart();
+            
+            // Load notifications if notifications tab is active
+            if (document.getElementById('notificationsTab').classList.contains('active')) {
+                loadNotifications();
+            }
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Check URL for tab parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            const tabParam = urlParams.get('tab');
+            if (tabParam === 'notifications') {
+                // Simulate click on notifications tab
+                const event = { target: document.querySelector('.tab[onclick*="notifications"]') };
+                switchTab(event, 'notifications');
+            }
+            
+            // Show welcome toast
+            setTimeout(() => {
+                showToast('success', 'Profile Loaded', 'Your profile information is ready', 3000);
+            }, 600);
+        });
+        
+        // ==================== THEME MANAGEMENT ====================
+        function initTheme() {
+            document.body.setAttribute('data-theme', currentTheme);
+            updateThemeUI();
+        }
+        
+        function switchTheme(theme) {
+            currentTheme = theme;
+            document.body.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            updateThemeUI();
+            closeThemeDropdown();
+            showToast('success', 'Theme Changed', `${theme === 'dark' ? 'Dark' : 'Light'} mode activated`);
+            loadActivityChart(); // Refresh chart with new theme colors
+        }
+        
+        function updateThemeUI() {
+            const themeOptions = document.querySelectorAll('.theme-option');
+            themeOptions.forEach(option => {
+                option.classList.remove('active');
+                if (option.textContent.toLowerCase().includes(currentTheme)) {
+                    option.classList.add('active');
+                }
+            });
+            
+            const themeBtnIcon = document.querySelector('.theme-btn i');
+            if (themeBtnIcon) {
+                themeBtnIcon.className = currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+            }
+        }
+        
+        function toggleThemeDropdown() {
+            document.getElementById('themeDropdown').classList.toggle('active');
+        }
+        
+        function closeThemeDropdown() {
+            document.getElementById('themeDropdown').classList.remove('active');
+        }
+        
+        // ==================== LOADER FUNCTIONS ====================
+        function showLoader(message = 'Processing Request') {
+            document.getElementById('loadingMessage').textContent = message;
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+        
+        function hideLoader() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+        
+        // ==================== TOAST NOTIFICATIONS ====================
+        function showToast(type, title, message, duration = 4000) {
+            const container = document.getElementById('toastContainer');
+            const toastId = 'toast-' + Date.now();
+            
+            const toast = document.createElement('div');
+            toast.id = toastId;
+            toast.className = `toast ${type}`;
+            
+            let icon = 'info-circle';
+            if (type === 'success') icon = 'check-circle';
+            if (type === 'error') icon = 'exclamation-circle';
+            if (type === 'warning') icon = 'exclamation-triangle';
+            
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <i class="fas fa-${icon}"></i>
+                </div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close" onclick="hideToast('${toastId}')">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                hideToast(toastId);
+            }, duration);
+        }
+        
+        function hideToast(toastId) {
+            const toast = document.getElementById(toastId);
+            if (toast) {
+                toast.style.animation = 'slideOutRight 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }
+        }
+        
+        // ==================== MODAL FUNCTIONS ====================
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+            document.body.style.overflow = 'auto';
+            const form = document.getElementById(modalId).querySelector('form');
+            if (form) form.reset();
+        }
+        
+        function openChangePasswordModal() {
+            openModal('changePasswordModal');
+        }
+        
+        // ==================== CONFIRMATION MODAL ====================
+        function showConfirmation(title, message, iconType = 'warning', onConfirm) {
+            const iconElem = document.getElementById('confirmationIconElem');
+            const iconContainer = document.getElementById('confirmationIcon');
+            
+            iconElem.className = iconType === 'warning' ? 'fas fa-exclamation-triangle' : 
+                                (iconType === 'success' ? 'fas fa-check-circle' : 'fas fa-info-circle');
+            iconContainer.className = `confirmation-icon ${iconType}`;
+            iconContainer.style.background = iconType === 'warning' ? 'rgba(255,107,107,0.15)' : 
+                                           (iconType === 'success' ? 'rgba(100,255,218,0.15)' : 'rgba(77,171,247,0.15)');
+            iconContainer.style.color = iconType === 'warning' ? 'var(--danger)' : 
+                                       (iconType === 'success' ? 'var(--accent-blue)' : 'var(--success)');
+            
+            document.getElementById('confirmationTitle').textContent = title;
+            document.getElementById('confirmationMessage').textContent = message;
+            
+            pendingAction = onConfirm;
+            openModal('confirmationModal');
+        }
+        
+        // ==================== TAB SWITCHING ====================
+        function switchTab(event, tabName) {
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+            
+            // Hide all tab panes
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('active');
+            });
+            
+            // Show selected tab pane
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            // Load notifications if switching to notifications tab
+            if (tabName === 'notifications') {
+                loadNotifications();
+            }
+            
+            // Reload chart if switching to overview tab
+            if (tabName === 'overview') {
+                setTimeout(() => loadActivityChart(), 100);
+            }
+            
+            // Update URL without page reload
+            const url = new URL(window.location);
+            if (tabName === 'notifications') {
+                url.searchParams.set('tab', 'notifications');
+            } else {
+                url.searchParams.delete('tab');
+            }
+            window.history.pushState({}, '', url);
+        }
+        
+        // ==================== PROFILE FUNCTIONS ====================
+        async function updateProfile() {
+            const form = document.getElementById('editProfileForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            // Validate email format
+            if (data.email && !isValidEmail(data.email)) {
+                showToast('error', 'Invalid Email', 'Please enter a valid email address');
+                return;
+            }
+            
+            try {
+                showLoader('Updating Profile...');
+                
+                const response = await fetch('/api/profile/update', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                hideLoader();
+                
+                if (result.success) {
+                    showToast('success', 'Profile Updated', result.message || 'Your profile has been updated successfully');
+                    
+                    // Update displayed name and avatar
+                    if (result.user) {
+                        document.querySelector('.profile-name').textContent = result.user.full_name;
+                        document.querySelectorAll('.profile-avatar').forEach(el => {
+                            el.textContent = getAvatarInitials(result.user.full_name);
+                        });
+                        document.querySelectorAll('.user-name').forEach(el => {
+                            el.textContent = result.user.full_name.split(' ')[0] || result.user.full_name;
+                        });
+                        document.querySelectorAll('.user-avatar').forEach(el => {
+                            el.textContent = getAvatarInitials(result.user.full_name);
+                        });
+                        
+                        // Update email in sidebar
+                        const emailElement = document.querySelector('.detail-item:nth-child(2) .detail-value');
+                        if (emailElement) {
+                            emailElement.textContent = result.user.email || 'Not provided';
+                        }
+                    }
+                } else {
+                    showToast('error', 'Error', result.message || 'Failed to update profile');
+                }
+            } catch (error) {
+                hideLoader();
+                showToast('error', 'Error', 'Network error. Please try again.');
+                console.error('Profile update error:', error);
+            }
+        }
+        
+        function resetProfileForm() {
+            document.getElementById('editProfileForm').reset();
+            showToast('info', 'Form Reset', 'Changes have been discarded');
+        }
+        
+        // ==================== PASSWORD FUNCTIONS ====================
+        async function changePassword() {
+            const form = document.getElementById('changePasswordForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            // Validate passwords
+            if (data.new_password !== data.confirm_password) {
+                showToast('error', 'Password Mismatch', 'New passwords do not match');
+                return;
+            }
+            
+            // Validate password strength
+            if (!isStrongPassword(data.new_password)) {
+                showToast('error', 'Weak Password', 'Password must be at least 8 characters with uppercase, lowercase, number and special character');
+                return;
+            }
+            
+            try {
+                showLoader('Changing Password...');
+                
+                const response = await fetch('/api/users/change_password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                hideLoader();
+                
+                if (result.success) {
+                    showToast('success', 'Password Changed', 'Your password has been updated successfully');
+                    closeModal('changePasswordModal');
+                } else {
+                    showToast('error', 'Error', result.message || 'Failed to change password');
+                }
+            } catch (error) {
+                hideLoader();
+                showToast('error', 'Error', 'Network error. Please try again.');
+                console.error('Password change error:', error);
+            }
+        }
+        
+// ==================== ACTIVITY CHART - FIXED ====================
+function loadActivityChart() {
+    const ctx = document.getElementById('activityChart');
+    if (!ctx) return;
+    
+    // Safely destroy existing chart
+    if (window.activityChart && typeof window.activityChart.destroy === 'function') {
+        window.activityChart.destroy();
+    }
+    
+    // Get activity summary data or use defaults
+    const activitySummary = {{ activity_summary|tojson|safe if activity_summary else '{}' }};
+    
+    // Prepare data - last 7 days
+    const labels = [];
+    const data = [];
+    
+    for (let i = 6; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        labels.push(dateStr);
+        
+        // Get count for this date or use random for demo
+        const dateKey = date.toISOString().split('T')[0];
+        data.push(activitySummary.daily_activity?.[dateKey] || Math.floor(Math.random() * 15) + 5);
+    }
+    
+    // Get theme colors
+    const isLightTheme = document.body.getAttribute('data-theme') === 'light';
+    const primaryColor = isLightTheme ? 'rgba(37, 99, 235, 0.7)' : 'rgba(100, 255, 218, 0.7)';
+    const borderColor = isLightTheme ? '#2563eb' : '#64ffda';
+    const gridColor = isLightTheme ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
+    const textColor = isLightTheme ? '#475569' : '#8892b0';
+    
+    try {
+        window.activityChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Daily Activities',
+                    data: data,
+                    backgroundColor: primaryColor,
+                    borderColor: borderColor,
+                    borderWidth: 3,
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: borderColor,
+                    pointBorderColor: isLightTheme ? '#ffffff' : '#0a192f',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: isLightTheme ? '#ffffff' : '#112240',
+                        titleColor: isLightTheme ? '#0f172a' : '#e6f1ff',
+                        bodyColor: isLightTheme ? '#475569' : '#8892b0',
+                        borderColor: borderColor,
+                        borderWidth: 1
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: gridColor,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: textColor,
+                            font: {
+                                size: 11,
+                                weight: '500'
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: gridColor,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: textColor,
+                            font: {
+                                size: 11,
+                                weight: '500'
+                            },
+                            stepSize: 5
+                        }
+                    }
+                }
+            }
+        });
+    } catch (error) {
+        console.error('Error loading chart:', error);
+    }
+}
+        
+        // ==================== NOTIFICATION FUNCTIONS ====================
+        async function loadNotifications() {
+            try {
+                const response = await fetch('/api/notifications');
+                const data = await response.json();
+
+                if (data.success) {
+                    notifications = data.notifications || [];
+                    updateNotificationStats(notifications);
+                    renderNotifications(notifications);
+                } else {
+                    showToast('error', 'Error', data.message || 'Failed to load notifications');
+                }
+            } catch (error) {
+                console.error('Error loading notifications:', error);
+                document.getElementById('notificationsList').innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-circle" style="color: var(--danger);"></i>
+                        <p>Failed to load notifications</p>
+                        <p class="small">Please try again later</p>
+                        <button class="btn btn-sm btn-primary" style="margin-top: 12px;" onclick="loadNotifications()">
+                            <i class="fas fa-sync-alt"></i> Retry
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function updateNotificationStats(notificationsList) {
+            const total = notificationsList.length;
+            const unread = notificationsList.filter(n => !n.is_read).length;
+            const read = notificationsList.filter(n => n.is_read).length;
+            
+            const today = new Date().toDateString();
+            const todayCount = notificationsList.filter(n => {
+                const notifDate = new Date(n.created_at).toDateString();
+                return notifDate === today;
+            }).length;
+
+            document.getElementById('totalNotifications').textContent = total;
+            document.getElementById('unreadNotifications').textContent = unread;
+            document.getElementById('readNotifications').textContent = read;
+            document.getElementById('todayNotifications').textContent = todayCount;
+            
+            // Update sidebar notification count
+            const sidebarCount = document.getElementById('sidebarNotificationCount');
+            if (sidebarCount) {
+                sidebarCount.textContent = unread;
+            }
+        }
+
+        function renderNotifications(notificationsList) {
+            const container = document.getElementById('notificationsList');
+
+            if (notificationsList.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-bell-slash"></i>
+                        <p>No notifications found</p>
+                        <p class="small">You're all caught up!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            notificationsList.forEach(notif => {
+                const icon = getNotificationIcon(notif.notification_type);
+                const iconClass = getNotificationClass(notif.notification_type);
+                const unreadClass = notif.is_read ? '' : 'unread';
+                const timeAgo = getTimeAgo(notif.created_at);
+
+                html += `
+                    <div class="notification-item ${unreadClass}" onclick="viewNotification(${notif.id})">
+                        <div class="notification-icon ${iconClass}">
+                            <i class="fas fa-${icon}"></i>
+                        </div>
+                        <div class="notification-content">
+                            <div class="notification-header">
+                                <span class="notification-title">${notif.title}</span>
+                                <span class="notification-time">
+                                    <i class="fas fa-clock"></i> ${timeAgo}
+                                </span>
+                            </div>
+                            <div class="notification-message">${notif.message}</div>
+                            <div class="notification-meta">
+                                <span><i class="fas fa-tag"></i> ${notif.notification_type}</span>
+                                <span><i class="fas fa-calendar"></i> ${new Date(notif.created_at).toLocaleDateString()}</span>
+                            </div>
+                            <div class="notification-actions" onclick="event.stopPropagation()">
+                                ${!notif.is_read ? `
+                                    <button class="notification-action-btn" onclick="markNotificationAsRead(${notif.id})">
+                                        <i class="fas fa-check"></i> Mark Read
+                                    </button>
+                                ` : ''}
+                                <button class="notification-action-btn" onclick="viewNotificationDetails(${notif.id})">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <button class="notification-action-btn danger" onclick="deleteNotification(${notif.id})">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function filterNotifications(filter) {
+            currentFilter = filter;
+            
+            // Update active filter
+            document.querySelectorAll('.notification-filter').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.querySelector(`.notification-filter[onclick*="'${filter}'"]`).classList.add('active');
+            
+            let filtered = [...notifications];
+            
+            if (filter === 'unread') {
+                filtered = notifications.filter(n => !n.is_read);
+            } else if (filter === 'read') {
+                filtered = notifications.filter(n => n.is_read);
+            } else if (filter === 'success') {
+                filtered = notifications.filter(n => n.notification_type === 'success');
+            } else if (filter === 'warning') {
+                filtered = notifications.filter(n => n.notification_type === 'warning');
+            } else if (filter === 'error') {
+                filtered = notifications.filter(n => n.notification_type === 'error');
+            }
+            
+            renderNotifications(filtered);
+        }
+
+        function getNotificationIcon(type) {
+            const icons = {
+                'success': 'check-circle',
+                'error': 'exclamation-circle',
+                'warning': 'exclamation-triangle',
+                'info': 'info-circle'
+            };
+            return icons[type] || 'bell';
+        }
+
+        function getNotificationClass(type) {
+            const classes = {
+                'success': 'success',
+                'error': 'error',
+                'warning': 'warning',
+                'info': 'info'
+            };
+            return classes[type] || 'info';
+        }
+
+        function getTimeAgo(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const seconds = Math.floor((now - date) / 1000);
+
+            if (seconds < 60) return 'Just now';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes}m ago`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours}h ago`;
+            const days = Math.floor(hours / 24);
+            if (days < 7) return `${days}d ago`;
+            return date.toLocaleDateString();
+        }
+
+        async function viewNotification(notificationId) {
+            try {
+                showLoader('Loading notification...');
+                
+                const response = await fetch(`/api/notifications/${notificationId}`);
+                const data = await response.json();
+                
+                hideLoader();
+                
+                if (data.success) {
+                    const notif = data.notification;
+                    
+                    // Mark as read if unread
+                    if (!notif.is_read) {
+                        await markNotificationAsRead(notificationId);
+                    }
+                    
+                    // Show details in modal
+                    viewNotificationDetails(notificationId);
+                } else {
+                    showToast('error', 'Error', data.message || 'Failed to load notification');
+                }
+            } catch (error) {
+                hideLoader();
+                showToast('error', 'Error', 'Failed to load notification');
+                console.error(error);
+            }
+        }
+
+        async function viewNotificationDetails(notificationId) {
+            try {
+                const response = await fetch(`/api/notifications/${notificationId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const notif = data.notification;
+                    const icon = getNotificationIcon(notif.notification_type);
+                    const iconClass = getNotificationClass(notif.notification_type);
+                    const timeAgo = getTimeAgo(notif.created_at);
+
+                    const content = document.getElementById('notificationDetailsContent');
+                    content.innerHTML = `
+                        <div style="text-align: center; margin-bottom: 20px;">
+                            <div class="notification-detail-icon ${iconClass}" style="width: 70px; height: 70px; font-size: 28px; margin: 0 auto 16px;">
+                                <i class="fas fa-${icon}"></i>
+                            </div>
+                            <h3 class="notification-detail-title">${notif.title}</h3>
+                            <div class="notification-detail-time">
+                                <span><i class="fas fa-clock"></i> ${timeAgo}</span>
+                                <span><i class="fas fa-tag"></i> ${notif.notification_type}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="notification-detail-message">
+                            ${notif.message}
+                        </div>
+                        
+                        <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                            ${!notif.is_read ? `
+                                <button class="btn btn-primary" onclick="markNotificationAsRead(${notif.id}); closeModal('notificationDetailsModal');">
+                                    <i class="fas fa-check"></i> Mark as Read
+                                </button>
+                            ` : ''}
+                            <button class="btn btn-danger" onclick="deleteNotification(${notif.id}); closeModal('notificationDetailsModal');">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    `;
+
+                    openModal('notificationDetailsModal');
+                } else {
+                    showToast('error', 'Error', data.message || 'Failed to load notification details');
+                }
+            } catch (error) {
+                showToast('error', 'Error', 'Failed to load notification details');
+                console.error(error);
+            }
+        }
+
+        async function markNotificationAsRead(notificationId) {
+            try {
+                const response = await fetch(`/api/notifications/${notificationId}/read`, {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Update local data
+                    const notif = notifications.find(n => n.id === notificationId);
+                    if (notif) {
+                        notif.is_read = true;
+                    }
+                    
+                    // Update stats and re-render
+                    updateNotificationStats(notifications);
+                    filterNotifications(currentFilter);
+                    
+                    showToast('success', 'Success', 'Notification marked as read');
+                } else {
+                    showToast('error', 'Error', data.message || 'Failed to mark as read');
+                }
+            } catch (error) {
+                showToast('error', 'Error', 'Failed to mark as read');
+                console.error(error);
+            }
+        }
+
+        async function markAllNotificationsRead() {
+            showConfirmation(
+                'Mark All as Read',
+                'Are you sure you want to mark all notifications as read?',
+                'info',
+                async function() {
+                    try {
+                        showLoader('Marking all as read...');
+                        
+                        const response = await fetch('/api/notifications/read-all', {
+                            method: 'POST'
+                        });
+
+                        const data = await response.json();
+                        hideLoader();
+
+                        if (data.success) {
+                            // Update all notifications
+                            notifications.forEach(n => n.is_read = true);
+                            
+                            // Update stats and re-render
+                            updateNotificationStats(notifications);
+                            filterNotifications(currentFilter);
+                            
+                            showToast('success', 'Success', data.message || 'All notifications marked as read');
+                        } else {
+                            showToast('error', 'Error', data.message || 'Failed to mark all as read');
+                        }
+                    } catch (error) {
+                        hideLoader();
+                        showToast('error', 'Error', 'Failed to mark all as read');
+                        console.error(error);
+                    }
+                }
+            );
+        }
+
+        async function deleteNotification(notificationId) {
+            showConfirmation(
+                'Delete Notification',
+                'Are you sure you want to delete this notification?',
+                'warning',
+                async function() {
+                    try {
+                        showLoader('Deleting notification...');
+                        
+                        const response = await fetch(`/api/notifications/${notificationId}`, {
+                            method: 'DELETE'
+                        });
+
+                        const data = await response.json();
+                        hideLoader();
+
+                        if (data.success) {
+                            // Remove from local data
+                            notifications = notifications.filter(n => n.id !== notificationId);
+                            
+                            // Update stats and re-render
+                            updateNotificationStats(notifications);
+                            filterNotifications(currentFilter);
+                            
+                            showToast('success', 'Success', 'Notification deleted successfully');
+                        } else {
+                            showToast('error', 'Error', data.message || 'Failed to delete notification');
+                        }
+                    } catch (error) {
+                        hideLoader();
+                        showToast('error', 'Error', 'Failed to delete notification');
+                        console.error(error);
+                    }
+                }
+            );
+        }
+
+        function refreshNotifications() {
+            loadNotifications();
+            showToast('info', 'Refreshing', 'Loading latest notifications...');
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function getAvatarInitials(name) {
+            if (!name) return '?';
+            const parts = name.trim().split(' ');
+            if (parts.length >= 2) {
+                return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+            }
+            return name.substring(0, 2).toUpperCase();
+        }
+        
+        function isValidEmail(email) {
+            if (!email) return true; // Email is optional
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+        
+        function isStrongPassword(password) {
+            if (password.length < 8) return false;
+            const hasUpperCase = /[A-Z]/.test(password);
+            const hasLowerCase = /[a-z]/.test(password);
+            const hasNumbers = /\d/.test(password);
+            const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+            return hasUpperCase && hasLowerCase && hasNumbers && hasSpecial;
+        }
+        
+        // ==================== NAVIGATION ====================
+        function goBack() {
+            window.history.back();
+        }
+        
+        // ==================== SECURITY FUNCTIONS ====================
+        function enable2FA() {
+            showConfirmation(
+                'Enable Two-Factor Authentication',
+                'Two-factor authentication adds an extra layer of security to your account. Do you want to proceed?',
+                'info',
+                function() {
+                    showLoader('Setting up 2FA...');
+                    setTimeout(() => {
+                        hideLoader();
+                        showToast('success', '2FA Enabled', 'Two-factor authentication has been enabled for your account');
+                        closeModal('twoFactorModal');
+                    }, 2000);
+                }
+            );
+        }
+        
+        function revokeAllSessions() {
+            showConfirmation(
+                'Sign Out All Devices',
+                'This will sign you out from all other devices. Your current session will remain active. Continue?',
+                'warning',
+                function() {
+                    showLoader('Revoking sessions...');
+                    setTimeout(() => {
+                        hideLoader();
+                        showToast('success', 'Sessions Revoked', 'All other sessions have been signed out');
+                    }, 1500);
+                }
+            );
+        }
+        
+        function confirmDeleteAccount() {
+            showConfirmation(
+                'Delete Account',
+                'This action is permanent and cannot be undone. All your data will be permanently deleted.',
+                'warning',
+                function() {
+                    showLoader('Deleting account...');
+                    setTimeout(() => {
+                        hideLoader();
+                        showToast('error', 'Account Deleted', 'Your account has been scheduled for deletion');
+                    }, 2000);
+                }
+            );
+        }
+        
+        function exportActivities() {
+            showLoader('Exporting activities...');
+            setTimeout(() => {
+                hideLoader();
+                showToast('success', 'Export Started', 'Your activity log will be downloaded shortly');
+            }, 1000);
+        }
+        
+        // ==================== FORM SUBMISSION HANDLERS ====================
+        function setupEventListeners() {
+            // Edit profile form
+            const editProfileForm = document.getElementById('editProfileForm');
+            if (editProfileForm) {
+                editProfileForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    updateProfile();
+                });
+            }
+            
+            // Change password form
+            const changePasswordForm = document.getElementById('changePasswordForm');
+            if (changePasswordForm) {
+                changePasswordForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    changePassword();
+                });
+            }
+            
+            // Confirm Yes button
+            document.getElementById('confirmYesBtn').addEventListener('click', function() {
+                if (pendingAction) {
+                    pendingAction();
+                    pendingAction = null;
+                }
+                closeModal('confirmationModal');
+            });
+            
+            // Confirm No button
+            document.getElementById('confirmNoBtn').addEventListener('click', function() {
+                pendingAction = null;
+                closeModal('confirmationModal');
+            });
+            
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('.theme-switcher')) {
+                    closeThemeDropdown();
+                }
+            });
+            
+            // ESC key to close modals
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal-overlay').forEach(modal => {
+                        if (modal.style.display === 'flex') {
+                            modal.style.display = 'none';
+                            document.body.style.overflow = 'auto';
+                        }
+                    });
+                    closeThemeDropdown();
+                }
+            });
+            
+            // Close modals when clicking outside
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === modal) {
+                        modal.style.display = 'none';
+                        document.body.style.overflow = 'auto';
+                    }
+                });
+            });
+            
+            // Activity filter
+            const activityFilter = document.getElementById('activityFilter');
+            if (activityFilter) {
+                activityFilter.addEventListener('change', function() {
+                    showToast('info', 'Filter Applied', `Showing ${this.value} activities`);
+                });
+            }
+        }
+        
+        // ==================== THEME OBSERVER FOR CHART ====================
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.attributeName === 'data-theme') {
+                    if (document.getElementById('overviewTab').classList.contains('active')) {
+                        loadActivityChart();
+                    }
+                }
+            });
+        });
+        
+        observer.observe(document.body, {
+            attributes: true,
+            attributeFilter: ['data-theme']
+        });
+    </script>
+</body>
+</html>

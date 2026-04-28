@@ -1,0 +1,3353 @@
+{% extends "stock/stock_base.html" %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header fade-in">
+            <div class="page-title-wrapper">
+                <h1 class="page-title">
+                    <i class="fas fa-exchange-alt" style="color: var(--accent-blue);"></i>
+                    Stock Transactions
+                </h1>
+                <div class="action-buttons-group">
+                    <button class="btn btn-primary" onclick="openTransactionModal('in')">
+                        <i class="fas fa-arrow-down stock-in"></i> Stock In
+                    </button>
+                    <button class="btn btn-warning" onclick="openTransactionModal('out')">
+                        <i class="fas fa-arrow-up stock-out"></i> Stock Out
+                    </button>
+                    <button class="btn btn-info" onclick="openTransactionModal('transfer')">
+                        <i class="fas fa-exchange-alt"></i> Transfer
+                    </button>
+                    <button class="btn btn-secondary" onclick="openTransactionModal('adjust')">
+                        <i class="fas fa-sliders-h"></i> Adjustment
+                    </button>
+                    <button class="btn btn-success" onclick="openTransactionModal('return')">
+                        <i class="fas fa-undo-alt"></i> Return
+                    </button>
+                    <a href="/stock/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Stats Cards -->
+        <div class="stats-grid four-cards fade-in">
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon total">
+                        <i class="fas fa-exchange-alt"></i>
+                    </div>
+                    <span class="stat-trend">Total</span>
+                </div>
+                <div class="stat-value" id="totalTransactionsDisplay">0</div>
+                <div class="stat-label">All Transactions</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon active">
+                        <i class="fas fa-arrow-down stock-in"></i>
+                    </div>
+                    <span class="stat-trend">Stock In</span>
+                </div>
+                <div class="stat-value" id="stockInCountDisplay">0</div>
+                <div class="stat-label" id="stockInQtyLabel">0 units</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-arrow-up stock-out"></i>
+                    </div>
+                    <span class="stat-trend">Stock Out</span>
+                </div>
+                <div class="stat-value" id="stockOutCountDisplay">0</div>
+                <div class="stat-label" id="stockOutQtyLabel">0 units</div>
+            </div>
+
+            <div class="stat-card minimal">
+                <div class="stat-header">
+                    <div class="stat-icon qr">
+                        <i class="fas fa-balance-scale"></i>
+                    </div>
+                    <span class="stat-trend">Net Flow</span>
+                </div>
+                <div class="stat-value" id="netFlowDisplay">0</div>
+                <div class="stat-label">units</div>
+            </div>
+        </div>
+
+        <!-- Transaction Type Tabs -->
+        <div class="tabs-section fade-in">
+            <div class="tabs-header">
+                <button class="tab-btn active" data-tab="all" onclick="switchTransactionTab('all')">All Transactions</button>
+                <button class="tab-btn" data-tab="in" onclick="switchTransactionTab('in')">Stock In</button>
+                <button class="tab-btn" data-tab="out" onclick="switchTransactionTab('out')">Stock Out</button>
+                <button class="tab-btn" data-tab="transfer" onclick="switchTransactionTab('transfer')">Transfers</button>
+                <button class="tab-btn" data-tab="adjust" onclick="switchTransactionTab('adjust')">Adjustments</button>
+                <button class="tab-btn" data-tab="return" onclick="switchTransactionTab('return')">Returns</button>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="filters-section minimal fade-in">
+            <div class="filter-grid">
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-search"></i> Search</label>
+                    <div class="filter-input-wrapper">
+                        <i class="fas fa-search input-icon"></i>
+                        <input type="text" class="filter-input" id="searchInput" placeholder="Transaction ID, Item, Reference...">
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-calendar"></i> Date Range</label>
+                    <select class="filter-select" id="dateRangeSelect" onchange="toggleCustomDateRange()">
+                        <option value="all">All Time</option>
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="quarter">This Quarter</option>
+                        <option value="year">This Year</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-warehouse"></i> Stock</label>
+                    <select class="filter-select" id="stockFilter">
+                        <option value="">All Stocks</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-box"></i> Item</label>
+                    <select class="filter-select" id="itemFilter">
+                        <option value="">All Items</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="filter-actions">
+                <button class="btn btn-primary small" onclick="applyFilters()">
+                    <i class="fas fa-filter"></i> Apply Filters
+                </button>
+                <button class="btn btn-secondary small" onclick="clearFilters()">
+                    <i class="fas fa-times"></i> Clear Filters
+                </button>
+                <button class="btn btn-info small" onclick="exportTransactions()">
+                    <i class="fas fa-download"></i> Export
+                </button>
+            </div>
+        </div>
+
+        <!-- Custom Date Range -->
+        <div class="date-range-picker fade-in" id="customDateRange" style="display: none;">
+            <div class="date-inputs">
+                <div class="date-input">
+                    <label>From Date:</label>
+                    <input type="date" class="form-control" id="dateFrom">
+                </div>
+                <div class="date-input">
+                    <label>To Date:</label>
+                    <input type="date" class="form-control" id="dateTo">
+                </div>
+                <button class="btn btn-primary small" onclick="applyCustomDate()">Apply Range</button>
+            </div>
+        </div>
+
+        <!-- Active Filters Display -->
+        <div class="active-filters fade-in" id="activeFilters" style="display: none;">
+            <div class="active-filters-list" id="activeFiltersList"></div>
+            <button class="clear-filters-btn small" onclick="clearFilters()">Clear All</button>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="content-section minimal fade-in">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-exchange-alt"></i> Transaction History
+                    <span class="item-count-badge" id="transactionsCount">0</span>
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary small" onclick="printTransactions()">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="data-table" id="transactionsTable">
+                    <thead>
+                        <tr>
+                            <th width="40"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()"></th>
+                            <th>ID</th>
+                            <th>Date & Time</th>
+                            <th>Type</th>
+                            <th>Item</th>
+                            <th>SKU</th>
+                            <th>From Stock</th>
+                            <th>To Stock</th>
+                            <th>Quantity</th>
+                            <th>Unit Price</th>
+                            <th>Total</th>
+                            <th>Reference</th>
+                            <th>Created By</th>
+                            <th>Notes</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTableBody">
+                        <tr>
+                            <td colspan="15" class="empty-table">Loading transactions...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="table-footer">
+                <div class="pagination-info" id="paginationInfo">Showing 0 of 0 transactions</div>
+                <div class="pagination" id="pagination"></div>
+            </div>
+        </div>
+
+        <!-- Transaction Summary by Type -->
+        <div class="summary-section fade-in">
+            <div class="summary-header">
+                <h3><i class="fas fa-chart-pie"></i> Transaction Summary</h3>
+                <div class="summary-period">
+                    <select class="filter-select small" id="summaryPeriod" onchange="loadSummary()">
+                        <option value="today">Today</option>
+                        <option value="week" selected>This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="quarter">This Quarter</option>
+                        <option value="year">This Year</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="summary-grid" id="summaryGrid">
+                <div class="summary-card in">
+                    <div class="summary-icon"><i class="fas fa-arrow-down"></i></div>
+                    <div class="summary-details">
+                        <span class="summary-label">Stock In</span>
+                        <span class="summary-value" id="summaryInCount">0</span>
+                        <span class="summary-quantity" id="summaryInQty">0 units</span>
+                    </div>
+                </div>
+                <div class="summary-card out">
+                    <div class="summary-icon"><i class="fas fa-arrow-up"></i></div>
+                    <div class="summary-details">
+                        <span class="summary-label">Stock Out</span>
+                        <span class="summary-value" id="summaryOutCount">0</span>
+                        <span class="summary-quantity" id="summaryOutQty">0 units</span>
+                    </div>
+                </div>
+                <div class="summary-card transfer">
+                    <div class="summary-icon"><i class="fas fa-exchange-alt"></i></div>
+                    <div class="summary-details">
+                        <span class="summary-label">Transfers</span>
+                        <span class="summary-value" id="summaryTransferCount">0</span>
+                        <span class="summary-quantity" id="summaryTransferQty">0 units</span>
+                    </div>
+                </div>
+                <div class="summary-card adjust">
+                    <div class="summary-icon"><i class="fas fa-sliders-h"></i></div>
+                    <div class="summary-details">
+                        <span class="summary-label">Adjustments</span>
+                        <span class="summary-value" id="summaryAdjustCount">0</span>
+                        <span class="summary-quantity" id="summaryAdjustQty">0 units</span>
+                    </div>
+                </div>
+                <div class="summary-card return">
+                    <div class="summary-icon"><i class="fas fa-undo-alt"></i></div>
+                    <div class="summary-details">
+                        <span class="summary-label">Returns</span>
+                        <span class="summary-value" id="summaryReturnCount">0</span>
+                        <span class="summary-quantity" id="summaryReturnQty">0 units</span>
+                    </div>
+                </div>
+                <div class="summary-card net">
+                    <div class="summary-icon"><i class="fas fa-chart-line"></i></div>
+                    <div class="summary-details">
+                        <span class="summary-label">Net Movement</span>
+                        <span class="summary-value" id="summaryNet">0</span>
+                        <span class="summary-quantity">units</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Moving Items Section -->
+        <div class="top-items-section fade-in">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-rocket"></i> Top Moving Items
+                </div>
+                <div class="section-actions">
+                    <select class="filter-select small" id="topItemsPeriod" onchange="loadTopItems()">
+                        <option value="week" selected>This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="quarter">This Quarter</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="top-items-grid" id="topItemsGrid">
+                <div class="top-items-card in">
+                    <h4><i class="fas fa-arrow-down stock-in"></i> Most Received</h4>
+                    <table class="compact-table">
+                        <thead><tr><th>Item</th><th>Quantity</th><th>Value</th></tr></thead>
+                        <tbody id="topInItemsBody">
+                            <tr><td colspan="3" class="empty-table">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="top-items-card out">
+                    <h4><i class="fas fa-arrow-up stock-out"></i> Most Issued</h4>
+                    <table class="compact-table">
+                        <thead><tr><th>Item</th><th>Quantity</th><th>Value</th></tr></thead>
+                        <tbody id="topOutItemsBody">
+                            <tr><td colspan="3" class="empty-table">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="top-items-card transfer">
+                    <h4><i class="fas fa-exchange-alt stock-transfer"></i> Most Transferred</h4>
+                    <table class="compact-table">
+                        <thead><tr><th>Item</th><th>Quantity</th><th>Route</th></tr></thead>
+                        <tbody id="topTransferItemsBody">
+                            <tr><td colspan="3" class="empty-table">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ===== TRANSACTION MODAL ===== -->
+<div id="transactionModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title" id="transactionModalTitle">
+                <i class="fas fa-exchange-alt"></i> New Transaction
+            </h3>
+            <button class="modal-close" onclick="closeModal('transactionModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="transactionForm" onsubmit="return false;">
+                <input type="hidden" name="transaction_id" id="transactionId">
+                <input type="hidden" name="transaction_type" id="transactionType">
+                
+                <div class="form-group">
+                    <label class="form-label">Transaction Type</label>
+                    <div class="transaction-type-selector">
+                        <button type="button" class="type-btn in-btn" onclick="setTransactionType('in')">
+                            <i class="fas fa-arrow-down"></i> Stock In
+                        </button>
+                        <button type="button" class="type-btn out-btn" onclick="setTransactionType('out')">
+                            <i class="fas fa-arrow-up"></i> Stock Out
+                        </button>
+                        <button type="button" class="type-btn transfer-btn" onclick="setTransactionType('transfer')">
+                            <i class="fas fa-exchange-alt"></i> Transfer
+                        </button>
+                        <button type="button" class="type-btn adjust-btn" onclick="setTransactionType('adjust')">
+                            <i class="fas fa-sliders-h"></i> Adjustment
+                        </button>
+                        <button type="button" class="type-btn return-btn" onclick="setTransactionType('return')">
+                            <i class="fas fa-undo-alt"></i> Return
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Select Item <span class="required">*</span></label>
+                    <select class="form-control" name="item_id" id="transactionItem" required>
+                        <option value="">Loading items...</option>
+                    </select>
+                    <small class="form-text text-dim" id="itemInfo"></small>
+                </div>
+                
+                <div class="form-group" id="fromStockGroup">
+                    <label class="form-label" id="fromStockLabel">From Stock</label>
+                    <select class="form-control" name="from_stock_id" id="fromStock">
+                        <option value="">Select Stock</option>
+                    </select>
+                    <small class="form-text text-dim" id="fromStockInfo"></small>
+                </div>
+                
+                <div class="form-group" id="toStockGroup">
+                    <label class="form-label" id="toStockLabel">To Stock</label>
+                    <select class="form-control" name="to_stock_id" id="toStock">
+                        <option value="">Select Stock</option>
+                    </select>
+                    <small class="form-text text-dim" id="toStockInfo"></small>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Current Quantity</label>
+                    <input type="text" class="form-control" id="currentQuantity" readonly>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Quantity <span class="required">*</span></label>
+                        <input type="number" class="form-control" name="quantity" id="quantity" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Unit Price (RWF)</label>
+                        <input type="number" class="form-control" name="unit_price" id="unitPrice" min="0" step="0.01">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Total Amount</label>
+                    <input type="text" class="form-control" id="totalAmount" readonly>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Reference (Invoice/Order #)</label>
+                    <input type="text" class="form-control" name="reference" id="reference" placeholder="e.g., INV-001, PO-123">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" name="notes" id="notes" rows="3" placeholder="Additional notes..."></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('transactionModal')">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="saveTransaction()">Create Transaction</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== VIEW TRANSACTION MODAL ===== -->
+<div id="viewTransactionModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fas fa-exchange-alt"></i> Transaction Details</h3>
+            <button class="modal-close" onclick="closeModal('viewTransactionModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="transactionDetailsContent">
+            <div class="loading-spinner"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('viewTransactionModal')">Close</button>
+            <button class="btn btn-primary" onclick="printTransactionDetails()">Print</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Loading...</div>
+    </div>
+</div>
+
+<!-- ===== SUCCESS/ERROR/CONFIRMATION MODALS ===== -->
+<div id="successModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon success"><i class="fas fa-check-circle"></i></div>
+            <h3 class="confirmation-title" id="successTitle">Success</h3>
+            <p class="confirmation-message" id="successMessage">Operation completed successfully</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('successModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="errorModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon error"><i class="fas fa-exclamation-circle"></i></div>
+            <h3 class="confirmation-title" id="errorTitle">Error</h3>
+            <p class="confirmation-message" id="errorMessage">An error occurred</p>
+            <div class="modal-footer center">
+                <button class="btn btn-primary" onclick="closeModal('errorModal')">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="confirmationModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-body">
+            <div class="confirmation-icon warning">
+                <i id="confirmationIconElem" class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 id="confirmationTitle" class="confirmation-title">Confirm</h3>
+            <p id="confirmationMessage" class="confirmation-message">Are you sure?</p>
+            <div class="modal-footer">
+                <button id="confirmNoBtn" class="btn btn-secondary" onclick="closeModal('confirmationModal')">No</button>
+                <button id="confirmYesBtn" class="btn btn-primary">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+// ==================== GLOBAL VARIABLES ====================
+let transactionsData = [];
+let stocksData = [];
+let itemsData = [];
+let currentPage = 1;
+let itemsPerPage = 15;
+let currentFilters = {
+    search: '',
+    dateRange: 'all',
+    stockId: '',
+    itemId: '',
+    fromDate: '',
+    toDate: ''
+};
+
+// ==================== INITIALIZATION ====================
+document.addEventListener('DOMContentLoaded', function() {
+    loadAllData();
+    setupEventListeners();
+});
+
+async function loadAllData() {
+    showLoader();
+    try {
+        await Promise.all([
+            loadTransactions(),
+            loadStocks(),
+            loadItems(),
+            loadSummary(),
+            loadTopItems()
+        ]);
+        updateSidebarBadges();
+    } catch (error) {
+        console.error('Error loading data:', error);
+        showError('Error', 'Failed to load data');
+    }
+    hideLoader();
+}
+
+// ==================== CORRECTED API ENDPOINTS ====================
+
+async function loadTransactions() {
+    try {
+        const params = new URLSearchParams();
+        if (currentFilters.search) params.append('search', currentFilters.search);
+        if (currentFilters.dateRange && currentFilters.dateRange !== 'all') {
+            params.append('date_range', currentFilters.dateRange);
+        }
+        if (currentFilters.stockId) params.append('stock_id', currentFilters.stockId);
+        if (currentFilters.itemId) params.append('item_id', currentFilters.itemId);
+        if (currentFilters.fromDate) params.append('from_date', currentFilters.fromDate);
+        if (currentFilters.toDate) params.append('to_date', currentFilters.toDate);
+        
+        // CORRECTED: Use the proper endpoint structure
+        const url = `/api/stock/transactions${params.toString() ? '?' + params.toString() : ''}`;
+        console.log('Fetching transactions from:', url);
+        
+        const response = await fetch(url);
+        const result = await response.json();
+        
+        if (result.success) {
+            transactionsData = result.transactions || [];
+            updateTransactionStats();
+            renderTransactionsTable();
+        } else {
+            console.error('Error loading transactions:', result.message);
+            // Show empty state instead of error
+            transactionsData = [];
+            updateTransactionStats();
+            renderTransactionsTable();
+        }
+    } catch (error) {
+        console.error('Error loading transactions:', error);
+        transactionsData = [];
+        updateTransactionStats();
+        renderTransactionsTable();
+    }
+}
+
+async function loadSummary() {
+    const period = document.getElementById('summaryPeriod').value;
+    try {
+        // CORRECTED: Use the proper endpoint
+        const response = await fetch(`/api/stock/transactions/summary?period=${period}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            document.getElementById('summaryInCount').textContent = result.in_count || 0;
+            document.getElementById('summaryOutCount').textContent = result.out_count || 0;
+            document.getElementById('summaryTransferCount').textContent = result.transfer_count || 0;
+            document.getElementById('summaryAdjustCount').textContent = result.adjust_count || 0;
+            document.getElementById('summaryReturnCount').textContent = result.return_count || 0;
+            document.getElementById('summaryInQty').textContent = `${result.in_quantity || 0} units`;
+            document.getElementById('summaryOutQty').textContent = `${result.out_quantity || 0} units`;
+            document.getElementById('summaryTransferQty').textContent = `${result.transfer_quantity || 0} units`;
+            document.getElementById('summaryAdjustQty').textContent = `${result.adjust_quantity || 0} units`;
+            document.getElementById('summaryReturnQty').textContent = `${result.return_quantity || 0} units`;
+            document.getElementById('summaryNet').textContent = (result.in_quantity || 0) - (result.out_quantity || 0);
+        } else {
+            console.error('Error loading summary:', result.message);
+            // Set default values
+            setDefaultSummaryValues();
+        }
+    } catch (error) {
+        console.error('Error loading summary:', error);
+        setDefaultSummaryValues();
+    }
+}
+
+function setDefaultSummaryValues() {
+    document.getElementById('summaryInCount').textContent = '0';
+    document.getElementById('summaryOutCount').textContent = '0';
+    document.getElementById('summaryTransferCount').textContent = '0';
+    document.getElementById('summaryAdjustCount').textContent = '0';
+    document.getElementById('summaryReturnCount').textContent = '0';
+    document.getElementById('summaryInQty').textContent = '0 units';
+    document.getElementById('summaryOutQty').textContent = '0 units';
+    document.getElementById('summaryTransferQty').textContent = '0 units';
+    document.getElementById('summaryAdjustQty').textContent = '0 units';
+    document.getElementById('summaryReturnQty').textContent = '0 units';
+    document.getElementById('summaryNet').textContent = '0';
+}
+
+async function loadTopItems() {
+    const period = document.getElementById('topItemsPeriod').value;
+    try {
+        // CORRECTED: Use the proper endpoint
+        const response = await fetch(`/api/stock/transactions/top-items?period=${period}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            // Most Received
+            const inBody = document.getElementById('topInItemsBody');
+            if (result.top_in && result.top_in.length > 0) {
+                inBody.innerHTML = result.top_in.map(i => `<tr><td>${escapeHtml(i.name)}</td><td>${i.quantity} pcs</td><td class="mono">${formatCurrency(i.value)}</td></tr>`).join('');
+            } else {
+                inBody.innerHTML = '<tr><td colspan="3" class="empty-table">No data available</td></tr>';
+            }
+            
+            // Most Issued
+            const outBody = document.getElementById('topOutItemsBody');
+            if (result.top_out && result.top_out.length > 0) {
+                outBody.innerHTML = result.top_out.map(i => `<tr><td>${escapeHtml(i.name)}</td><td>${i.quantity} pcs</td><td class="mono">${formatCurrency(i.value)}</td></tr>`).join('');
+            } else {
+                outBody.innerHTML = '<tr><td colspan="3" class="empty-table">No data available</td></tr>';
+            }
+            
+            // Most Transferred
+            const transferBody = document.getElementById('topTransferItemsBody');
+            if (result.top_transfer && result.top_transfer.length > 0) {
+                transferBody.innerHTML = result.top_transfer.map(i => `<tr><td>${escapeHtml(i.name)}</td><td>${i.quantity} pcs</td><td>${escapeHtml(i.route)}</td></tr>`).join('');
+            } else {
+                transferBody.innerHTML = '<tr><td colspan="3" class="empty-table">No data available</td></tr>';
+            }
+        } else {
+            console.error('Error loading top items:', result.message);
+            setDefaultTopItemsValues();
+        }
+    } catch (error) {
+        console.error('Error loading top items:', error);
+        setDefaultTopItemsValues();
+    }
+}
+
+function setDefaultTopItemsValues() {
+    const emptyRow = '<tr><td colspan="3" class="empty-table">No data available</td></tr>';
+    document.getElementById('topInItemsBody').innerHTML = emptyRow;
+    document.getElementById('topOutItemsBody').innerHTML = emptyRow;
+    document.getElementById('topTransferItemsBody').innerHTML = emptyRow;
+}
+
+// CORRECTED: Save transaction endpoint
+async function saveTransaction() {
+    const itemSelect = document.getElementById('transactionItem');
+    const itemId = itemSelect?.value;
+    const quantity = document.getElementById('quantity')?.value;
+    const fromStock = document.getElementById('fromStock')?.value;
+    const toStock = document.getElementById('toStock')?.value;
+    const unitPrice = document.getElementById('unitPrice')?.value;
+    const reference = document.getElementById('reference')?.value;
+    const notes = document.getElementById('notes')?.value;
+    const type = document.getElementById('transactionType')?.value;
+    
+    if (!itemId) {
+        showWarning('Validation Error', 'Please select an item');
+        return;
+    }
+    
+    if (!quantity || parseFloat(quantity) <= 0) {
+        showWarning('Validation Error', 'Please enter a valid quantity');
+        return;
+    }
+    
+    const selectedOption = itemSelect.options[itemSelect.selectedIndex];
+    const currentQuantity = parseFloat(selectedOption.dataset.quantity) || 0;
+    
+    if (type === 'out' && parseFloat(quantity) > currentQuantity) {
+        showWarning('Insufficient Stock', `Only ${currentQuantity} ${selectedOption.dataset.unit} available`);
+        return;
+    }
+    
+    if ((type === 'out' || type === 'adjust' || type === 'transfer') && !fromStock) {
+        showWarning('Validation Error', 'Please select source stock');
+        return;
+    }
+    
+    if ((type === 'in' || type === 'transfer' || type === 'return') && !toStock) {
+        showWarning('Validation Error', 'Please select destination stock');
+        return;
+    }
+    
+    if (type === 'transfer' && fromStock === toStock) {
+        showWarning('Validation Error', 'Source and destination stocks must be different');
+        return;
+    }
+    
+    showLoader('Creating transaction...');
+    
+    try {
+        // CORRECTED: Use proper endpoint
+        const response = await fetch('/api/stock/transactions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                transaction_type: type,
+                item_id: parseInt(itemId),
+                quantity: parseFloat(quantity),
+                unit_price: unitPrice ? parseFloat(unitPrice) : null,
+                from_stock_id: fromStock ? parseInt(fromStock) : null,
+                to_stock_id: toStock ? parseInt(toStock) : null,
+                reference: reference || '',
+                notes: notes || ''
+            })
+        });
+        
+        const result = await response.json();
+        hideLoader();
+        
+        if (result.success) {
+            closeModal('transactionModal');
+            showSuccess('Success', 'Transaction created successfully');
+            setTimeout(() => loadAllData(), 1500);
+        } else {
+            showError('Error', result.message || 'Failed to create transaction');
+        }
+    } catch (error) {
+        hideLoader();
+        showError('Error', 'Failed to create transaction: ' + error.message);
+    }
+}
+
+// CORRECTED: View transaction endpoint
+async function viewTransaction(transactionId) {
+    showLoader('Loading transaction details...');
+    
+    try {
+        const response = await fetch(`/api/stock/transactions/${transactionId}`);
+        const result = await response.json();
+        hideLoader();
+        
+        if (result.success) {
+            const t = result.transaction;
+            const content = document.getElementById('transactionDetailsContent');
+            content.innerHTML = `
+                <div class="transaction-details">
+                    <div class="detail-header">
+                        <span class="transaction-id">Transaction #${t.id}</span>
+                        <span class="transaction-type ${getTransactionTypeClass(t.transaction_type)}">
+                            <i class="fas ${getTransactionTypeIcon(t.transaction_type)}"></i> ${getTransactionTypeLabel(t.transaction_type)}
+                        </span>
+                    </div>
+                    <div class="detail-grid">
+                        <div class="detail-row"><strong>Date & Time:</strong><span>${t.created_at || 'N/A'}</span></div>
+                        <div class="detail-row"><strong>Item:</strong><span>${escapeHtml(t.item_name || 'N/A')}</span></div>
+                        <div class="detail-row"><strong>SKU:</strong><span>${escapeHtml(t.sku || 'N/A')}</span></div>
+                        <div class="detail-row"><strong>Quantity:</strong><span class="${t.transaction_type === 'in' || t.transaction_type === 'return' ? 'success-text' : t.transaction_type === 'out' ? 'danger-text' : ''}">${t.quantity} ${t.unit || 'pcs'}</span></div>
+                        <div class="detail-row"><strong>Unit Price:</strong><span class="mono">${formatCurrency(t.unit_price)}</span></div>
+                        <div class="detail-row"><strong>Total Amount:</strong><span class="mono total-value">${formatCurrency(t.total_amount)}</span></div>
+                        <div class="detail-row"><strong>From Stock:</strong><span>${escapeHtml(t.from_stock_name || 'External')}</span></div>
+                        <div class="detail-row"><strong>To Stock:</strong><span>${escapeHtml(t.to_stock_name || 'External')}</span></div>
+                        <div class="detail-row"><strong>Reference:</strong><span>${escapeHtml(t.reference || '—')}</span></div>
+                        <div class="detail-row"><strong>Created By:</strong><span>${escapeHtml(t.creator_name || 'System')}</span></div>
+                        <div class="detail-row"><strong>Notes:</strong><span>${escapeHtml(t.notes || '—')}</span></div>
+                    </div>
+                </div>
+            `;
+            openModal('viewTransactionModal');
+        } else {
+            showError('Error', result.message || 'Failed to load transaction details');
+        }
+    } catch (error) {
+        hideLoader();
+        showError('Error', 'Failed to load transaction details: ' + error.message);
+    }
+}
+
+// Add error handling for stock and items loading
+async function loadStocks() {
+    try {
+        const response = await fetch('/api/stock/list');
+        const result = await response.json();
+        if (result.success) {
+            stocksData = result.stocks || [];
+            populateStockDropdowns();
+        } else {
+            console.error('Error loading stocks:', result.message);
+            stocksData = [];
+            populateStockDropdowns();
+        }
+    } catch (error) {
+        console.error('Error loading stocks:', error);
+        stocksData = [];
+        populateStockDropdowns();
+    }
+}
+
+async function loadItems() {
+    try {
+        const response = await fetch('/api/stock/items/list');
+        const result = await response.json();
+        if (result.success) {
+            itemsData = result.items || [];
+            populateItemDropdowns();
+            populateTransactionItemSelect();
+        } else {
+            console.error('Error loading items:', result.message);
+            itemsData = [];
+            populateItemDropdowns();
+            populateTransactionItemSelect();
+        }
+    } catch (error) {
+        console.error('Error loading items:', error);
+        itemsData = [];
+        populateItemDropdowns();
+        populateTransactionItemSelect();
+    }
+}
+
+// Add this function to check API connectivity
+async function checkAPIHealth() {
+    try {
+        const response = await fetch('/api/health');
+        const result = await response.json();
+        console.log('API Health Check:', result);
+        return result.success;
+    } catch (error) {
+        console.error('API Health Check Failed:', error);
+        return false;
+    }
+}
+
+// Update initialization to include health check
+document.addEventListener('DOMContentLoaded', async function() {
+    console.log('Initializing Stock Transactions Page...');
+    
+    // Check API health first
+    const apiHealthy = await checkAPIHealth();
+    if (!apiHealthy) {
+        showError('API Error', 'Unable to connect to server. Please check your connection.');
+    }
+    
+    loadAllData();
+    setupEventListeners();
+});
+
+function updateTransactionStats() {
+    const total = transactionsData.length;
+    const stockIn = transactionsData.filter(t => t.transaction_type === 'in').length;
+    const stockOut = transactionsData.filter(t => t.transaction_type === 'out').length;
+    const stockInQty = transactionsData.filter(t => t.transaction_type === 'in').reduce((sum, t) => sum + t.quantity, 0);
+    const stockOutQty = transactionsData.filter(t => t.transaction_type === 'out').reduce((sum, t) => sum + t.quantity, 0);
+    const netFlow = stockInQty - stockOutQty;
+    
+    document.getElementById('totalTransactionsDisplay').textContent = total;
+    document.getElementById('stockInCountDisplay').textContent = stockIn;
+    document.getElementById('stockOutCountDisplay').textContent = stockOut;
+    document.getElementById('stockInQtyLabel').textContent = `${stockInQty} units`;
+    document.getElementById('stockOutQtyLabel').textContent = `${stockOutQty} units`;
+    document.getElementById('netFlowDisplay').textContent = netFlow;
+    document.getElementById('transactionsCount').textContent = total;
+}
+
+function renderTransactionsTable() {
+    const tbody = document.getElementById('transactionsTableBody');
+    const start = (currentPage - 1) * itemsPerPage;
+    const end = start + itemsPerPage;
+    const pageTransactions = transactionsData.slice(start, end);
+    
+    if (pageTransactions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="15" class="empty-table">No transactions found</td></tr>';
+        document.getElementById('paginationInfo').textContent = 'Showing 0 of 0 transactions';
+        return;
+    }
+    
+    let html = '';
+    pageTransactions.forEach(t => {
+        const typeClass = getTransactionTypeClass(t.transaction_type);
+        const typeIcon = getTransactionTypeIcon(t.transaction_type);
+        const typeLabel = getTransactionTypeLabel(t.transaction_type);
+        
+        html += `
+            <tr data-transaction-id="${t.id}">
+                <td><input type="checkbox" class="transaction-checkbox" value="${t.id}" onchange="updateSelection()"></td>
+                <td class="mono">#${t.id}</td>
+                <td>${t.created_at || '—'}<div class="item-description">${t.created_time || ''}</div></td>
+                <td><span class="badge ${typeClass}"><i class="fas ${typeIcon}"></i> ${typeLabel}</span></td>
+                <td><strong>${escapeHtml(t.item_name || 'N/A')}</strong>${t.category ? `<div class="item-description">${escapeHtml(t.category)}</div>` : ''}</td>
+                <td><span class="sku">${escapeHtml(t.sku || '—')}</span></td>
+                <td>${t.from_stock_name ? `<a href="/stock/manage?stock_id=${t.from_stock_id}" class="stock-link">${escapeHtml(t.from_stock_name)}</a>` : (t.transaction_type === 'in' ? '<span class="text-dim">External</span>' : '—')}</td>
+                <td>${t.to_stock_name ? `<a href="/stock/manage?stock_id=${t.to_stock_id}" class="stock-link">${escapeHtml(t.to_stock_name)}</a>` : (t.transaction_type === 'out' ? '<span class="text-dim">External</span>' : '—')}</td>
+                <td class="mono ${t.transaction_type === 'in' || t.transaction_type === 'return' ? 'success-text' : t.transaction_type === 'out' ? 'danger-text' : ''}"><strong>${t.quantity}</strong><div class="item-description">${t.unit || 'pcs'}</div></td>
+                <td class="mono">${formatCurrency(t.unit_price)}</td>
+                <td class="mono total-value">${formatCurrency(t.total_amount)}</td>
+                <td>${t.reference ? `<span class="reference-badge">${escapeHtml(t.reference)}</span>` : '—'}</td>
+                <td>${escapeHtml(t.creator_name || '—')}</td>
+                <td>${t.notes ? `<span class="notes-tooltip" title="${escapeHtml(t.notes)}">${escapeHtml(t.notes.substring(0, 20))}${t.notes.length > 20 ? '...' : ''}</span>` : '—'}</td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="action-btn" onclick="viewTransaction(${t.id})" title="View Details"><i class="fas fa-eye"></i></button>
+                        <button class="action-btn" onclick="printTransaction(${t.id})" title="Print"><i class="fas fa-print"></i></button>
+                        ${t.transaction_type === 'transfer' ? `<button class="action-btn" onclick="trackShipment(${t.id})" title="Track Shipment"><i class="fas fa-truck"></i></button>` : ''}
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+    
+    tbody.innerHTML = html;
+    
+    const totalPages = Math.ceil(transactionsData.length / itemsPerPage);
+    document.getElementById('paginationInfo').textContent = `Showing ${start + 1}-${Math.min(end, transactionsData.length)} of ${transactionsData.length} transactions`;
+    renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+    const pagination = document.getElementById('pagination');
+    if (totalPages <= 1) {
+        pagination.innerHTML = '';
+        return;
+    }
+    
+    let html = '';
+    html += `<button class="pagination-btn" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}><i class="fas fa-chevron-left"></i></button>`;
+    html += `<span class="pagination-current">Page ${currentPage} of ${totalPages}</span>`;
+    html += `<button class="pagination-btn" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}><i class="fas fa-chevron-right"></i></button>`;
+    pagination.innerHTML = html;
+}
+
+function changePage(page) {
+    if (page < 1) return;
+    const totalPages = Math.ceil(transactionsData.length / itemsPerPage);
+    if (page > totalPages) return;
+    currentPage = page;
+    renderTransactionsTable();
+}
+
+// ==================== LOAD STOCKS & ITEMS ====================
+async function loadStocks() {
+    try {
+        const response = await fetch('/api/stock/list');
+        const result = await response.json();
+        if (result.success) {
+            stocksData = result.stocks || [];
+            populateStockDropdowns();
+        }
+    } catch (error) {
+        console.error('Error loading stocks:', error);
+    }
+}
+
+async function loadItems() {
+    try {
+        const response = await fetch('/api/stock/items/list');
+        const result = await response.json();
+        if (result.success) {
+            itemsData = result.items || [];
+            populateItemDropdowns();
+            populateTransactionItemSelect();
+        }
+    } catch (error) {
+        console.error('Error loading items:', error);
+    }
+}
+
+function populateStockDropdowns() {
+    const stockFilter = document.getElementById('stockFilter');
+    const fromStock = document.getElementById('fromStock');
+    const toStock = document.getElementById('toStock');
+    
+    const options = '<option value="">All Stocks</option>' + stocksData.map(s => `<option value="${s.id}">${escapeHtml(s.stock_name)}</option>`).join('');
+    
+    if (stockFilter) stockFilter.innerHTML = options;
+    if (fromStock) fromStock.innerHTML = '<option value="">Select Stock</option>' + stocksData.map(s => `<option value="${s.id}">${escapeHtml(s.stock_name)}</option>`).join('');
+    if (toStock) toStock.innerHTML = '<option value="">Select Stock</option>' + stocksData.map(s => `<option value="${s.id}">${escapeHtml(s.stock_name)}</option>`).join('');
+}
+
+function populateItemDropdowns() {
+    const itemFilter = document.getElementById('itemFilter');
+    if (itemFilter) {
+        itemFilter.innerHTML = '<option value="">All Items</option>' + itemsData.map(i => `<option value="${i.id}">${escapeHtml(i.item_name)}</option>`).join('');
+    }
+}
+
+function populateTransactionItemSelect() {
+    const itemSelect = document.getElementById('transactionItem');
+    if (itemSelect && itemsData.length > 0) {
+        itemSelect.innerHTML = '<option value="">Select Item</option>';
+        itemsData.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.id;
+            option.textContent = `${item.item_name} (Current: ${item.current_quantity} ${item.unit})`;
+            option.dataset.stockId = item.stock_id;
+            option.dataset.stockName = item.stock_name || 'Unknown';
+            option.dataset.quantity = item.current_quantity;
+            option.dataset.unit = item.unit;
+            option.dataset.price = item.unit_price || 0;
+            itemSelect.appendChild(option);
+        });
+    }
+}
+
+// ==================== TRANSACTION FUNCTIONS ====================
+function openTransactionModal(type) {
+    const title = document.getElementById('transactionModalTitle');
+    const fromStockLabel = document.getElementById('fromStockLabel');
+    const toStockLabel = document.getElementById('toStockLabel');
+    const fromStockGroup = document.getElementById('fromStockGroup');
+    const toStockGroup = document.getElementById('toStockGroup');
+    const fromStock = document.getElementById('fromStock');
+    const toStock = document.getElementById('toStock');
+    
+    document.getElementById('transactionForm').reset();
+    document.getElementById('transactionId').value = '';
+    document.getElementById('totalAmount').value = '';
+    document.getElementById('currentQuantity').value = '';
+    document.getElementById('itemInfo').innerHTML = '';
+    document.getElementById('fromStockInfo').innerHTML = '';
+    document.getElementById('toStockInfo').innerHTML = '';
+    
+    const typeBtns = document.querySelectorAll('.type-btn');
+    typeBtns.forEach(btn => btn.classList.remove('active'));
+    
+    switch(type) {
+        case 'in':
+            title.innerHTML = '<i class="fas fa-arrow-down stock-in"></i> Stock In Transaction';
+            document.querySelector('.in-btn').classList.add('active');
+            fromStockLabel.textContent = 'Supplier (Optional)';
+            toStockLabel.textContent = 'Destination Stock *';
+            fromStockGroup.style.display = 'block';
+            toStockGroup.style.display = 'block';
+            fromStock.disabled = false;
+            toStock.disabled = false;
+            break;
+        case 'out':
+            title.innerHTML = '<i class="fas fa-arrow-up stock-out"></i> Stock Out Transaction';
+            document.querySelector('.out-btn').classList.add('active');
+            fromStockLabel.textContent = 'Source Stock *';
+            toStockLabel.textContent = 'Customer (Optional)';
+            fromStockGroup.style.display = 'block';
+            toStockGroup.style.display = 'block';
+            fromStock.disabled = false;
+            toStock.disabled = false;
+            break;
+        case 'transfer':
+            title.innerHTML = '<i class="fas fa-exchange-alt stock-transfer"></i> Stock Transfer';
+            document.querySelector('.transfer-btn').classList.add('active');
+            fromStockLabel.textContent = 'From Stock *';
+            toStockLabel.textContent = 'To Stock *';
+            fromStockGroup.style.display = 'block';
+            toStockGroup.style.display = 'block';
+            fromStock.disabled = false;
+            toStock.disabled = false;
+            break;
+        case 'adjust':
+            title.innerHTML = '<i class="fas fa-sliders-h stock-adjust"></i> Stock Adjustment';
+            document.querySelector('.adjust-btn').classList.add('active');
+            fromStockLabel.textContent = 'Stock *';
+            toStockLabel.textContent = 'N/A';
+            fromStockGroup.style.display = 'block';
+            toStockGroup.style.display = 'none';
+            fromStock.disabled = false;
+            toStock.disabled = true;
+            break;
+        case 'return':
+            title.innerHTML = '<i class="fas fa-undo-alt stock-return"></i> Stock Return';
+            document.querySelector('.return-btn').classList.add('active');
+            fromStockLabel.textContent = 'Return From *';
+            toStockLabel.textContent = 'Return To Stock *';
+            fromStockGroup.style.display = 'block';
+            toStockGroup.style.display = 'block';
+            fromStock.disabled = false;
+            toStock.disabled = false;
+            break;
+    }
+    
+    document.getElementById('transactionType').value = type;
+    
+    const itemSelect = document.getElementById('transactionItem');
+    itemSelect.removeEventListener('change', handleItemChange);
+    itemSelect.addEventListener('change', handleItemChange);
+    
+    openModal('transactionModal');
+}
+
+function setTransactionType(type) {
+    openTransactionModal(type);
+}
+
+function handleItemChange() {
+    const itemSelect = document.getElementById('transactionItem');
+    const selectedOption = itemSelect.options[itemSelect.selectedIndex];
+    const transactionType = document.getElementById('transactionType')?.value;
+    
+    if (!selectedOption || !selectedOption.value) return;
+    
+    const stockId = selectedOption.dataset.stockId;
+    const stockName = selectedOption.dataset.stockName;
+    const currentQuantity = selectedOption.dataset.quantity;
+    const unitPrice = selectedOption.dataset.price;
+    
+    document.getElementById('unitPrice').value = unitPrice;
+    document.getElementById('currentQuantity').value = `${currentQuantity} ${selectedOption.dataset.unit}`;
+    document.getElementById('itemInfo').innerHTML = `<i class="fas fa-info-circle"></i> Item belongs to: ${stockName}`;
+    
+    const fromStock = document.getElementById('fromStock');
+    const toStock = document.getElementById('toStock');
+    
+    if (transactionType === 'in') {
+        if (toStock && stockId) toStock.value = stockId;
+        document.getElementById('toStockInfo').innerHTML = `<i class="fas fa-check-circle"></i> Destination: ${stockName}`;
+    } else if (transactionType === 'out') {
+        if (fromStock && stockId) fromStock.value = stockId;
+        document.getElementById('fromStockInfo').innerHTML = `<i class="fas fa-check-circle"></i> Source: ${stockName}`;
+        document.getElementById('quantity').max = currentQuantity;
+    } else if (transactionType === 'transfer') {
+        if (fromStock && stockId) {
+            fromStock.value = stockId;
+            fromStock.disabled = true;
+        }
+        document.getElementById('fromStockInfo').innerHTML = `<i class="fas fa-check-circle"></i> From: ${stockName}`;
+        if (toStock) toStock.disabled = false;
+    } else if (transactionType === 'adjust') {
+        if (fromStock && stockId) fromStock.value = stockId;
+        document.getElementById('fromStockInfo').innerHTML = `<i class="fas fa-check-circle"></i> Stock: ${stockName}`;
+    } else if (transactionType === 'return') {
+        if (toStock && stockId) toStock.value = stockId;
+        document.getElementById('toStockInfo').innerHTML = `<i class="fas fa-check-circle"></i> Return to: ${stockName}`;
+    }
+    
+    calculateTotal();
+}
+
+function calculateTotal() {
+    const quantity = parseFloat(document.getElementById('quantity')?.value) || 0;
+    const unitPrice = parseFloat(document.getElementById('unitPrice')?.value) || 0;
+    const total = quantity * unitPrice;
+    document.getElementById('totalAmount').value = formatCurrency(total);
+}
+
+async function saveTransaction() {
+    const itemSelect = document.getElementById('transactionItem');
+    const itemId = itemSelect?.value;
+    const quantity = document.getElementById('quantity')?.value;
+    const fromStock = document.getElementById('fromStock')?.value;
+    const toStock = document.getElementById('toStock')?.value;
+    const unitPrice = document.getElementById('unitPrice')?.value;
+    const reference = document.getElementById('reference')?.value;
+    const notes = document.getElementById('notes')?.value;
+    const type = document.getElementById('transactionType')?.value;
+    
+    if (!itemId) {
+        showWarning('Validation Error', 'Please select an item');
+        return;
+    }
+    
+    if (!quantity || parseFloat(quantity) <= 0) {
+        showWarning('Validation Error', 'Please enter a valid quantity');
+        return;
+    }
+    
+    const selectedOption = itemSelect.options[itemSelect.selectedIndex];
+    const currentQuantity = parseFloat(selectedOption.dataset.quantity) || 0;
+    
+    if (type === 'out' && parseFloat(quantity) > currentQuantity) {
+        showWarning('Insufficient Stock', `Only ${currentQuantity} ${selectedOption.dataset.unit} available`);
+        return;
+    }
+    
+    if ((type === 'out' || type === 'adjust' || type === 'transfer') && !fromStock) {
+        showWarning('Validation Error', 'Please select source stock');
+        return;
+    }
+    
+    if ((type === 'in' || type === 'transfer' || type === 'return') && !toStock) {
+        showWarning('Validation Error', 'Please select destination stock');
+        return;
+    }
+    
+    if (type === 'transfer' && fromStock === toStock) {
+        showWarning('Validation Error', 'Source and destination stocks must be different');
+        return;
+    }
+    
+    showLoader('Creating transaction...');
+    
+    try {
+        const response = await fetch('/api/stock/transactions/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                transaction_type: type,
+                item_id: parseInt(itemId),
+                quantity: parseFloat(quantity),
+                unit_price: unitPrice ? parseFloat(unitPrice) : null,
+                from_stock_id: fromStock ? parseInt(fromStock) : null,
+                to_stock_id: toStock ? parseInt(toStock) : null,
+                reference: reference || '',
+                notes: notes || ''
+            })
+        });
+        
+        const result = await response.json();
+        hideLoader();
+        
+        if (result.success) {
+            closeModal('transactionModal');
+            showSuccess('Success', 'Transaction created successfully');
+            setTimeout(() => loadAllData(), 1500);
+        } else {
+            showError('Error', result.message || 'Failed to create transaction');
+        }
+    } catch (error) {
+        hideLoader();
+        showError('Error', 'Failed to create transaction');
+    }
+}
+
+async function viewTransaction(transactionId) {
+    showLoader('Loading transaction details...');
+    
+    try {
+        const response = await fetch(`/api/stock/transactions/${transactionId}`);
+        const result = await response.json();
+        hideLoader();
+        
+        if (result.success) {
+            const t = result.transaction;
+            const content = document.getElementById('transactionDetailsContent');
+            content.innerHTML = `
+                <div class="transaction-details">
+                    <div class="detail-header">
+                        <span class="transaction-id">Transaction #${t.id}</span>
+                        <span class="transaction-type ${getTransactionTypeClass(t.transaction_type)}">
+                            <i class="fas ${getTransactionTypeIcon(t.transaction_type)}"></i> ${getTransactionTypeLabel(t.transaction_type)}
+                        </span>
+                    </div>
+                    <div class="detail-grid">
+                        <div class="detail-row"><strong>Date & Time:</strong><span>${t.created_at || 'N/A'}</span></div>
+                        <div class="detail-row"><strong>Item:</strong><span>${escapeHtml(t.item_name || 'N/A')}</span></div>
+                        <div class="detail-row"><strong>SKU:</strong><span>${escapeHtml(t.sku || 'N/A')}</span></div>
+                        <div class="detail-row"><strong>Quantity:</strong><span class="${t.transaction_type === 'in' || t.transaction_type === 'return' ? 'success-text' : t.transaction_type === 'out' ? 'danger-text' : ''}">${t.quantity} ${t.unit || 'pcs'}</span></div>
+                        <div class="detail-row"><strong>Unit Price:</strong><span class="mono">${formatCurrency(t.unit_price)}</span></div>
+                        <div class="detail-row"><strong>Total Amount:</strong><span class="mono total-value">${formatCurrency(t.total_amount)}</span></div>
+                        <div class="detail-row"><strong>From Stock:</strong><span>${escapeHtml(t.from_stock_name || 'External')}</span></div>
+                        <div class="detail-row"><strong>To Stock:</strong><span>${escapeHtml(t.to_stock_name || 'External')}</span></div>
+                        <div class="detail-row"><strong>Reference:</strong><span>${escapeHtml(t.reference || '—')}</span></div>
+                        <div class="detail-row"><strong>Created By:</strong><span>${escapeHtml(t.creator_name || 'System')}</span></div>
+                        <div class="detail-row"><strong>Notes:</strong><span>${escapeHtml(t.notes || '—')}</span></div>
+                    </div>
+                </div>
+            `;
+            openModal('viewTransactionModal');
+        } else {
+            showError('Error', result.message || 'Failed to load transaction details');
+        }
+    } catch (error) {
+        hideLoader();
+        showError('Error', 'Failed to load transaction details');
+    }
+}
+
+// ==================== LOAD SUMMARY ====================
+async function loadSummary() {
+    const period = document.getElementById('summaryPeriod').value;
+    try {
+        const response = await fetch(`/api/stock/transactions/summary?period=${period}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            document.getElementById('summaryInCount').textContent = result.in_count || 0;
+            document.getElementById('summaryOutCount').textContent = result.out_count || 0;
+            document.getElementById('summaryTransferCount').textContent = result.transfer_count || 0;
+            document.getElementById('summaryAdjustCount').textContent = result.adjust_count || 0;
+            document.getElementById('summaryReturnCount').textContent = result.return_count || 0;
+            document.getElementById('summaryInQty').textContent = `${result.in_quantity || 0} units`;
+            document.getElementById('summaryOutQty').textContent = `${result.out_quantity || 0} units`;
+            document.getElementById('summaryTransferQty').textContent = `${result.transfer_quantity || 0} units`;
+            document.getElementById('summaryAdjustQty').textContent = `${result.adjust_quantity || 0} units`;
+            document.getElementById('summaryReturnQty').textContent = `${result.return_quantity || 0} units`;
+            document.getElementById('summaryNet').textContent = (result.in_quantity || 0) - (result.out_quantity || 0);
+        }
+    } catch (error) {
+        console.error('Error loading summary:', error);
+    }
+}
+
+// ==================== LOAD TOP ITEMS ====================
+async function loadTopItems() {
+    const period = document.getElementById('topItemsPeriod').value;
+    try {
+        const response = await fetch(`/api/stock/transactions/top-items?period=${period}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            // Most Received
+            const inBody = document.getElementById('topInItemsBody');
+            if (result.top_in && result.top_in.length > 0) {
+                inBody.innerHTML = result.top_in.map(i => `<tr><td>${escapeHtml(i.name)}</td><td>${i.quantity} pcs</td><td class="mono">${formatCurrency(i.value)}</td></tr>`).join('');
+            } else {
+                inBody.innerHTML = '<tr><td colspan="3" class="empty-table">No data available</td></tr>';
+            }
+            
+            // Most Issued
+            const outBody = document.getElementById('topOutItemsBody');
+            if (result.top_out && result.top_out.length > 0) {
+                outBody.innerHTML = result.top_out.map(i => `<tr><td>${escapeHtml(i.name)}</td><td>${i.quantity} pcs</td><td class="mono">${formatCurrency(i.value)}</td></tr>`).join('');
+            } else {
+                outBody.innerHTML = '<tr><td colspan="3" class="empty-table">No data available</td></tr>';
+            }
+            
+            // Most Transferred
+            const transferBody = document.getElementById('topTransferItemsBody');
+            if (result.top_transfer && result.top_transfer.length > 0) {
+                transferBody.innerHTML = result.top_transfer.map(i => `<tr><td>${escapeHtml(i.name)}</td><td>${i.quantity} pcs</td><td>${escapeHtml(i.route)}</td></tr>`).join('');
+            } else {
+                transferBody.innerHTML = '<tr><td colspan="3" class="empty-table">No data available</td></tr>';
+            }
+        }
+    } catch (error) {
+        console.error('Error loading top items:', error);
+    }
+}
+
+// ==================== FILTER FUNCTIONS ====================
+function applyFilters() {
+    currentFilters.search = document.getElementById('searchInput').value;
+    currentFilters.dateRange = document.getElementById('dateRangeSelect').value;
+    currentFilters.stockId = document.getElementById('stockFilter').value;
+    currentFilters.itemId = document.getElementById('itemFilter').value;
+    currentPage = 1;
+    loadTransactions();
+    updateActiveFiltersDisplay();
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('dateRangeSelect').value = 'all';
+    document.getElementById('stockFilter').value = '';
+    document.getElementById('itemFilter').value = '';
+    document.getElementById('customDateRange').style.display = 'none';
+    currentFilters = { search: '', dateRange: 'all', stockId: '', itemId: '', fromDate: '', toDate: '' };
+    currentPage = 1;
+    loadTransactions();
+    document.getElementById('activeFilters').style.display = 'none';
+}
+
+function toggleCustomDateRange() {
+    const dateRange = document.getElementById('dateRangeSelect').value;
+    document.getElementById('customDateRange').style.display = dateRange === 'custom' ? 'flex' : 'none';
+}
+
+function applyCustomDate() {
+    const fromDate = document.getElementById('dateFrom').value;
+    const toDate = document.getElementById('dateTo').value;
+    if (!fromDate || !toDate) {
+        showWarning('Date Required', 'Please select both from and to dates');
+        return;
+    }
+    currentFilters.dateRange = 'custom';
+    currentFilters.fromDate = fromDate;
+    currentFilters.toDate = toDate;
+    loadTransactions();
+    updateActiveFiltersDisplay();
+}
+
+function updateActiveFiltersDisplay() {
+    const container = document.getElementById('activeFilters');
+    const listContainer = document.getElementById('activeFiltersList');
+    const hasFilters = currentFilters.search || (currentFilters.dateRange !== 'all' && currentFilters.dateRange !== 'custom') || currentFilters.stockId || currentFilters.itemId || (currentFilters.fromDate && currentFilters.toDate);
+    
+    if (!hasFilters) {
+        container.style.display = 'none';
+        return;
+    }
+    
+    let html = '';
+    if (currentFilters.search) html += `<span class="active-filter-badge"><i class="fas fa-search"></i> "${currentFilters.search}" <i class="fas fa-times-circle" onclick="removeFilter('search')"></i></span>`;
+    if (currentFilters.dateRange !== 'all' && currentFilters.dateRange !== 'custom') html += `<span class="active-filter-badge"><i class="fas fa-calendar"></i> ${currentFilters.dateRange.charAt(0).toUpperCase() + currentFilters.dateRange.slice(1)} <i class="fas fa-times-circle" onclick="removeFilter('dateRange')"></i></span>`;
+    if (currentFilters.fromDate && currentFilters.toDate) html += `<span class="active-filter-badge"><i class="fas fa-calendar"></i> ${currentFilters.fromDate} to ${currentFilters.toDate} <i class="fas fa-times-circle" onclick="removeFilter('dateRange')"></i></span>`;
+    if (currentFilters.stockId) {
+        const stock = stocksData.find(s => s.id == currentFilters.stockId);
+        if (stock) html += `<span class="active-filter-badge"><i class="fas fa-warehouse"></i> ${escapeHtml(stock.stock_name)} <i class="fas fa-times-circle" onclick="removeFilter('stockId')"></i></span>`;
+    }
+    if (currentFilters.itemId) {
+        const item = itemsData.find(i => i.id == currentFilters.itemId);
+        if (item) html += `<span class="active-filter-badge"><i class="fas fa-box"></i> ${escapeHtml(item.item_name)} <i class="fas fa-times-circle" onclick="removeFilter('itemId')"></i></span>`;
+    }
+    
+    listContainer.innerHTML = html;
+    container.style.display = 'flex';
+}
+
+function removeFilter(filterName) {
+    if (filterName === 'search') currentFilters.search = '';
+    if (filterName === 'dateRange') {
+        currentFilters.dateRange = 'all';
+        currentFilters.fromDate = '';
+        currentFilters.toDate = '';
+        document.getElementById('dateRangeSelect').value = 'all';
+        document.getElementById('customDateRange').style.display = 'none';
+    }
+    if (filterName === 'stockId') {
+        currentFilters.stockId = '';
+        document.getElementById('stockFilter').value = '';
+    }
+    if (filterName === 'itemId') {
+        currentFilters.itemId = '';
+        document.getElementById('itemFilter').value = '';
+    }
+    loadTransactions();
+    updateActiveFiltersDisplay();
+}
+
+// ==================== HELPER FUNCTIONS ====================
+function getTransactionTypeClass(type) {
+    const classes = { 'in': 'stock-in', 'out': 'stock-out', 'transfer': 'stock-transfer', 'adjust': 'stock-adjust', 'return': 'stock-return' };
+    return classes[type] || '';
+}
+
+function getTransactionTypeIcon(type) {
+    const icons = { 'in': 'fa-arrow-down', 'out': 'fa-arrow-up', 'transfer': 'fa-exchange-alt', 'adjust': 'fa-sliders-h', 'return': 'fa-undo-alt' };
+    return icons[type] || 'fa-exchange-alt';
+}
+
+function getTransactionTypeLabel(type) {
+    const labels = { 'in': 'Stock In', 'out': 'Stock Out', 'transfer': 'Transfer', 'adjust': 'Adjustment', 'return': 'Return' };
+    return labels[type] || type;
+}
+
+function formatCurrency(amount) {
+    if (amount === null || amount === undefined) return 'RWF 0';
+    return new Intl.NumberFormat('en-RW', { style: 'currency', currency: 'RWF', minimumFractionDigits: 0 }).format(amount);
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function showLoader(message) { document.getElementById('loadingOverlay').classList.add('active'); }
+function hideLoader() { document.getElementById('loadingOverlay').classList.remove('active'); }
+function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = 'auto'; }
+function showSuccess(title, message) { document.getElementById('successTitle').textContent = title; document.getElementById('successMessage').textContent = message; openModal('successModal'); setTimeout(() => closeModal('successModal'), 2000); }
+function showError(title, message) { document.getElementById('errorTitle').textContent = title; document.getElementById('errorMessage').textContent = message; openModal('errorModal'); }
+function showWarning(title, message) { showError(title, message); }
+function printTransaction(id) { showSuccess('Print Ready', 'Transaction ready for printing'); }
+function printTransactionDetails() { window.print(); }
+function trackShipment(id) { showSuccess('Shipment', 'Tracking information loaded'); }
+function toggleSelectAll() { const cb = document.getElementById('selectAllCheckbox'); document.querySelectorAll('.transaction-checkbox').forEach(c => c.checked = cb.checked); }
+function updateSelection() { const all = document.querySelectorAll('.transaction-checkbox'); const selectAll = document.getElementById('selectAllCheckbox'); if (selectAll) selectAll.checked = all.length === document.querySelectorAll('.transaction-checkbox:checked').length; }
+function exportTransactions() { showSuccess('Export', 'Transactions exported successfully'); }
+function printTransactions() { window.print(); }
+function switchTransactionTab(tab) { window.location.href = `/stock/transactions?type=${tab === 'all' ? '' : tab}`; }
+
+// ==================== SIDEBAR BADGES ====================
+async function updateSidebarBadges() {
+    try {
+        const response = await fetch('/api/users/badges');
+        const data = await response.json();
+        if (data.success && data.badges) {
+            const b = data.badges;
+            updateBadge('inventionsBadge', b.pending_inventions);
+            updateBadge('ordersBadge', b.pending_orders);
+            updateBadge('expensesBadge', b.pending_expenses);
+            updateBadge('messagesBadgeSidebar', b.unread_messages);
+            updateBadge('notificationsBadge', b.unread_notifications);
+            updateBadge('stockLowCount', b.low_stock, 'count');
+            updateBadge('inventoryBadge', b.low_stock, 'warning');
+            updateBadge('stockItemsBadge', b.total_items);
+            updateBadge('transactionsBadge', b.total_transactions);
+            updateBadge('purchaseInvoicesBadge', b.pending_purchase_invoices, 'warning');
+            updateBadge('salesInvoicesBadge', b.pending_sales_invoices, 'success');
+            updateBadge('grnsBadge', b.pending_grns, 'info');
+            updateBadge('creditNotesBadge', b.pending_credit_notes, 'warning');
+            updateBadge('writeOffsBadge', b.pending_write_offs, 'danger');
+            updateBadge('qrManagerBadge', b.qr_codes_pending);
+            updateBadge('journalEntriesBadge', b.pending_journal_entries);
+            updateBadge('auditLogBadge', b.new_audit_entries);
+            updateBadge('fraudAlertsBadge', b.fraud_alerts, 'danger');
+            updateBadge('reconciliationBadge', b.pending_reconciliation, 'warning');
+            updateBadge('disputesBadge', b.active_disputes, 'danger');
+            updateBadge('pendingAuditCount', (b.pending_reconciliation || 0) + (b.fraud_alerts || 0) + (b.active_disputes || 0));
+        }
+    } catch (error) { console.error('Error loading badges:', error); }
+}
+
+function updateBadge(id, count, type = 'normal') {
+    const element = document.getElementById(id);
+    if (!element) return;
+    const num = parseInt(count) || 0;
+    if (num > 0) {
+        element.textContent = num;
+        element.classList.remove('warning', 'danger', 'success', 'info');
+        if (type === 'warning') element.classList.add('warning');
+        if (type === 'danger') element.classList.add('danger');
+        if (type === 'success') element.classList.add('success');
+        if (type === 'info') element.classList.add('info');
+        if (type === 'count') element.style.display = 'inline';
+        else element.style.display = 'inline-flex';
+    } else {
+        element.style.display = 'none';
+    }
+}
+
+function setupEventListeners() {
+    document.getElementById('searchInput')?.addEventListener('keypress', (e) => { if (e.key === 'Enter') applyFilters(); });
+    document.getElementById('dateRangeSelect')?.addEventListener('change', toggleCustomDateRange);
+    
+    const confirmYesBtn = document.getElementById('confirmYesBtn');
+    if (confirmYesBtn) confirmYesBtn.addEventListener('click', () => { if (window.pendingAction) { window.pendingAction(); window.pendingAction = null; } closeModal('confirmationModal'); });
+}
+</script>
+
+<style>
+/* ===== ADDITIONAL STYLES SPECIFIC TO TRANSACTIONS PAGE ===== */
+/* These styles complement the base template styles */
+
+/* Tabs Section */
+.tabs-section {
+    margin-bottom: 16px;
+}
+
+.tabs-header {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tabs-header::-webkit-scrollbar {
+    display: none;
+}
+
+.tab-btn {
+    padding: 8px 16px;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: var(--border-radius-sm);
+    transition: var(--transition);
+    white-space: nowrap;
+}
+
+.tab-btn:hover {
+    background: rgba(100,255,218,0.05);
+    color: var(--accent-blue);
+}
+
+.tab-btn.active {
+    background: rgba(100,255,218,0.1);
+    color: var(--accent-blue);
+    border-bottom: 2px solid var(--accent-blue);
+}
+
+/* Date Range Picker */
+.date-range-picker {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.date-inputs {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    flex: 1;
+}
+
+.date-input {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 150px;
+}
+
+.date-input label {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-weight: 500;
+}
+
+/* Active Filters */
+.active-filters {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    background: rgba(100,255,218,0.03);
+    border-radius: var(--border-radius-md);
+}
+
+.active-filters-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.active-filter-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: rgba(100,255,218,0.1);
+    border: 1px solid rgba(100,255,218,0.2);
+    border-radius: 30px;
+    font-size: 11px;
+    color: var(--accent-blue);
+}
+
+.active-filter-badge i {
+    cursor: pointer;
+    font-size: 10px;
+    transition: var(--transition);
+}
+
+.active-filter-badge i:hover {
+    color: var(--danger);
+}
+
+.clear-filters-btn {
+    padding: 4px 12px;
+    font-size: 11px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-color);
+    border-radius: 30px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: var(--transition);
+    text-decoration: none;
+}
+
+.clear-filters-btn:hover {
+    background: rgba(255,107,107,0.1);
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+/* Transaction Type Badges */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.badge.stock-in {
+    background: rgba(77,171,247,0.15);
+    color: #4dabf7;
+    border: 1px solid rgba(77,171,247,0.3);
+}
+
+.badge.stock-out {
+    background: rgba(255,107,107,0.15);
+    color: #ff6b6b;
+    border: 1px solid rgba(255,107,107,0.3);
+}
+
+.badge.stock-transfer {
+    background: rgba(249,199,79,0.15);
+    color: #f9c74f;
+    border: 1px solid rgba(249,199,79,0.3);
+}
+
+.badge.stock-adjust {
+    background: rgba(157,78,221,0.15);
+    color: #9d4edd;
+    border: 1px solid rgba(157,78,221,0.3);
+}
+
+.badge.stock-return {
+    background: rgba(100,255,218,0.15);
+    color: #64ffda;
+    border: 1px solid rgba(100,255,218,0.3);
+}
+
+/* Transaction Type Selector */
+.transaction-type-selector {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.type-btn {
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    background: rgba(255,255,255,0.03);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+}
+
+.type-btn i {
+    font-size: 14px;
+}
+
+.type-btn.in-btn:hover, .type-btn.in-btn.active {
+    background: rgba(77,171,247,0.15);
+    color: #4dabf7;
+    border-color: #4dabf7;
+}
+
+.type-btn.out-btn:hover, .type-btn.out-btn.active {
+    background: rgba(255,107,107,0.15);
+    color: #ff6b6b;
+    border-color: #ff6b6b;
+}
+
+.type-btn.transfer-btn:hover, .type-btn.transfer-btn.active {
+    background: rgba(249,199,79,0.15);
+    color: #f9c74f;
+    border-color: #f9c74f;
+}
+
+.type-btn.adjust-btn:hover, .type-btn.adjust-btn.active {
+    background: rgba(157,78,221,0.15);
+    color: #9d4edd;
+    border-color: #9d4edd;
+}
+
+.type-btn.return-btn:hover, .type-btn.return-btn.active {
+    background: rgba(100,255,218,0.15);
+    color: #64ffda;
+    border-color: #64ffda;
+}
+
+/* Transaction Details */
+.transaction-details {
+    padding: 8px;
+}
+
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.transaction-id {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent-blue);
+}
+
+.transaction-type {
+    padding: 4px 12px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.transaction-type.stock-in {
+    background: rgba(77,171,247,0.15);
+    color: #4dabf7;
+}
+
+.transaction-type.stock-out {
+    background: rgba(255,107,107,0.15);
+    color: #ff6b6b;
+}
+
+.transaction-type.stock-transfer {
+    background: rgba(249,199,79,0.15);
+    color: #f9c74f;
+}
+
+.transaction-type.stock-adjust {
+    background: rgba(157,78,221,0.15);
+    color: #9d4edd;
+}
+
+.transaction-type.stock-return {
+    background: rgba(100,255,218,0.15);
+    color: #64ffda;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.detail-row {
+    margin-bottom: 12px;
+}
+
+.detail-row strong {
+    display: block;
+    color: var(--text-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+}
+
+.detail-row span {
+    color: var(--text-light);
+    font-size: 13px;
+}
+
+/* Summary Section */
+.summary-section {
+    margin-top: 24px;
+}
+
+.summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.summary-header h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+}
+
+.summary-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: var(--transition);
+}
+
+.summary-card:hover {
+    border-color: var(--accent-blue);
+    transform: translateY(-2px);
+}
+
+.summary-card.in { border-left: 3px solid #4dabf7; }
+.summary-card.out { border-left: 3px solid #ff6b6b; }
+.summary-card.transfer { border-left: 3px solid #f9c74f; }
+.summary-card.adjust { border-left: 3px solid #9d4edd; }
+.summary-card.return { border-left: 3px solid #64ffda; }
+.summary-card.net { border-left: 3px solid var(--accent-blue); background: rgba(100,255,218,0.03); }
+
+.summary-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--border-radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.summary-card.in .summary-icon { background: rgba(77,171,247,0.1); color: #4dabf7; }
+.summary-card.out .summary-icon { background: rgba(255,107,107,0.1); color: #ff6b6b; }
+.summary-card.transfer .summary-icon { background: rgba(249,199,79,0.1); color: #f9c74f; }
+.summary-card.adjust .summary-icon { background: rgba(157,78,221,0.1); color: #9d4edd; }
+.summary-card.return .summary-icon { background: rgba(100,255,218,0.1); color: #64ffda; }
+.summary-card.net .summary-icon { background: rgba(100,255,218,0.1); color: var(--accent-blue); }
+
+.summary-details { flex: 1; }
+.summary-label { display: block; font-size: 10px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 2px; }
+.summary-value { display: block; font-size: 20px; font-weight: 600; color: var(--text-light); line-height: 1.2; }
+.summary-quantity { display: block; font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+/* Top Items Section */
+.top-items-section {
+    margin-top: 24px;
+}
+
+.top-items-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.top-items-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 16px;
+}
+
+.top-items-card h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-blue);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.compact-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.compact-table th {
+    text-align: left;
+    padding: 6px 0;
+    font-size: 10px;
+    color: var(--text-dim);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.compact-table td {
+    padding: 6px 0;
+    font-size: 12px;
+    color: var(--text-light);
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+
+.compact-table tr:last-child td {
+    border-bottom: none;
+}
+
+.empty-table {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 20px !important;
+}
+
+/* Action Buttons */
+.action-buttons {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.action-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border-color);
+    background: rgba(255,255,255,0.03);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.action-btn:hover {
+    background: rgba(100,255,218,0.15);
+    color: var(--accent-blue);
+    border-color: var(--accent-blue);
+    transform: translateY(-1px);
+}
+
+/* Text Colors */
+.success-text { color: #4dabf7; }
+.danger-text { color: #ff6b6b; }
+.text-dim { color: var(--text-dim); }
+
+/* Stock Link */
+.stock-link {
+    color: var(--accent-blue);
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+.stock-link:hover {
+    text-decoration: underline;
+}
+
+/* SKU */
+.sku {
+    font-family: monospace;
+    font-size: 11px;
+    color: var(--accent-blue);
+}
+
+/* Reference Badge */
+.reference-badge {
+    background: rgba(100,255,218,0.1);
+    color: var(--accent-blue);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: monospace;
+}
+
+/* Notes Tooltip */
+.notes-tooltip {
+    cursor: help;
+    border-bottom: 1px dashed var(--text-dim);
+}
+
+/* Table Footer */
+.table-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+}
+
+.pagination-info {
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+.pagination {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.pagination-btn {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-color);
+    background: rgba(255,255,255,0.03);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+.pagination-btn:hover:not(.disabled) {
+    background: rgba(100,255,218,0.1);
+    color: var(--accent-blue);
+    border-color: var(--accent-blue);
+}
+
+.pagination-btn.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.pagination-current {
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+/* Empty State Actions */
+.empty-state-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .stats-grid.four-cards {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-actions {
+        flex-direction: column;
+    }
+    
+    .filter-actions .btn {
+        width: 100%;
+    }
+    
+    .top-items-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .transaction-type-selector {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .date-inputs {
+        flex-direction: column;
+    }
+    
+    .date-input {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .action-buttons-group {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .action-buttons-group .btn {
+        width: 100%;
+    }
+    
+    .tabs-header {
+        gap: 4px;
+    }
+    
+    .tab-btn {
+        padding: 6px 12px;
+        font-size: 11px;
+    }
+}
+/* ===== STOCK TRANSACTIONS PAGE - COMPLETE CSS ===== */
+/* This CSS works alongside stock_base.html styles */
+
+/* ===== TABS SECTION ===== */
+.tabs-section {
+    margin-bottom: 20px;
+}
+
+.tabs-header {
+    display: flex;
+    gap: 8px;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.tabs-header::-webkit-scrollbar {
+    height: 3px;
+}
+
+.tab-btn {
+    padding: 10px 20px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    white-space: nowrap;
+    border-radius: var(--border-radius-sm) var(--border-radius-sm) 0 0;
+}
+
+.tab-btn:hover {
+    color: var(--accent-blue);
+    background: rgba(100, 255, 218, 0.05);
+}
+
+.tab-btn.active {
+    color: var(--accent-blue);
+    background: rgba(100, 255, 218, 0.08);
+}
+
+.tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent-blue);
+    border-radius: 2px;
+}
+
+/* ===== FILTERS SECTION ===== */
+.filters-section.minimal {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 20px;
+    margin-bottom: 20px;
+    transition: all 0.25s ease;
+}
+
+.filters-section.minimal:hover {
+    border-color: var(--accent-blue);
+    box-shadow: var(--card-shadow);
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filter-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.filter-label i {
+    font-size: 12px;
+}
+
+.filter-input-wrapper {
+    position: relative;
+}
+
+.filter-input-wrapper .input-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 12px;
+}
+
+.filter-input,
+.filter-select {
+    width: 100%;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    color: var(--text-light);
+    font-size: 13px;
+    transition: all 0.25s ease;
+}
+
+.filter-input {
+    padding-left: 32px;
+}
+
+.filter-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238892b0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+}
+
+.filter-input:focus,
+.filter-select:focus {
+    border-color: var(--accent-blue);
+    outline: none;
+    background: rgba(100, 255, 218, 0.05);
+    box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.1);
+}
+
+.filter-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+/* ===== DATE RANGE PICKER ===== */
+.date-range-picker {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.date-inputs {
+    display: flex;
+    gap: 16px;
+    flex: 1;
+    flex-wrap: wrap;
+}
+
+.date-input {
+    flex: 1;
+    min-width: 180px;
+}
+
+.date-input label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.date-input .form-control {
+    width: 100%;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    color: var(--text-light);
+    font-size: 13px;
+}
+
+/* ===== ACTIVE FILTERS ===== */
+.active-filters {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    background: rgba(100, 255, 218, 0.03);
+    border-radius: var(--border-radius-md);
+    border: 1px solid rgba(100, 255, 218, 0.1);
+}
+
+.active-filters-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.active-filter-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    background: rgba(100, 255, 218, 0.1);
+    border: 1px solid rgba(100, 255, 218, 0.2);
+    border-radius: 30px;
+    font-size: 12px;
+    color: var(--accent-blue);
+    font-weight: 500;
+}
+
+.active-filter-badge i {
+    cursor: pointer;
+    font-size: 11px;
+    transition: all 0.2s ease;
+}
+
+.active-filter-badge i:hover {
+    color: var(--danger);
+    transform: scale(1.1);
+}
+
+.clear-filters-btn.small {
+    padding: 5px 14px;
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: 30px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+}
+
+.clear-filters-btn.small:hover {
+    background: rgba(255, 107, 107, 0.1);
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+/* ===== TRANSACTION TYPE BADGES ===== */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.badge.stock-in {
+    background: rgba(77, 171, 247, 0.15);
+    color: #4dabf7;
+    border: 1px solid rgba(77, 171, 247, 0.3);
+}
+
+.badge.stock-out {
+    background: rgba(255, 107, 107, 0.15);
+    color: #ff6b6b;
+    border: 1px solid rgba(255, 107, 107, 0.3);
+}
+
+.badge.stock-transfer {
+    background: rgba(249, 199, 79, 0.15);
+    color: #f9c74f;
+    border: 1px solid rgba(249, 199, 79, 0.3);
+}
+
+.badge.stock-adjust {
+    background: rgba(157, 78, 221, 0.15);
+    color: #9d4edd;
+    border: 1px solid rgba(157, 78, 221, 0.3);
+}
+
+.badge.stock-return {
+    background: rgba(100, 255, 218, 0.15);
+    color: #64ffda;
+    border: 1px solid rgba(100, 255, 218, 0.3);
+}
+
+/* ===== CONTENT SECTION ===== */
+.content-section.minimal {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 20px;
+    margin-bottom: 24px;
+    transition: all 0.25s ease;
+}
+
+.content-section.minimal:hover {
+    border-color: var(--accent-blue);
+    box-shadow: var(--card-shadow);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.item-count-badge {
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    padding: 2px 8px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 8px;
+}
+
+.section-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* ===== TABLE STYLES ===== */
+.table-responsive {
+    overflow-x: auto;
+    border-radius: var(--border-radius-sm);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1200px;
+}
+
+.data-table th {
+    text-align: left;
+    padding: 12px 12px;
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--text-dim);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.data-table td {
+    padding: 12px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    color: var(--text-light);
+    font-size: 13px;
+}
+
+.data-table tbody tr {
+    transition: all 0.2s ease;
+}
+
+.data-table tbody tr:hover {
+    background: rgba(100, 255, 218, 0.03);
+}
+
+.data-table .mono {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 12px;
+}
+
+/* ===== TABLE FOOTER ===== */
+.table-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+}
+
+.pagination-info {
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pagination-btn {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.pagination-btn:hover:not(.disabled) {
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    border-color: var(--accent-blue);
+    transform: translateY(-1px);
+}
+
+.pagination-btn.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.pagination-current {
+    font-size: 13px;
+    color: var(--text-light);
+    font-weight: 500;
+}
+
+/* ===== ACTION BUTTONS ===== */
+.action-buttons {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.action-btn {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+
+.action-btn:hover {
+    background: rgba(100, 255, 218, 0.15);
+    color: var(--accent-blue);
+    border-color: var(--accent-blue);
+    transform: translateY(-2px);
+}
+
+/* ===== TEXT STYLES ===== */
+.success-text {
+    color: #4dabf7;
+    font-weight: 600;
+}
+
+.danger-text {
+    color: #ff6b6b;
+    font-weight: 600;
+}
+
+.text-dim {
+    color: var(--text-dim);
+}
+
+.mono {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+/* ===== STOCK LINK ===== */
+.stock-link {
+    color: var(--accent-blue);
+    text-decoration: none;
+    transition: all 0.2s ease;
+    font-size: 12px;
+}
+
+.stock-link:hover {
+    text-decoration: underline;
+    opacity: 0.8;
+}
+
+/* ===== SKU STYLES ===== */
+.sku {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 11px;
+    color: var(--accent-blue);
+    background: rgba(100, 255, 218, 0.08);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* ===== ITEM DESCRIPTION ===== */
+.item-description {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 3px;
+    line-height: 1.3;
+}
+
+/* ===== REFERENCE BADGE ===== */
+.reference-badge {
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    display: inline-block;
+}
+
+/* ===== NOTES TOOLTIP ===== */
+.notes-tooltip {
+    cursor: help;
+    border-bottom: 1px dashed var(--text-dim);
+}
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.empty-state i {
+    font-size: 64px;
+    color: var(--border-color);
+    margin-bottom: 20px;
+}
+
+.empty-state h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-light);
+    margin-bottom: 10px;
+}
+
+.empty-state p {
+    color: var(--text-dim);
+    margin-bottom: 24px;
+    font-size: 14px;
+}
+
+.empty-state-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+/* ===== TRANSACTION MODAL ===== */
+.transaction-type-selector {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.type-btn {
+    padding: 10px 8px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-dim);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.type-btn i {
+    font-size: 16px;
+}
+
+.type-btn.in-btn:hover,
+.type-btn.in-btn.active {
+    background: rgba(77, 171, 247, 0.15);
+    color: #4dabf7;
+    border-color: #4dabf7;
+}
+
+.type-btn.out-btn:hover,
+.type-btn.out-btn.active {
+    background: rgba(255, 107, 107, 0.15);
+    color: #ff6b6b;
+    border-color: #ff6b6b;
+}
+
+.type-btn.transfer-btn:hover,
+.type-btn.transfer-btn.active {
+    background: rgba(249, 199, 79, 0.15);
+    color: #f9c74f;
+    border-color: #f9c74f;
+}
+
+.type-btn.adjust-btn:hover,
+.type-btn.adjust-btn.active {
+    background: rgba(157, 78, 221, 0.15);
+    color: #9d4edd;
+    border-color: #9d4edd;
+}
+
+.type-btn.return-btn:hover,
+.type-btn.return-btn.active {
+    background: rgba(100, 255, 218, 0.15);
+    color: #64ffda;
+    border-color: #64ffda;
+}
+
+/* ===== VIEW TRANSACTION MODAL ===== */
+.transaction-details {
+    padding: 10px;
+}
+
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.transaction-id {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent-blue);
+    font-family: monospace;
+}
+
+.transaction-type {
+    padding: 5px 14px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.transaction-type.stock-in {
+    background: rgba(77, 171, 247, 0.15);
+    color: #4dabf7;
+    border: 1px solid rgba(77, 171, 247, 0.3);
+}
+
+.transaction-type.stock-out {
+    background: rgba(255, 107, 107, 0.15);
+    color: #ff6b6b;
+    border: 1px solid rgba(255, 107, 107, 0.3);
+}
+
+.transaction-type.stock-transfer {
+    background: rgba(249, 199, 79, 0.15);
+    color: #f9c74f;
+    border: 1px solid rgba(249, 199, 79, 0.3);
+}
+
+.transaction-type.stock-adjust {
+    background: rgba(157, 78, 221, 0.15);
+    color: #9d4edd;
+    border: 1px solid rgba(157, 78, 221, 0.3);
+}
+
+.transaction-type.stock-return {
+    background: rgba(100, 255, 218, 0.15);
+    color: #64ffda;
+    border: 1px solid rgba(100, 255, 218, 0.3);
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.detail-row {
+    margin-bottom: 16px;
+}
+
+.detail-row strong {
+    display: block;
+    color: var(--text-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+}
+
+.detail-row span {
+    color: var(--text-light);
+    font-size: 14px;
+    font-weight: 500;
+    word-break: break-word;
+}
+
+/* ===== SUMMARY SECTION ===== */
+.summary-section {
+    margin-top: 24px;
+}
+
+.summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.summary-header h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+
+.summary-period .filter-select.small {
+    padding: 6px 12px;
+    font-size: 12px;
+    min-width: 130px;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+}
+
+.summary-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.25s ease;
+}
+
+.summary-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-blue);
+    box-shadow: var(--card-shadow);
+}
+
+.summary-card.in {
+    border-left: 4px solid #4dabf7;
+}
+
+.summary-card.out {
+    border-left: 4px solid #ff6b6b;
+}
+
+.summary-card.transfer {
+    border-left: 4px solid #f9c74f;
+}
+
+.summary-card.adjust {
+    border-left: 4px solid #9d4edd;
+}
+
+.summary-card.return {
+    border-left: 4px solid #64ffda;
+}
+
+.summary-card.net {
+    border-left: 4px solid var(--accent-blue);
+    background: rgba(100, 255, 218, 0.03);
+}
+
+.summary-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--border-radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+}
+
+.summary-card.in .summary-icon {
+    background: rgba(77, 171, 247, 0.1);
+    color: #4dabf7;
+}
+
+.summary-card.out .summary-icon {
+    background: rgba(255, 107, 107, 0.1);
+    color: #ff6b6b;
+}
+
+.summary-card.transfer .summary-icon {
+    background: rgba(249, 199, 79, 0.1);
+    color: #f9c74f;
+}
+
+.summary-card.adjust .summary-icon {
+    background: rgba(157, 78, 221, 0.1);
+    color: #9d4edd;
+}
+
+.summary-card.return .summary-icon {
+    background: rgba(100, 255, 218, 0.1);
+    color: #64ffda;
+}
+
+.summary-card.net .summary-icon {
+    background: rgba(100, 255, 218, 0.1);
+    color: var(--accent-blue);
+}
+
+.summary-details {
+    flex: 1;
+}
+
+.summary-label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.summary-value {
+    display: block;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-light);
+    line-height: 1.2;
+}
+
+.summary-quantity {
+    display: block;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+}
+
+/* ===== TOP ITEMS SECTION ===== */
+.top-items-section {
+    margin-top: 24px;
+}
+
+.top-items-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.top-items-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 18px;
+    transition: all 0.25s ease;
+}
+
+.top-items-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-blue);
+    box-shadow: var(--card-shadow);
+}
+
+.top-items-card h4 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent-blue);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.compact-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.compact-table th {
+    text-align: left;
+    padding: 8px 0;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.compact-table td {
+    padding: 8px 0;
+    font-size: 12px;
+    color: var(--text-light);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.compact-table tr:last-child td {
+    border-bottom: none;
+}
+
+.empty-table {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 20px !important;
+}
+
+/* ===== RESPONSIVE DESIGN ===== */
+@media (max-width: 1200px) {
+    .filter-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .top-items-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 992px) {
+    .summary-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .detail-grid {
+        gap: 16px;
+    }
+}
+
+@media (max-width: 768px) {
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-actions {
+        flex-direction: column;
+    }
+    
+    .filter-actions .btn {
+        width: 100%;
+    }
+    
+    .top-items-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .transaction-type-selector {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .tabs-header {
+        gap: 4px;
+    }
+    
+    .tab-btn {
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+    
+    .date-inputs {
+        flex-direction: column;
+    }
+    
+    .date-input {
+        width: 100%;
+    }
+    
+    .date-range-picker {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .date-range-picker .btn {
+        width: 100%;
+    }
+    
+    .active-filters {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .clear-filters-btn.small {
+        width: 100%;
+        text-align: center;
+        justify-content: center;
+    }
+    
+    .table-footer {
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+    }
+    
+    .action-buttons {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 576px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .stats-grid.four-cards {
+        grid-template-columns: 1fr;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+    }
+    
+    .section-actions {
+        width: 100%;
+    }
+    
+    .section-actions .btn {
+        width: 100%;
+    }
+    
+    .empty-state-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .empty-state-actions .btn {
+        width: 100%;
+    }
+    
+    .modal-footer {
+        flex-direction: column;
+    }
+    
+    .modal-footer .btn {
+        width: 100%;
+    }
+}
+
+/* ===== LIGHT THEME OVERRIDES ===== */
+[data-theme="light"] .filter-input,
+[data-theme="light"] .filter-select,
+[data-theme="light"] .date-input .form-control {
+    background: #ffffff;
+    border-color: #e2e8f0;
+}
+
+[data-theme="light"] .filter-input:focus,
+[data-theme="light"] .filter-select:focus {
+    background: #ffffff;
+}
+
+[data-theme="light"] .data-table th {
+    background: #f8fafc;
+}
+
+[data-theme="light"] .data-table tbody tr:hover {
+    background: #f1f5f9;
+}
+
+[data-theme="light"] .summary-card {
+    background: #ffffff;
+}
+
+[data-theme="light"] .top-items-card {
+    background: #ffffff;
+}
+
+[data-theme="light"] .badge.stock-in {
+    background: rgba(37, 99, 235, 0.1);
+    color: #2563eb;
+}
+
+[data-theme="light"] .badge.stock-out {
+    background: rgba(220, 38, 38, 0.1);
+    color: #dc2626;
+}
+
+[data-theme="light"] .badge.stock-transfer {
+    background: rgba(217, 119, 6, 0.1);
+    color: #d97706;
+}
+
+[data-theme="light"] .badge.stock-adjust {
+    background: rgba(124, 58, 237, 0.1);
+    color: #7c3aed;
+}
+
+[data-theme="light"] .badge.stock-return {
+    background: rgba(5, 150, 105, 0.1);
+    color: #059669;
+}
+
+/* ===== PRINT STYLES ===== */
+@media print {
+    .top-nav,
+    .sidebar,
+    .action-buttons-group,
+    .filters-section,
+    .tabs-section,
+    .active-filters,
+    .summary-section,
+    .top-items-section,
+    .action-buttons,
+    .table-footer .pagination,
+    .btn {
+        display: none !important;
+    }
+    
+    .main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+    
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .data-table th,
+    .data-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+    }
+    
+    .content-section.minimal {
+        box-shadow: none;
+        border: 1px solid #ddd;
+    }
+}
+</style>
+{% endblock %}

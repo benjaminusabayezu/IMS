@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ user.role|capitalize }} | Orders</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="shortcut icon" href="static/images/favicon.ico" type="image/x-icon">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ===== COMPLETE DASHBOARD STYLES ===== */
+        :root {
+            --primary-dark: #0a192f;
+            --secondary-dark: #112240;
+            --accent-blue: #64ffda;
+            --accent-gold: #f9c74f;
+            --accent-purple: #9d4edd;
+            --text-light: #e6f1ff;
+            --text-dim: #8892b0;
+            --card-bg: #112240;
+            --border-color: #233554;
+            --success: #4dabf7;
+            --danger: #ff6b6b;
+            --warning: #ffd166;
+            --info: #64ffda;
+            --font-family: 'Montserrat', sans-serif;
+            --font-size: 13px;
+            --card-shadow: 0 8px 25px rgba(2,12,27,0.6);
+            --transition: all 0.25s cubic-bezier(0.645, 0.045, 0.355, 1);
+            --sidebar-width: 260px;
+            --border-radius-sm: 4px;
+            --border-radius-md: 6px;
+            --border-radius-lg: 8px;
+        }
+
+        [data-theme="light"] {
+            --primary-dark: #f8fafc;
+            --secondary-dark: #ffffff;
+            --accent-blue: #2563eb;
+            --accent-purple: #7c3aed;
+            --text-light: #0f172a;
+            --text-dim: #475569;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --success: #2563eb;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-family);
+            font-size: var(--font-size);
+        }
+
+        body {
+            background-color: var(--primary-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+            transition: background 0.2s ease;
+        }
+
+        .dashboard {
+            min-height: 100vh;
+            padding-top: 60px;
+        }
+
+        /* ===== TOP NAVIGATION ===== */
+        .top-nav {
+            background: var(--secondary-dark);
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .navbar-toggler {
+            border: none;
+            background: none;
+            color: var(--accent-blue);
+            font-size: 1.2rem;
+            margin-right: 16px;
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+        }
+
+        .navbar-toggler:hover {
+            background: rgba(100,255,218,0.1);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            height: 40px;
+        }
+
+        .nav-logo img {
+            height: 38px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .nav-logo span {
+            display: none;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+            letter-spacing: 0.5px;
+        }
+
+        .search-form {
+            flex: 1;
+            max-width: 400px;
+            margin: 0 24px;
+            position: relative;
+        }
+
+        .search-form .form-control {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+            font-size: 13px;
+            padding: 8px 18px 8px 40px;
+            border-radius: 40px;
+            transition: var(--transition);
+            width: 100%;
+        }
+
+        .search-form i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-dim);
+            font-size: 14px;
+        }
+
+        .search-form .form-control:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(100,255,218,0.1);
+            background: rgba(255,255,255,0.08);
+            outline: none;
+        }
+
+        .user-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* ===== THEME SWITCHER ===== */
+        .theme-switcher { position: relative; }
+        .theme-btn {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            color: var(--text-dim);
+            cursor: pointer;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+            font-size: 15px;
+        }
+        .theme-btn:hover { color: var(--accent-blue); border-color: var(--accent-blue); background: rgba(100,255,218,0.05); }
+        .theme-dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 8px;
+            min-width: 140px;
+            box-shadow: var(--card-shadow);
+            z-index: 1100;
+            margin-top: 8px;
+        }
+        .theme-dropdown.active { display: block; animation: fadeIn 0.2s ease; }
+        .theme-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: var(--border-radius-sm);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-light);
+            font-size: 12px;
+            transition: var(--transition);
+        }
+        .theme-option:hover { background: rgba(100,255,218,0.08); }
+        .theme-option.active { background: rgba(100,255,218,0.12); color: var(--accent-blue); }
+
+        /* ===== MESSAGES & NOTIFICATIONS ===== */
+        .messages-dropdown-container,
+        .notifications-dropdown-container { position: relative; }
+        .messages-btn, .notification-btn {
+            position: relative;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            color: var(--text-dim);
+            cursor: pointer;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+            font-size: 16px;
+        }
+        .messages-btn:hover, .notification-btn:hover {
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+            background: rgba(100,255,218,0.05);
+            transform: translateY(-1px);
+        }
+        .messages-badge, .notification-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: linear-gradient(45deg, var(--danger), #ff8a8a);
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 18px;
+            border: 2px solid var(--secondary-dark);
+        }
+        .messages-dropdown, .notifications-dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            width: 380px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            box-shadow: var(--card-shadow);
+            z-index: 1200;
+            margin-top: 10px;
+            animation: slideDown 0.25s ease;
+        }
+        .messages-dropdown.active, .notifications-dropdown.active { display: block; }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .dropdown-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .dropdown-title {
+            color: var(--accent-blue);
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+        .dropdown-close {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: var(--text-dim);
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+        }
+        .dropdown-close:hover { color: var(--danger); border-color: var(--danger); background: rgba(255,107,107,0.1); }
+        .messages-list, .notifications-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+        .message-item, .notification-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 20px;
+            transition: var(--transition);
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            cursor: pointer;
+        }
+        .message-item:hover, .notification-item:hover { background: rgba(100,255,218,0.05); }
+        .message-item.unread, .notification-item.unread {
+            background: rgba(100,255,218,0.02);
+            position: relative;
+        }
+        .message-item.unread::before, .notification-item.unread::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--accent-blue);
+        }
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--border-radius-sm);
+            background: linear-gradient(45deg, var(--accent-blue), var(--accent-purple));
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--border-radius-sm);
+            background: rgba(100,255,218,0.1);
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .message-content, .notification-content { flex: 1; }
+        .message-header, .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .message-sender {
+            font-weight: 600;
+            color: var(--text-light);
+            font-size: 13px;
+        }
+        .message-time, .notification-time {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+        .message-subject {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent-blue);
+            margin-bottom: 4px;
+        }
+        .message-preview, .notification-message {
+            font-size: 12px;
+            color: var(--text-dim);
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-box-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .dropdown-footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 20px;
+            border-top: 1px solid var(--border-color);
+            background: rgba(255,255,255,0.02);
+        }
+        .footer-btn {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .footer-btn:hover { background: rgba(100,255,218,0.1); color: var(--accent-blue); }
+
+        /* ===== USER PROFILE ===== */
+        .user-profile {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+            background: rgba(255,255,255,0.03);
+            margin-left: 5px;
+        }
+        .user-profile:hover { background: rgba(100,255,218,0.08); }
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--border-radius-sm);
+            background: linear-gradient(45deg, var(--accent-blue), var(--accent-purple));
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        .user-info { line-height: 1.3; }
+        .user-name { font-size: 13px; font-weight: 600; color: var(--text-light); }
+        .user-role { font-size: 11px; color: var(--text-dim); }
+
+        /* ===== COMPLETE SIDEBAR - FULL VERSION ===== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--secondary-dark);
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            top: 60px;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            transition: transform 0.25s ease;
+            padding: 20px 0;
+            z-index: 900;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-track { background: var(--border-color); border-radius: 10px; }
+        .sidebar::-webkit-scrollbar-thumb { background: var(--accent-blue); border-radius: 10px; }
+        .sidebar-content { flex: 1; }
+        .sidebar-section {
+            margin-bottom: 24px;
+            padding: 0 16px;
+        }
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+        .sidebar-title {
+            color: var(--accent-blue);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sidebar-title i { font-size: 12px; width: 16px; }
+        .sidebar-count {
+            background: rgba(100,255,218,0.1);
+            color: var(--accent-blue);
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 30px;
+        }
+        .sidebar-item {
+            padding: 8px 12px;
+            color: var(--text-dim);
+            margin-bottom: 2px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            border-radius: var(--border-radius-sm);
+            font-size: 12.5px;
+            position: relative;
+            gap: 12px;
+        }
+        .sidebar-item i {
+            width: 18px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-dim);
+            transition: var(--transition);
+        }
+        .sidebar-item span { flex: 1; }
+        .sidebar-item:hover { background: rgba(100,255,218,0.08); color: var(--accent-blue); }
+        .sidebar-item:hover i { color: var(--accent-blue); }
+        .sidebar-item.active {
+            background: rgba(100,255,218,0.12);
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+        .sidebar-item.active i { color: var(--accent-blue); }
+        .sidebar-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 2px;
+            bottom: 2px;
+            width: 3px;
+            background: linear-gradient(180deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 0 4px 4px 0;
+        }
+        .sidebar-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            margin-left: 4px;
+            background: var(--accent-blue);
+            color: var(--primary-dark);
+            font-size: 10px;
+            font-weight: 700;
+            border-radius: 20px;
+        }
+        .sidebar-badge.warning { background: var(--accent-gold); color: var(--primary-dark); }
+        .sidebar-badge.danger { background: var(--danger); color: white; }
+        .sidebar-subsection {
+            margin-bottom: 12px;
+            padding: 0 16px;
+        }
+        .sidebar-subheader {
+            color: var(--text-dim);
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 8px 0 4px 8px;
+            opacity: 0.8;
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 16px 16px;
+            border-top: 1px solid var(--border-color);
+            background: var(--secondary-dark);
+        }
+        .system-info { display: flex; flex-direction: column; gap: 8px; }
+        .system-info-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-dim);
+            font-size: 11px;
+        }
+        .system-info-item i { width: 16px; color: var(--accent-blue); font-size: 12px; }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            margin-top: 60px;
+            padding: 24px;
+            min-height: calc(100vh - 60px);
+            background: var(--primary-dark);
+            transition: margin-left 0.25s ease;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .page-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--accent-blue);
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .page-title i { font-size: 26px; }
+        .action-buttons-group { display: flex; gap: 12px; flex-wrap: wrap; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 20px;
+            transition: var(--transition);
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: var(--card-shadow); border-color: var(--accent-blue); }
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            border-radius: var(--border-radius-sm);
+        }
+        .stat-icon.total { background: rgba(100,255,218,0.1); color: var(--accent-blue); }
+        .stat-icon.pending { background: rgba(255,209,102,0.1); color: var(--warning); }
+        .stat-icon.approved { background: rgba(77,171,247,0.1); color: var(--success); }
+        .stat-icon.processing { background: rgba(157,78,221,0.1); color: var(--accent-purple); }
+        .stat-icon.completed { background: rgba(100,255,218,0.1); color: var(--accent-blue); }
+        .stat-icon.rejected { background: rgba(255,107,107,0.1); color: var(--danger); }
+        .stat-icon.cancelled { background: rgba(255,107,107,0.1); color: var(--danger); }
+        .stat-trend {
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 30px;
+            background: rgba(100,255,218,0.1);
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 8px 0 4px;
+            color: var(--text-light);
+            line-height: 1;
+        }
+        .stat-label {
+            color: var(--text-dim);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .stat-subtitle {
+            color: var(--text-dim);
+            font-size: 11px;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filters-section {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .filter-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .filter-label i { color: var(--accent-blue); width: 14px; }
+        .filter-select, .filter-input {
+            padding: 10px 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-light);
+            font-size: 13px;
+            transition: var(--transition);
+            width: 100%;
+        }
+        .filter-select:focus, .filter-input:focus {
+            border-color: var(--accent-blue);
+            outline: none;
+            background: rgba(100,255,218,0.05);
+        }
+
+        .orders-table-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            overflow-x: auto;
+            margin-bottom: 24px;
+        }
+        .orders-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .orders-table th {
+            text-align: left;
+            padding: 16px 20px;
+            color: var(--text-dim);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: rgba(255,255,255,0.02);
+        }
+        .orders-table td {
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            font-size: 13px;
+            color: var(--text-light);
+            vertical-align: middle;
+        }
+        .orders-table tr:hover { background: rgba(100,255,218,0.03); }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 30px;
+        }
+        .badge-pending { background: rgba(255,209,102,0.15); color: var(--warning); }
+        .badge-approved { background: rgba(77,171,247,0.15); color: var(--success); }
+        .badge-processing { background: rgba(157,78,221,0.15); color: var(--accent-purple); }
+        .badge-completed { background: rgba(100,255,218,0.15); color: var(--accent-blue); }
+        .badge-rejected, .badge-cancelled { background: rgba(255,107,107,0.15); color: var(--danger); }
+
+        .order-type {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .type-employee { color: var(--accent-blue); }
+        .type-furniture { color: var(--accent-purple); }
+        .type-product { color: var(--success); }
+
+        .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            background: rgba(255,255,255,0.05);
+            color: var(--text-dim);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .action-btn:hover { background: rgba(100,255,218,0.15); color: var(--accent-blue); transform: translateY(-2px); }
+        .action-btn.cancel:hover { background: rgba(255,107,107,0.2); color: var(--danger); }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-primary {
+            background: var(--accent-blue);
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+        .btn-primary:hover { background: #52e6c9; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(100,255,218,0.3); }
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-light);
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.1); border-color: var(--accent-blue); transform: translateY(-2px); }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10,25,47,0.98);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            max-width: 700px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            border-radius: var(--border-radius-md);
+            box-shadow: var(--card-shadow);
+            animation: modalSlideIn 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .modal-content.large { max-width: 800px; }
+        .modal-content.small { max-width: 400px; }
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .modal-title {
+            color: var(--accent-blue);
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .modal-close {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: var(--text-dim);
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            transition: var(--transition);
+        }
+        .modal-close:hover { color: var(--danger); background: rgba(255,107,107,0.1); border-color: var(--danger); transform: rotate(90deg); }
+        .modal-body { padding: 24px; }
+        .modal-footer {
+            padding: 20px 24px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-light);
+            font-size: 14px;
+            transition: var(--transition);
+        }
+        .form-control:focus {
+            border-color: var(--accent-blue);
+            outline: none;
+            background: rgba(100,255,218,0.05);
+        }
+        textarea.form-control { resize: vertical; min-height: 100px; }
+
+        .order-detail-section {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .order-detail-title {
+            color: var(--accent-blue);
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .order-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        .detail-item { display: flex; flex-direction: column; gap: 6px; }
+        .detail-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .detail-value {
+            font-size: 14px;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+        .detail-value.highlight { color: var(--accent-blue); font-weight: 700; }
+
+        .progress-tracker {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin: 30px 0 20px;
+        }
+        .progress-step {
+            text-align: center;
+            z-index: 2;
+            position: relative;
+            flex: 1;
+        }
+        .progress-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            color: var(--text-dim);
+        }
+        .progress-step.completed .progress-icon { background: var(--accent-blue); color: var(--primary-dark); }
+        .progress-step.active .progress-icon {
+            background: var(--accent-blue);
+            color: var(--primary-dark);
+            box-shadow: 0 0 0 4px rgba(100,255,218,0.2);
+        }
+        .progress-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+        .progress-step.active .progress-label { color: var(--accent-blue); font-weight: 600; }
+        .progress-line {
+            position: absolute;
+            top: 22px;
+            left: 60px;
+            right: 60px;
+            height: 2px;
+            background: var(--border-color);
+            z-index: 1;
+        }
+        .progress-line-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+            transition: width 0.3s ease;
+        }
+
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6,17,30,0.95);
+            z-index: 11000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(12px);
+        }
+        .loading-overlay.active { display: flex; }
+        .loading-content {
+            text-align: center;
+            background: var(--card-bg);
+            padding: 36px 40px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+        }
+        .loading-spinner {
+            border: 4px solid rgba(100,255,218,0.1);
+            border-top-color: var(--accent-blue);
+            border-right-color: var(--accent-purple);
+            width: 60px;
+            height: 60px;
+            animation: spin 0.9s infinite;
+            margin: 0 auto 24px;
+            border-radius: 50%;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(720deg); }
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 24px;
+            z-index: 10500;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .toast {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            max-width: 360px;
+            border-left: 4px solid;
+            border-radius: var(--border-radius-sm);
+        }
+        .toast.success { border-left-color: var(--accent-blue); }
+        .toast.error { border-left-color: var(--danger); }
+
+        .confirmation-icon {
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            margin: 0 auto 20px;
+            font-size: 32px;
+        }
+        .confirmation-icon.warning { background: rgba(255,107,107,0.15); color: var(--danger); }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 24px;
+            color: var(--text-dim);
+        }
+        .empty-state i { font-size: 56px; margin-bottom: 16px; color: var(--border-color); }
+        .empty-state p { font-size: 16px; margin-bottom: 12px; color: var(--text-light); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .fade-in { animation: fadeIn 0.3s ease; }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); position: fixed; top: 60px; width: 260px; }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .filters-section { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .search-form { display: none; }
+            .user-info { display: none; }
+        }
+        /* Add to your existing CSS */
+mark {
+    background: rgba(100,255,218,0.3);
+    color: var(--accent-blue);
+    padding: 0 2px;
+    border-radius: 3px;
+}
+
+/* Search input styling */
+.search-form .form-control:focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(100,255,218,0.2);
+}
+
+/* Search results count styling */
+#searchInfoBadge {
+    background: rgba(100,255,218,0.15);
+    border: 1px solid rgba(100,255,218,0.3);
+}
+
+#searchInfoBadge span {
+    background: rgba(100,255,218,0.2);
+    padding: 2px 6px;
+    border-radius: 20px;
+    margin-left: 8px;
+}
+    </style>
+</head>
+<body data-theme="dark" class="page-transition">
+    <!-- Toast & Loading Containers -->
+    <div class="toast-container" id="toastContainer"></div>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p id="loadingMessage" class="loading-text">Loading Orders</p>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="orderEmployeeModal" class="modal-overlay"><div class="modal-content"><div class="modal-header"><h3 class="modal-title"><i class="fas fa-user-plus"></i> Order Employee</h3><button class="modal-close" onclick="closeModal('orderEmployeeModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><form id="orderEmployeeForm"><div class="form-group"><label class="form-label">Department *</label><select class="form-control" name="department" required><option value="">Select Department</option><option value="manufacturing">Manufacturing</option><option value="research">Research & Development</option><option value="quality">Quality Control</option><option value="logistics">Logistics</option><option value="sales">Sales & Marketing</option><option value="administration">Administration</option><option value="it">Information Technology</option></select></div><div class="form-row"><div class="form-group"><label class="form-label">Employees *</label><input type="number" class="form-control" name="quantity" min="1" value="1" required></div><div class="form-group"><label class="form-label">Urgency</label><select class="form-control" name="urgency"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option></select></div></div><div class="form-group"><label class="form-label">Skills</label><textarea class="form-control" name="skills" rows="2"></textarea></div><div class="form-group"><label class="form-label">Requirements</label><textarea class="form-control" name="requirements" rows="2"></textarea></div><div class="form-group"><label class="form-label">Needed By</label><input type="date" class="form-control" name="needed_by"></div><div class="form-actions"><button type="submit" class="btn btn-primary">Submit</button><button type="button" class="btn btn-secondary" onclick="closeModal('orderEmployeeModal')">Cancel</button></div></form></div></div></div>
+    
+    <div id="orderFurnitureModal" class="modal-overlay"><div class="modal-content"><div class="modal-header"><h3 class="modal-title"><i class="fas fa-chair"></i> Order Furniture</h3><button class="modal-close" onclick="closeModal('orderFurnitureModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><form id="orderFurnitureForm"><div class="form-group"><label class="form-label">Type *</label><select class="form-control" name="type" required><option value="">Select Type</option><option value="desk">Office Desk</option><option value="chair">Office Chair</option><option value="cabinet">Storage Cabinet</option><option value="shelf">Bookshelf</option><option value="table">Conference Table</option><option value="sofa">Visitor Sofa</option><option value="other">Other</option></select></div><div class="form-row"><div class="form-group"><label class="form-label">Quantity *</label><input type="number" class="form-control" name="quantity" min="1" value="1" required></div><div class="form-group"><label class="form-label">Priority</label><select class="form-control" name="priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div></div><div class="form-group"><label class="form-label">Material</label><select class="form-control" name="material"><option value="any">Any</option><option value="wood">Wood</option><option value="metal">Metal</option><option value="plastic">Plastic</option></select></div><div class="form-group"><label class="form-label">Color</label><input type="text" class="form-control" name="color"></div><div class="form-group"><label class="form-label">Location</label><input type="text" class="form-control" name="location"></div><div class="form-actions"><button type="submit" class="btn btn-primary">Submit</button><button type="button" class="btn btn-secondary" onclick="closeModal('orderFurnitureModal')">Cancel</button></div></form></div></div></div>
+    
+    <div id="orderProductModal" class="modal-overlay"><div class="modal-content"><div class="modal-header"><h3 class="modal-title"><i class="fas fa-box"></i> Order Product</h3><button class="modal-close" onclick="closeModal('orderProductModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><form id="orderProductForm"><div class="form-group"><label class="form-label">Category *</label><select class="form-control" name="category" required><option value="">Select Category</option><option value="raw_material">Raw Materials</option><option value="components">Components</option><option value="tools">Tools & Equipment</option><option value="consumables">Consumables</option><option value="electronics">Electronics</option><option value="packaging">Packaging</option><option value="office_supplies">Office Supplies</option></select></div><div class="form-row"><div class="form-group"><label class="form-label">Product Name *</label><input type="text" class="form-control" name="product_name" required></div><div class="form-group"><label class="form-label">Quantity *</label><input type="number" class="form-control" name="quantity" min="1" value="1" required></div></div><div class="form-row"><div class="form-group"><label class="form-label">Unit</label><select class="form-control" name="unit"><option value="pieces">Pieces</option><option value="kg">Kilograms</option><option value="liters">Liters</option><option value="meters">Meters</option><option value="boxes">Boxes</option></select></div><div class="form-group"><label class="form-label">Urgency</label><select class="form-control" name="urgency"><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option></select></div></div><div class="form-group"><label class="form-label">Specifications</label><textarea class="form-control" name="specifications" rows="2"></textarea></div><div class="form-group"><label class="form-label">Supplier</label><input type="text" class="form-control" name="supplier"></div><div class="form-actions"><button type="submit" class="btn btn-primary">Submit</button><button type="button" class="btn btn-secondary" onclick="closeModal('orderProductModal')">Cancel</button></div></form></div></div></div>
+    
+    <div id="orderDetailsModal" class="modal-overlay"><div class="modal-content large"><div class="modal-header"><h3 class="modal-title"><i class="fas fa-file-invoice"></i> Order Details</h3><button class="modal-close" onclick="closeModal('orderDetailsModal')"><i class="fas fa-times"></i></button></div><div class="modal-body" id="orderDetailsContent"></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('orderDetailsModal')">Close</button></div></div></div>
+    
+    <div id="editOrderModal" class="modal-overlay"><div class="modal-content"><div class="modal-header"><h3 class="modal-title"><i class="fas fa-edit"></i> Edit Order</h3><button class="modal-close" onclick="closeModal('editOrderModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><form id="editOrderForm"><input type="hidden" name="order_id" id="edit_order_id"><input type="hidden" name="order_type" id="edit_order_type"><div id="editOrderFields"></div><div class="form-actions"><button type="submit" class="btn btn-primary">Update</button><button type="button" class="btn btn-secondary" onclick="closeModal('editOrderModal')">Cancel</button></div></form></div></div></div>
+    
+    <div id="confirmationModal" class="modal-overlay"><div class="modal-content small"><div class="modal-body" style="text-align: center; padding: 32px;"><div id="confirmationIcon" class="confirmation-icon warning"><i id="confirmationIconElem" class="fas fa-exclamation-triangle"></i></div><h3 id="confirmationTitle" class="confirmation-title">Confirm</h3><p id="confirmationMessage" class="confirmation-message">Are you sure?</p><div style="display: flex; gap: 16px; justify-content: center;"><button id="confirmYesBtn" class="btn btn-primary">Yes</button><button id="confirmNoBtn" class="btn btn-secondary" onclick="closeModal('confirmationModal')">Cancel</button></div></div></div></div>
+    
+    <div id="logoutModal" class="modal-overlay"><div class="modal-content small"><div class="modal-body" style="text-align: center; padding: 32px;"><div class="confirmation-icon warning"><i class="fas fa-sign-out-alt" style="font-size: 36px;"></i></div><h3 class="confirmation-title">Logout</h3><p class="confirmation-message">Are you sure?</p><div style="display: flex; gap: 16px; justify-content: center;"><button onclick="window.location.href='/logout'" class="btn btn-primary">Logout</button><button onclick="closeModal('logoutModal')" class="btn btn-secondary">Cancel</button></div></div></div></div>
+
+    <div class="dashboard">
+        <!-- Top Navigation -->
+        <nav class="top-nav">
+            <button class="navbar-toggler" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <a href="/dashboard" class="nav-logo"><img src="/static/images/logo.png" alt="INVENTOR" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"><span>INVENTOR</span></a>
+            <form class="search-form" onsubmit="return false;"><i class="fas fa-search"></i><input type="text" class="form-control" id="globalSearch" placeholder="Search orders..."></form>
+            <div class="user-actions">
+                <div class="theme-switcher"><button class="theme-btn" onclick="toggleThemeDropdown()"><i class="fas fa-palette"></i></button><div class="theme-dropdown" id="themeDropdown"><div class="theme-option" onclick="switchTheme('dark')"><i class="fas fa-moon"></i> Dark</div><div class="theme-option" onclick="switchTheme('light')"><i class="fas fa-sun"></i> Light</div></div></div>
+                <div class="messages-dropdown-container"><button class="messages-btn" onclick="toggleMessagesDropdown()"><i class="fas fa-envelope"></i><span class="messages-badge" id="messagesBadge">0</span></button><div class="messages-dropdown" id="messagesDropdown"><div class="dropdown-header"><h3 class="dropdown-title"><i class="fas fa-envelope"></i> Messages</h3><button class="dropdown-close" onclick="closeMessagesDropdown()"><i class="fas fa-times"></i></button></div><div class="messages-list" id="messagesList"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading...</p></div></div><div class="dropdown-footer"><button class="footer-btn" onclick="markAllMessagesRead()"><i class="fas fa-check-double"></i> Mark all read</button><button class="footer-btn" onclick="viewAllMessages()"><i class="fas fa-arrow-right"></i> View all</button></div></div></div>
+                <div class="notifications-dropdown-container"><button class="notification-btn" onclick="toggleNotificationsDropdown()"><i class="fas fa-bell"></i><span class="notification-badge" id="notificationBadge">0</span></button><div class="notifications-dropdown" id="notificationsDropdown"><div class="dropdown-header"><h3 class="dropdown-title"><i class="fas fa-bell"></i> Notifications</h3><button class="dropdown-close" onclick="closeNotificationsDropdown()"><i class="fas fa-times"></i></button></div><div class="notifications-list" id="notificationsList"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading...</p></div></div><div class="dropdown-footer"><button class="footer-btn" onclick="markAllNotificationsRead()"><i class="fas fa-check-double"></i> Mark all read</button><button class="footer-btn" onclick="viewAllNotifications()"><i class="fas fa-arrow-right"></i> View all</button></div></div></div>
+                <div class="user-profile" onclick="window.location.href='/profile'"><div class="user-avatar" id="userAvatar">{{ user.full_name[:2]|upper if user.full_name else 'U' }}</div><div class="user-info"><div class="user-name">{{ user.full_name.split(' ')[0] if user.full_name else 'User' }}</div><div class="user-role">{{ user.role|capitalize if user.role else 'User' }}</div></div></div>
+            </div>
+        </nav>
+
+        <!-- COMPLETE SIDEBAR - FULL VERSION MATCHING DASHBOARD -->
+        <aside class="sidebar">
+            <div class="sidebar-content">
+                <!-- Main Panel -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header"><div class="sidebar-title"><i class="fas fa-compass"></i> Main Panel</div></div>
+                    <a href="/dashboard" class="sidebar-item"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+                    <a href="/inventions" class="sidebar-item"><i class="fas fa-lightbulb"></i><span>My Inventions</span><span class="sidebar-badge" id="sidebarInventionBadge">{{ invention_pending_count|default(0) if invention_pending_count > 0 else '' }}</span></a>
+                    <a href="/orders" class="sidebar-item active"><i class="fas fa-shopping-cart"></i><span>My Orders</span><span class="sidebar-badge" id="sidebarOrderBadge">{{ stats.pending_orders|default(0) if stats.pending_orders > 0 else '' }}</span></a>
+                    <a href="/expenses" class="sidebar-item"><i class="fas fa-file-invoice-dollar"></i><span>Expense Orders</span><span class="sidebar-badge" id="sidebarExpenseBadge">{{ expense_pending_count|default(0) if expense_pending_count > 0 else '' }}</span></a>
+                    <a href="/messages" class="sidebar-item"><i class="fas fa-envelope"></i><span>Messages</span><span class="sidebar-badge" id="sidebarMessageBadge">{{ unread_messages|default(0) if unread_messages > 0 else '' }}</span></a>
+                    <a href="/reports" class="sidebar-item"><i class="fas fa-chart-bar"></i><span>Reports</span></a>
+                </div>
+
+                <!-- Stock Management -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header"><div class="sidebar-title"><i class="fas fa-boxes"></i> Stock</div><span class="sidebar-count" id="lowStockCount">{{ low_stock_count|default(0) }} low</span></div>
+                    <a href="/stock/dashboard" class="sidebar-item"><i class="fas fa-tachometer-alt"></i><span>Stock Dashboard</span></a>
+                    <a href="/inventory" class="sidebar-item"><i class="fas fa-clipboard-list"></i><span>Inventory Items</span><span class="sidebar-badge warning" id="lowStockBadge">{{ low_stock_count|default(0) if low_stock_count > 0 else '' }}</span></a>
+                    <a href="/stock/items" class="sidebar-item"><i class="fas fa-cubes"></i><span>Stock Items</span><span class="sidebar-badge" id="stockItemsBadge">{{ total_items|default(0) }}</span></a>
+                    <a href="/stock/transactions" class="sidebar-item"><i class="fas fa-exchange-alt"></i><span>Transactions</span></a>
+                    <a href="/stock/reports" class="sidebar-item"><i class="fas fa-chart-line"></i><span>Stock Reports</span></a>
+                </div>
+
+                <!-- Stock Operations -->
+                <div class="sidebar-subsection">
+                    <div class="sidebar-subheader">Stock Operations</div>
+                    <a href="/stock/in" class="sidebar-item"><i class="fas fa-arrow-down stock-in"></i><span>Stock In</span></a>
+                    <a href="/stock/out" class="sidebar-item"><i class="fas fa-arrow-up stock-out"></i><span>Stock Out</span></a>
+                    <a href="/stock/transfers" class="sidebar-item"><i class="fas fa-exchange-alt stock-transfer"></i><span>Transfers</span></a>
+                    <a href="/stock/adjustments" class="sidebar-item"><i class="fas fa-sliders-h stock-adjust"></i><span>Adjustments</span></a>
+                    <a href="/stock/returns" class="sidebar-item"><i class="fas fa-undo-alt stock-return"></i><span>Returns</span></a>
+                </div>
+
+                <!-- Manufacturing -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header"><div class="sidebar-title"><i class="fas fa-industry"></i> Manufacturing</div><span class="sidebar-count" id="manufacturingCount">{{ manufacturing_pending_count|default(0) }}</span></div>
+                    <a href="/manufacturing" class="sidebar-item"><i class="fas fa-industry"></i><span>Manufacturing</span><span class="sidebar-badge" id="manufacturingBadge">{{ manufacturing_pending_count|default(0) if manufacturing_pending_count > 0 else '' }}</span></a>
+                </div>
+
+                <!-- Stock Documents -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header"><div class="sidebar-title"><i class="fas fa-file-invoice"></i> Documents</div></div>
+                    <a href="/stock/purchase-invoices" class="sidebar-item"><i class="fas fa-file-invoice"></i><span>Purchase Invoices</span><span class="sidebar-badge warning" id="purchaseInvoicesBadge">{{ pending_purchase_invoices|default(0) if pending_purchase_invoices > 0 else '' }}</span></a>
+                    <a href="/stock/sales-invoices" class="sidebar-item"><i class="fas fa-file-invoice-dollar"></i><span>Sales Invoices</span><span class="sidebar-badge success" id="salesInvoicesBadge">{{ pending_sales_invoices|default(0) if pending_sales_invoices > 0 else '' }}</span></a>
+                    <a href="/stock/grns" class="sidebar-item"><i class="fas fa-clipboard-check"></i><span>GRNs</span><span class="sidebar-badge info" id="grnsBadge">{{ pending_grns|default(0) if pending_grns > 0 else '' }}</span></a>
+                    <a href="/stock/credit-notes" class="sidebar-item"><i class="fas fa-file-invoice"></i><span>Credit/Debit Notes</span><span class="sidebar-badge warning" id="creditNotesBadge">{{ pending_credit_notes|default(0) if pending_credit_notes > 0 else '' }}</span></a>
+                    <a href="/stock/write-offs" class="sidebar-item"><i class="fas fa-trash-alt"></i><span>Write-offs</span><span class="sidebar-badge danger" id="writeOffsBadge">{{ pending_write_offs|default(0) if pending_write_offs > 0 else '' }}</span></a>
+                </div>
+
+                <!-- QR Management -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header"><div class="sidebar-title"><i class="fas fa-qrcode"></i> QR</div></div>
+                    <a href="/stock/qr/generator" class="sidebar-item"><i class="fas fa-qrcode"></i><span>Generator</span></a>
+                    <a href="/stock/qr/scanner" class="sidebar-item"><i class="fas fa-camera"></i><span>Scanner</span></a>
+                    <a href="/stock/qr/manager" class="sidebar-item"><i class="fas fa-cog"></i><span>Manager</span><span class="sidebar-badge" id="qrManagerBadge">{{ items_with_qr|default(0) }}</span></a>
+                </div>
+
+                <!-- Accounting Documents -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header"><div class="sidebar-title"><i class="fas fa-file-invoice-dollar"></i> Accounting</div><span class="sidebar-count" id="pendingAuditCount">{{ pending_audits|default(0) }}</span></div>
+                    
+                    <div class="sidebar-subsection">
+                        <div class="sidebar-subheader">Financial Statements</div>
+                        <a href="/accounting/dashboard?tab=financial#income-statement" class="sidebar-item"><i class="fas fa-chart-line"></i><span>Income Statement</span></a>
+                        <a href="/accounting/dashboard?tab=financial#balance-sheet" class="sidebar-item"><i class="fas fa-balance-scale"></i><span>Balance Sheet</span></a>
+                        <a href="/accounting/dashboard?tab=financial#cash-flow" class="sidebar-item"><i class="fas fa-money-bill-wave"></i><span>Cash Flow</span></a>
+                        <a href="/accounting/dashboard?tab=financial#trial-balance" class="sidebar-item"><i class="fas fa-list-alt"></i><span>Trial Balance</span></a>
+                    </div>
+
+                    <div class="sidebar-subsection">
+                        <div class="sidebar-subheader">General Ledger</div>
+                        <a href="/accounting/dashboard?tab=journal" class="sidebar-item"><i class="fas fa-book"></i><span>General Journal</span><span class="sidebar-badge" id="journalEntriesBadge">{{ journal_entries_count|default(0) }}</span></a>
+                        <a href="/accounting/dashboard?tab=ledger" class="sidebar-item"><i class="fas fa-list-alt"></i><span>General Ledger</span></a>
+                    </div>
+
+                    <div class="sidebar-subsection">
+                        <div class="sidebar-subheader">Audit Trail</div>
+                        <a href="/accounting/dashboard?tab=audit#audit-log" class="sidebar-item"><i class="fas fa-history"></i><span>Audit Log</span><span class="sidebar-badge" id="auditLogBadge">{{ audit_count|default(0) }}</span></a>
+                        <a href="/accounting/dashboard?tab=audit#fraud-detection" class="sidebar-item"><i class="fas fa-shield-alt"></i><span>Fraud Detection</span><span class="sidebar-badge danger" id="fraudAlertsBadge">{{ fraud_alerts_count|default(0) if fraud_alerts_count > 0 else '' }}</span></a>
+                        <a href="/accounting/dashboard?tab=audit#reconciliation" class="sidebar-item"><i class="fas fa-check-double"></i><span>Reconciliation</span><span class="sidebar-badge warning" id="reconciliationBadge">{{ reconciliation_count|default(0) if reconciliation_count > 0 else '' }}</span></a>
+                        <a href="/accounting/dashboard?tab=audit#dispute-resolution" class="sidebar-item"><i class="fas fa-gavel"></i><span>Dispute Resolution</span><span class="sidebar-badge danger" id="disputesBadge">{{ disputes_count|default(0) if disputes_count > 0 else '' }}</span></a>
+                    </div>
+
+                    <div class="sidebar-subsection">
+                        <div class="sidebar-subheader">Source Documents</div>
+                        <a href="/accounting/dashboard?tab=documents#invoices" class="sidebar-item"><i class="fas fa-file-invoice"></i><span>Invoices</span><span class="sidebar-badge warning" id="unreconciledInvoices">{{ unreconciled_invoices|default(0) if unreconciled_invoices > 0 else '' }}</span></a>
+                        <a href="/accounting/dashboard?tab=documents#receipts" class="sidebar-item"><i class="fas fa-receipt"></i><span>Receipts</span></a>
+                        <a href="/accounting/dashboard?tab=documents#vouchers" class="sidebar-item"><i class="fas fa-ticket-alt"></i><span>Vouchers</span></a>
+                        <a href="/accounting/dashboard?tab=documents#contracts" class="sidebar-item"><i class="fas fa-file-signature"></i><span>Contracts</span></a>
+                    </div>
+                </div>
+
+                <!-- Management - Admin & Manager Only -->
+                {% if user.role in ['admin', 'manager'] %}
+                <div class="sidebar-section">
+                    <div class="sidebar-header"><div class="sidebar-title"><i class="fas fa-cogs"></i> Management</div></div>
+                    <a href="/expenses/budgets" class="sidebar-item"><i class="fas fa-chart-pie"></i><span>Budgets</span><span class="sidebar-badge warning" id="budgetAlertBadge">{{ budget_alert_count|default(0) if budget_alert_count > 0 else '' }}</span></a>
+                    <a href="/expenses/approvals" class="sidebar-item"><i class="fas fa-check-double"></i><span>Expense Approvals</span><span class="sidebar-badge" id="expenseApprovalBadge">{{ pending_expense_approvals|default(0) if pending_expense_approvals > 0 else '' }}</span></a>
+                    <a href="/orders/manage" class="sidebar-item"><i class="fas fa-tasks"></i><span>Manage Orders</span><span class="sidebar-badge" id="manageOrderBadge">{{ pending_orders_count|default(0) if pending_orders_count > 0 else '' }}</span></a>
+                    <a href="/inventions/manage" class="sidebar-item"><i class="fas fa-clipboard-check"></i><span>Review Inventions</span><span class="sidebar-badge" id="reviewInventionBadge">{{ pending_invention_reviews|default(0) if pending_invention_reviews > 0 else '' }}</span></a>
+                    <a href="/stock/manage" class="sidebar-item"><i class="fas fa-boxes"></i><span>Manage Stock</span></a>
+                </div>
+                {% endif %}
+
+                <!-- Administration - Admin Only -->
+                {% if user.role == 'admin' %}
+                <div class="sidebar-section">
+                    <div class="sidebar-header"><div class="sidebar-title"><i class="fas fa-shield-alt"></i> Administration</div></div>
+                    <a href="/users" class="sidebar-item"><i class="fas fa-users-cog"></i><span>User Management</span></a>
+                    <a href="/employees" class="sidebar-item"><i class="fas fa-users"></i><span>Employees</span></a>
+                    <a href="/settings" class="sidebar-item"><i class="fas fa-sliders-h"></i><span>System Settings</span></a>
+                    <a href="/logs" class="sidebar-item"><i class="fas fa-history"></i><span>Activity Logs</span></a>
+                </div>
+                {% endif %}
+
+                <!-- Account -->
+                <div class="sidebar-section">
+                    <div class="sidebar-header"><div class="sidebar-title"><i class="fas fa-user-circle"></i> Account</div></div>
+                    <a href="/profile" class="sidebar-item"><i class="fas fa-user"></i><span>My Profile</span></a>
+                    <a href="/profile?tab=notifications" class="sidebar-item"><i class="fas fa-bell"></i><span>Notifications</span><span class="sidebar-badge" id="profileNotificationBadge">{{ unread_notifications|default(0) if unread_notifications > 0 else '' }}</span></a>
+                    <a href="/profile?tab=security" class="sidebar-item"><i class="fas fa-lock"></i><span>Security</span></a>
+                    <a href="#" class="sidebar-item" onclick="openModal('logoutModal')"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
+                </div>
+            </div>
+
+            <!-- System Info Footer -->
+            <div class="sidebar-footer">
+                <div class="system-info">
+                    <div class="system-info-item"><i class="fas fa-code-branch"></i><span>Bencom v2.5.0</span></div>
+                    <div class="system-info-item"><i class="fas fa-calendar"></i><span id="currentDate"></span></div>
+                    <div class="system-info-item"><i class="fas fa-shopping-cart"></i><span id="totalOrdersFooter">{{ stats.total_orders|default(0) }} Orders</span></div>
+                    <div class="system-info-item"><i class="fas fa-database"></i><span>{{ user.role|capitalize if user.role else 'User' }} Access</span></div>
+                    <div class="system-info-item"><i class="fas fa-chart-line"></i><span>{{ stats.total_orders|default(0) if stats else 0 }} Orders</span></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header fade-in">
+                <h1 class="page-title"><i class="fas fa-shopping-cart"></i> My Orders</h1>
+                <div class="action-buttons-group">
+                    <button class="btn btn-primary" onclick="openOrderModal('employee')"><i class="fas fa-user-plus"></i> Order Employee</button>
+                    <button class="btn btn-primary" onclick="openOrderModal('furniture')"><i class="fas fa-chair"></i> Order Furniture</button>
+                    <button class="btn btn-primary" onclick="openOrderModal('product')"><i class="fas fa-box"></i> Order Product</button>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid fade-in">
+                <div class="stat-card"><div class="stat-header"><div class="stat-icon total"><i class="fas fa-shopping-cart"></i></div><span class="stat-trend"><i class="fas fa-chart-line"></i> Total</span></div><div class="stat-value" id="statTotal">{{ stats.total_orders|default(0) }}</div><div class="stat-label">Total Orders</div><div class="stat-subtitle"><i class="fas fa-calendar"></i> All time</div></div>
+                <div class="stat-card"><div class="stat-header"><div class="stat-icon pending"><i class="fas fa-clock"></i></div><span class="stat-trend"><i class="fas fa-hourglass-half"></i> Pending</span></div><div class="stat-value" id="statPending">{{ stats.pending_orders|default(0) }}</div><div class="stat-label">Pending</div><div class="stat-subtitle"><i class="fas fa-eye"></i> Awaiting approval</div></div>
+                <div class="stat-card"><div class="stat-header"><div class="stat-icon approved"><i class="fas fa-check-circle"></i></div><span class="stat-trend"><i class="fas fa-check"></i> Approved</span></div><div class="stat-value" id="statApproved">{{ stats.approved_orders|default(0) }}</div><div class="stat-label">Approved</div><div class="stat-subtitle"><i class="fas fa-thumbs-up"></i> Ready to process</div></div>
+                <div class="stat-card"><div class="stat-header"><div class="stat-icon processing"><i class="fas fa-cogs"></i></div><span class="stat-trend"><i class="fas fa-spinner"></i> Processing</span></div><div class="stat-value" id="statProcessing">{{ stats.processing_orders|default(0) }}</div><div class="stat-label">Processing</div><div class="stat-subtitle"><i class="fas fa-industry"></i> In progress</div></div>
+                <div class="stat-card"><div class="stat-header"><div class="stat-icon completed"><i class="fas fa-check-double"></i></div><span class="stat-trend"><i class="fas fa-check"></i> Completed</span></div><div class="stat-value" id="statCompleted">{{ stats.completed_orders|default(0) }}</div><div class="stat-label">Completed</div><div class="stat-subtitle"><i class="fas fa-trophy"></i> Successfully fulfilled</div></div>
+                <div class="stat-card"><div class="stat-header"><div class="stat-icon rejected"><i class="fas fa-times-circle"></i></div><span class="stat-trend"><i class="fas fa-ban"></i> Rejected</span></div><div class="stat-value" id="statRejected">{{ stats.rejected_orders|default(0) }}</div><div class="stat-label">Rejected</div><div class="stat-subtitle"><i class="fas fa-comment-slash"></i> Not approved</div></div>
+                <div class="stat-card"><div class="stat-header"><div class="stat-icon cancelled"><i class="fas fa-trash-alt"></i></div><span class="stat-trend"><i class="fas fa-ban"></i> Cancelled</span></div><div class="stat-value" id="statCancelled">{{ stats.cancelled_orders|default(0) }}</div><div class="stat-label">Cancelled</div><div class="stat-subtitle"><i class="fas fa-user-times"></i> Cancelled by user</div></div>
+            </div>
+
+            <!-- Filters Section -->
+            <div class="filters-section fade-in">
+                <div class="filter-group"><label class="filter-label"><i class="fas fa-filter"></i> Status</label><select class="filter-select" id="statusFilter"><option value="">All Status</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="processing">Processing</option><option value="completed">Completed</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select></div>
+                <div class="filter-group"><label class="filter-label"><i class="fas fa-tag"></i> Order Type</label><select class="filter-select" id="typeFilter"><option value="">All Types</option><option value="employee">Employee</option><option value="furniture">Furniture</option><option value="product">Product</option></select></div>
+                <div class="filter-group"><label class="filter-label"><i class="fas fa-search"></i> Search</label><input type="text" class="filter-input" id="searchInput" placeholder="Order ID, product name..."></div>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="orders-table-container fade-in">
+                <table class="orders-table">
+                    <thead><tr><th>Order ID</th><th>Type</th><th>Details</th><th>Status</th><th>Created</th><th>Actions</th></thead>
+                    <tbody id="ordersTableBody"><tr><td colspan="6"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading orders...</p></div></td></tr></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ==================== COMPLETE JAVASCRIPT WITH FULL FUNCTIONALITY ====================
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+        let pendingAction = null;
+        let filterTimeout;
+        let refreshInterval;
+
+        // Add this to your existing JavaScript section in orders.html
+
+// ==================== REAL-TIME SEARCH FUNCTIONALITY ====================
+
+// Global search variables
+let searchDebounceTimer;
+let currentSearchQuery = '';
+let isSearching = false;
+
+// Setup real-time search
+function setupRealtimeSearch() {
+    const globalSearchInput = document.getElementById('globalSearch');
+    const searchInput = document.getElementById('searchInput');
+    
+    if (globalSearchInput) {
+        globalSearchInput.addEventListener('input', function(e) {
+            const query = e.target.value.trim();
+            currentSearchQuery = query;
+            
+            // Clear previous timer
+            clearTimeout(searchDebounceTimer);
+            
+            // Update the filter search input
+            if (searchInput) {
+                searchInput.value = query;
+            }
+            
+            // Debounce search to avoid too many requests
+            searchDebounceTimer = setTimeout(() => {
+                if (query.length >= 2 || query.length === 0) {
+                    performRealtimeSearch(query);
+                }
+            }, 500);
+        });
+    }
+    
+    if (searchInput) {
+        searchInput.addEventListener('input', function(e) {
+            const query = e.target.value.trim();
+            currentSearchQuery = query;
+            
+            // Clear previous timer
+            clearTimeout(searchDebounceTimer);
+            
+            // Update the global search input
+            if (globalSearchInput) {
+                globalSearchInput.value = query;
+            }
+            
+            // Debounce search
+            searchDebounceTimer = setTimeout(() => {
+                if (query.length >= 2 || query.length === 0) {
+                    performRealtimeSearch(query);
+                }
+            }, 500);
+        });
+    }
+}
+
+// Perform real-time search
+async function performRealtimeSearch(query) {
+    if (isSearching) return;
+    
+    try {
+        isSearching = true;
+        showLoader('Searching orders...');
+        
+        // Build search URL with filters
+        const statusFilter = document.getElementById('statusFilter')?.value || '';
+        const typeFilter = document.getElementById('typeFilter')?.value || '';
+        
+        const params = new URLSearchParams();
+        if (query) params.set('search', query);
+        if (statusFilter) params.set('status', statusFilter);
+        if (typeFilter) params.set('type', typeFilter);
+        
+        const response = await fetch(`/api/orders/search?${params.toString()}`);
+        const data = await response.json();
+        
+        hideLoader();
+        
+        if (data.success) {
+            // Update orders table with search results
+            updateOrdersTable(data.orders || []);
+            
+            // Update active filters display
+            updateActiveFiltersDisplay(query, statusFilter, typeFilter);
+            
+            // Show search results count
+            const resultCount = (data.orders || []).length;
+            showSearchResultsInfo(query, resultCount);
+        } else {
+            showToast('error', 'Search Error', data.message || 'Failed to search orders');
+        }
+        
+    } catch (error) {
+        console.error('Search error:', error);
+        hideLoader();
+        showToast('error', 'Search Error', 'Failed to perform search. Please try again.');
+    } finally {
+        isSearching = false;
+    }
+}
+
+// Update orders table with search results
+function updateOrdersTable(orders) {
+    const tbody = document.getElementById('ordersTableBody');
+    
+    if (!orders || orders.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6">
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p>No orders found</p>
+                        <p class="small">Try different search terms or clear filters</p>
+                        <button class="btn btn-primary" onclick="clearAllFilters()" style="margin-top: 15px;">
+                            <i class="fas fa-times"></i> Clear Search
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    let html = '';
+    orders.forEach(order => {
+        const details = order.details || {};
+        let detailsHtml = '';
+        
+        if (order.order_type === 'employee') {
+            detailsHtml = `<div style="font-weight: 500;">${details.department ? details.department.replace('_', ' ').toUpperCase() : 'Department'}</div>
+                          <div style="font-size: 11px; color: var(--text-dim);">${details.quantity || 1} employees • ${(details.urgency || 'medium').toUpperCase()} urgency</div>`;
+        } else if (order.order_type === 'furniture') {
+            detailsHtml = `<div style="font-weight: 500;">${details.type ? details.type.replace('_', ' ').toUpperCase() : 'Furniture'}</div>
+                          <div style="font-size: 11px; color: var(--text-dim);">${details.quantity || 1} units • ${(details.priority || 'medium').toUpperCase()} priority</div>`;
+        } else {
+            detailsHtml = `<div style="font-weight: 500;">${details.product_name || 'Product'}</div>
+                          <div style="font-size: 11px; color: var(--text-dim);">${details.quantity || 1} ${details.unit || 'pcs'} • ${(details.urgency || 'normal').toUpperCase()} urgency</div>`;
+        }
+        
+        // Highlight search terms in order ID and details
+        const orderId = highlightSearchTerm(order.order_id || order.id, currentSearchQuery);
+        const detailsText = highlightSearchTerm(detailsHtml, currentSearchQuery);
+        
+        let statusClass = order.status === 'pending' ? 'badge-pending' : 
+                         order.status === 'approved' ? 'badge-approved' : 
+                         order.status === 'processing' ? 'badge-processing' : 
+                         order.status === 'completed' ? 'badge-completed' : 'badge-cancelled';
+        
+        html += `
+            <tr data-order-id="${order.id}" class="fade-in">
+                <td style="font-family: monospace; color: var(--accent-blue);">${orderId}</td>
+                <td>
+                    <span class="order-type">
+                        <i class="fas ${order.order_type === 'employee' ? 'fa-user-plus type-employee' : order.order_type === 'furniture' ? 'fa-chair type-furniture' : 'fa-box type-product'}"></i>
+                        <span>${order.order_type ? order.order_type.charAt(0).toUpperCase() + order.order_type.slice(1) : 'Unknown'}</span>
+                    </span>
+                </td>
+                <td>${detailsText}</td>
+                <td><span class="status-badge ${statusClass}">${order.status ? order.status.toUpperCase() : 'PENDING'}</span></td>
+                <td>
+                    <div>${formatDate(order.created_at)}</div>
+                    <div style="font-size: 10px; color: var(--text-dim);">${getTimeAgo(order.created_at)}</div>
+                </td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="action-btn" onclick="viewOrderDetails('${order.id}')"><i class="fas fa-eye"></i></button>
+                        ${order.status === 'pending' ? `
+                            <button class="action-btn" onclick="editOrder('${order.id}')"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn cancel" onclick="confirmCancelOrder('${order.id}')"><i class="fas fa-times"></i></button>
+                        ` : ''}
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+    
+    tbody.innerHTML = html;
+}
+
+// Highlight search terms in text
+function highlightSearchTerm(text, searchTerm) {
+    if (!searchTerm || searchTerm.length < 2) return text;
+    
+    const regex = new RegExp(`(${escapeRegExp(searchTerm)})`, 'gi');
+    return text.replace(regex, '<mark style="background: rgba(100,255,218,0.3); color: var(--accent-blue); padding: 0 2px; border-radius: 3px;">$1</mark>');
+}
+
+// Escape special regex characters
+function escapeRegExp(string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Show search results info
+function showSearchResultsInfo(query, count) {
+    const activeFiltersContainer = document.getElementById('activeFiltersContainer');
+    if (!activeFiltersContainer) return;
+    
+    // Remove existing search info badge
+    const existingInfo = document.getElementById('searchInfoBadge');
+    if (existingInfo) existingInfo.remove();
+    
+    if (query) {
+        const searchInfo = document.createElement('div');
+        searchInfo.id = 'searchInfoBadge';
+        searchInfo.className = 'active-filter-badge';
+        searchInfo.style.background = 'rgba(100,255,218,0.15)';
+        searchInfo.innerHTML = `
+            <i class="fas fa-search"></i>
+            Search: "${escapeHtml(query)}"
+            <span style="margin-left: 8px; padding: 2px 6px; background: rgba(100,255,218,0.2); border-radius: 20px;">${count} result${count !== 1 ? 's' : ''}</span>
+            <i class="fas fa-times-circle" onclick="clearSearch()" style="margin-left: 8px; cursor: pointer;"></i>
+        `;
+        activeFiltersContainer.appendChild(searchInfo);
+    }
+}
+
+// Clear search
+function clearSearch() {
+    const globalSearch = document.getElementById('globalSearch');
+    const searchInput = document.getElementById('searchInput');
+    
+    if (globalSearch) globalSearch.value = '';
+    if (searchInput) searchInput.value = '';
+    
+    currentSearchQuery = '';
+    performRealtimeSearch('');
+}
+
+// Update active filters display
+function updateActiveFiltersDisplay(searchQuery, statusFilter, typeFilter) {
+    const container = document.getElementById('activeFiltersContainer');
+    if (!container) return;
+    
+    // Clear existing filters except search info
+    const existingBadges = container.querySelectorAll('.active-filter-badge:not(#searchInfoBadge)');
+    existingBadges.forEach(badge => badge.remove());
+    
+    // Add status filter badge
+    if (statusFilter && statusFilter !== '') {
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'active-filter-badge';
+        statusBadge.innerHTML = `
+            <i class="fas fa-filter"></i>
+            Status: ${statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
+            <i class="fas fa-times-circle" onclick="removeFilter('status')" style="margin-left: 8px; cursor: pointer;"></i>
+        `;
+        container.appendChild(statusBadge);
+    }
+    
+    // Add type filter badge
+    if (typeFilter && typeFilter !== '') {
+        const typeBadge = document.createElement('span');
+        typeBadge.className = 'active-filter-badge';
+        typeBadge.innerHTML = `
+            <i class="fas fa-tag"></i>
+            Type: ${typeFilter.charAt(0).toUpperCase() + typeFilter.slice(1)}
+            <i class="fas fa-times-circle" onclick="removeFilter('type')" style="margin-left: 8px; cursor: pointer;"></i>
+        `;
+        container.appendChild(typeBadge);
+    }
+    
+    // Add clear all button if any filters active
+    if (statusFilter || typeFilter || searchQuery) {
+        const clearAllBtn = document.createElement('button');
+        clearAllBtn.className = 'clear-filters-btn';
+        clearAllBtn.innerHTML = '<i class="fas fa-times"></i> Clear All';
+        clearAllBtn.onclick = () => clearAllFilters();
+        container.appendChild(clearAllBtn);
+    }
+}
+
+// Override the existing filter functions to use real-time search
+function applyFilters() {
+    const status = document.getElementById('statusFilter').value;
+    const type = document.getElementById('typeFilter').value;
+    const search = document.getElementById('searchInput').value;
+    
+    // Use real-time search instead of page reload
+    performRealtimeSearch(search);
+    updateActiveFiltersDisplay(search, status, type);
+}
+
+function removeFilter(filterName) {
+    if (filterName === 'status') {
+        document.getElementById('statusFilter').value = '';
+    } else if (filterName === 'type') {
+        document.getElementById('typeFilter').value = '';
+    }
+    
+    const search = document.getElementById('searchInput').value;
+    const status = document.getElementById('statusFilter').value;
+    const type = document.getElementById('typeFilter').value;
+    
+    performRealtimeSearch(search);
+    updateActiveFiltersDisplay(search, status, type);
+}
+
+function clearAllFilters() {
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('typeFilter').value = '';
+    document.getElementById('searchInput').value = '';
+    document.getElementById('globalSearch').value = '';
+    
+    currentSearchQuery = '';
+    performRealtimeSearch('');
+    
+    // Clear active filters container
+    const container = document.getElementById('activeFiltersContainer');
+    if (container) container.innerHTML = '';
+}
+
+// ==================== UPDATE LOAD ORDERS FUNCTION ====================
+// Modify your existing loadOrders function to use real-time search
+async function loadOrders() {
+    try {
+        showLoader('Loading orders...');
+        
+        // Get current filters
+        const status = document.getElementById('statusFilter')?.value || '';
+        const type = document.getElementById('typeFilter')?.value || '';
+        const search = document.getElementById('searchInput')?.value || '';
+        
+        const params = new URLSearchParams();
+        if (search) params.set('search', search);
+        if (status) params.set('status', status);
+        if (type) params.set('type', type);
+        
+        const response = await fetch(`/api/orders?${params.toString()}`);
+        const data = await response.json();
+        hideLoader();
+        
+        if (data.success) {
+            if (data.stats) {
+                updateStats(data.stats);
+            }
+            updateOrdersTable(data.orders || []);
+            updateActiveFiltersDisplay(search, status, type);
+        } else {
+            showToast('error', 'Error', data.message || 'Failed to load orders');
+        }
+    } catch (error) {
+        hideLoader();
+        console.error('Error loading orders:', error);
+        document.getElementById('ordersTableBody').innerHTML = `
+            <tr>
+                <td colspan="6">
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>Failed to load orders</p>
+                        <button class="btn btn-primary" onclick="loadOrders()">
+                            <i class="fas fa-sync-alt"></i> Retry
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+}
+
+// ==================== INITIALIZATION ====================
+// Update your DOMContentLoaded event listener
+document.addEventListener('DOMContentLoaded', function() {
+    initTheme();
+    loadOrders();
+    fetchMessages();
+    fetchNotifications();
+    setupRealtimeSearch(); // Add this line
+    
+    document.getElementById('currentDate').textContent = new Date().toLocaleDateString();
+    
+    // Set up filter change listeners
+    const statusFilter = document.getElementById('statusFilter');
+    const typeFilter = document.getElementById('typeFilter');
+    
+    if (statusFilter) {
+        statusFilter.addEventListener('change', () => {
+            clearTimeout(filterTimeout);
+            filterTimeout = setTimeout(applyFilters, 300);
+        });
+    }
+    
+    if (typeFilter) {
+        typeFilter.addEventListener('change', () => {
+            clearTimeout(filterTimeout);
+            filterTimeout = setTimeout(applyFilters, 300);
+        });
+    }
+    
+    // Confirmation modal buttons
+    const confirmYes = document.getElementById('confirmYesBtn');
+    if (confirmYes) {
+        confirmYes.addEventListener('click', () => {
+            if (pendingAction) {
+                pendingAction();
+                pendingAction = null;
+            }
+            closeModal('confirmationModal');
+        });
+    }
+    
+    // Close dropdowns on click outside
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.theme-switcher')) closeThemeDropdown();
+        if (!e.target.closest('.messages-dropdown-container')) closeMessagesDropdown();
+        if (!e.target.closest('.notifications-dropdown-container')) closeNotificationsDropdown();
+    });
+    
+    // Escape key to close modals
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+            closeThemeDropdown();
+            closeMessagesDropdown();
+            closeNotificationsDropdown();
+        }
+    });
+    
+    // Auto-refresh messages and notifications
+    refreshInterval = setInterval(() => {
+        fetchMessages();
+        fetchNotifications();
+    }, 30000);
+    
+    setTimeout(() => hideLoader(), 500);
+});
+
+        // Theme Functions
+        function initTheme() { document.body.setAttribute('data-theme', currentTheme); updateThemeUI(); }
+        function switchTheme(theme) { currentTheme = theme; document.body.setAttribute('data-theme', theme); localStorage.setItem('theme', theme); updateThemeUI(); closeThemeDropdown(); showToast('success', 'Theme', `${theme} mode activated`); }
+        function updateThemeUI() { document.querySelectorAll('.theme-option').forEach(opt => { opt.classList.remove('active'); if (opt.textContent.toLowerCase().includes(currentTheme)) opt.classList.add('active'); }); const icon = document.querySelector('.theme-btn i'); if (icon) icon.className = currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun'; }
+        function toggleThemeDropdown() { document.getElementById('themeDropdown').classList.toggle('active'); }
+        function closeThemeDropdown() { document.getElementById('themeDropdown').classList.remove('active'); }
+        function toggleSidebar() { document.querySelector('.sidebar').classList.toggle('active'); }
+
+        // UI Helpers
+        function showLoader(msg) { document.getElementById('loadingMessage').textContent = msg; document.getElementById('loadingOverlay').classList.add('active'); }
+        function hideLoader() { document.getElementById('loadingOverlay').classList.remove('active'); }
+        function showToast(type, title, message) { const container = document.getElementById('toastContainer'); const toast = document.createElement('div'); toast.className = `toast ${type}`; const icon = type === 'success' ? 'check-circle' : 'exclamation-circle'; toast.innerHTML = `<div class="toast-icon"><i class="fas fa-${icon}"></i></div><div class="toast-content"><div class="toast-title">${title}</div><div class="toast-message">${message}</div></div><button class="toast-close" onclick="this.closest('.toast').remove()"><i class="fas fa-times"></i></button>`; container.appendChild(toast); setTimeout(() => toast.remove(), 4000); }
+        function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = 'auto'; const form = document.querySelector(`#${id} form`); if (form) form.reset(); }
+        function openOrderModal(type) { openModal(`order${type.charAt(0).toUpperCase() + type.slice(1)}Modal`); }
+        function showConfirmation(title, message, icon, onConfirm) { document.getElementById('confirmationIconElem').className = icon === 'warning' ? 'fas fa-exclamation-triangle' : 'fas fa-info-circle'; document.getElementById('confirmationTitle').textContent = title; document.getElementById('confirmationMessage').textContent = message; pendingAction = onConfirm; openModal('confirmationModal'); }
+        function formatDate(dateStr) { if (!dateStr) return 'N/A'; try { const d = new Date(dateStr); if (isNaN(d.getTime())) return 'N/A'; return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }); } catch(e) { return 'N/A'; } }
+        function getTimeAgo(dateStr) { if (!dateStr) return 'recent'; try { const d = new Date(dateStr); const s = Math.floor((new Date() - d) / 1000); if (s < 60) return 'just now'; const m = Math.floor(s / 60); if (m < 60) return `${m}m ago`; const h = Math.floor(m / 60); if (h < 24) return `${h}h ago`; const days = Math.floor(h / 24); if (days < 7) return `${days}d ago`; return formatDate(dateStr); } catch(e) { return 'recent'; } }
+        function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function(m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; return m; }); }
+        function getCsrfToken() { const cookies = document.cookie.split(';'); for (let c of cookies) { const [name, val] = c.trim().split('='); if (name === 'csrftoken' || name === 'csrf_token') return val; } return ''; }
+
+        // Update Sidebar Badge Function
+        function updateSidebarBadge(pendingCount) {
+            const badge = document.getElementById('sidebarOrderBadge');
+            if (badge) {
+                if (pendingCount > 0) {
+                    badge.textContent = pendingCount;
+                    badge.style.display = 'inline-flex';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+
+        // Update Stats Function
+        function updateStats(stats) {
+            document.getElementById('statTotal').textContent = stats.total_orders || 0;
+            document.getElementById('statPending').textContent = stats.pending_orders || 0;
+            document.getElementById('statApproved').textContent = stats.approved_orders || 0;
+            document.getElementById('statProcessing').textContent = stats.processing_orders || 0;
+            document.getElementById('statCompleted').textContent = stats.completed_orders || 0;
+            document.getElementById('statRejected').textContent = stats.rejected_orders || 0;
+            document.getElementById('statCancelled').textContent = stats.cancelled_orders || 0;
+            document.getElementById('totalOrdersFooter').textContent = `${stats.total_orders || 0} Orders`;
+            updateSidebarBadge(stats.pending_orders || 0);
+        }
+
+        // Messages & Notifications
+        async function fetchMessages() { try { const res = await fetch('/api/messages/recent'); const data = await res.json(); if (data.success) { const unread = (data.messages || []).filter(m => !m.is_read).length; document.getElementById('messagesBadge').textContent = unread || '0'; document.getElementById('sidebarMessageBadge').textContent = unread > 0 ? unread : ''; renderMessages(data.messages || []); } } catch(e) { console.error(e); } }
+        async function fetchNotifications() { try { const res = await fetch('/api/notifications/recent'); const data = await res.json(); if (data.success) { const unread = (data.notifications || []).filter(n => !n.is_read).length; document.getElementById('notificationBadge').textContent = unread || '0'; document.getElementById('profileNotificationBadge').textContent = unread > 0 ? unread : ''; renderNotifications(data.notifications || []); } } catch(e) { console.error(e); } }
+        function renderMessages(messages) { const container = document.getElementById('messagesList'); if (!messages.length) { container.innerHTML = '<div class="empty-state"><i class="fas fa-envelope-open"></i><p>No messages</p></div>'; return; } let html = ''; messages.slice(0,5).forEach(m => { html += `<div class="message-item ${!m.is_read ? 'unread' : ''}" onclick="viewMessage('${m.id}')"><div class="message-avatar">${(m.sender_name || 'S')[0].toUpperCase()}</div><div class="message-content"><div class="message-header"><span class="message-sender">${escapeHtml(m.sender_name || 'System')}</span><span class="message-time">${getTimeAgo(m.created_at)}</span></div><div class="message-subject">${escapeHtml(m.subject || 'No Subject')}</div><div class="message-preview">${escapeHtml((m.content || '').substring(0,60))}</div></div></div>`; }); container.innerHTML = html; }
+        function renderNotifications(notifications) { const container = document.getElementById('notificationsList'); if (!notifications.length) { container.innerHTML = '<div class="empty-state"><i class="fas fa-bell-slash"></i><p>No notifications</p></div>'; return; } let html = ''; notifications.slice(0,5).forEach(n => { html += `<div class="notification-item ${!n.is_read ? 'unread' : ''}" onclick="viewNotification('${n.id}')"><div class="notification-icon"><i class="fas fa-${n.notification_type || 'bell'}"></i></div><div class="notification-content"><div class="notification-header"><span class="message-sender">${escapeHtml(n.title || 'Notification')}</span><span class="notification-time">${getTimeAgo(n.created_at)}</span></div><div class="notification-message">${escapeHtml((n.message || '').substring(0,80))}</div></div></div>`; }); container.innerHTML = html; }
+        function toggleMessagesDropdown() { document.getElementById('messagesDropdown').classList.toggle('active'); document.getElementById('notificationsDropdown').classList.remove('active'); fetchMessages(); }
+        function closeMessagesDropdown() { document.getElementById('messagesDropdown').classList.remove('active'); }
+        function toggleNotificationsDropdown() { document.getElementById('notificationsDropdown').classList.toggle('active'); document.getElementById('messagesDropdown').classList.remove('active'); fetchNotifications(); }
+        function closeNotificationsDropdown() { document.getElementById('notificationsDropdown').classList.remove('active'); }
+        function markAllMessagesRead() { fetch('/api/messages/read-all', { method: 'POST' }).then(() => { fetchMessages(); showToast('success', 'Messages', 'All marked read'); }); closeMessagesDropdown(); }
+        function markAllNotificationsRead() { fetch('/api/notifications/read-all', { method: 'POST' }).then(() => { fetchNotifications(); showToast('success', 'Notifications', 'All marked read'); }); closeNotificationsDropdown(); }
+        function viewAllMessages() { window.location.href = '/messages'; }
+        function viewAllNotifications() { window.location.href = '/notifications'; }
+        function viewMessage(id) { window.location.href = `/messages/${id}`; }
+        function viewNotification(id) { window.location.href = `/notifications/${id}`; }
+
+        // Orders CRUD
+        async function loadOrders() {
+            try {
+                showLoader('Loading orders...');
+                const res = await fetch('/api/orders');
+                const data = await res.json();
+                hideLoader();
+                if (data.success) {
+                    if (data.stats) {
+                        updateStats(data.stats);
+                    } else {
+                        const orders = data.orders || [];
+                        const stats = {
+                            total_orders: orders.length,
+                            pending_orders: orders.filter(o => o.status === 'pending').length,
+                            approved_orders: orders.filter(o => o.status === 'approved').length,
+                            processing_orders: orders.filter(o => o.status === 'processing').length,
+                            completed_orders: orders.filter(o => o.status === 'completed').length,
+                            rejected_orders: orders.filter(o => o.status === 'rejected').length,
+                            cancelled_orders: orders.filter(o => o.status === 'cancelled').length
+                        };
+                        updateStats(stats);
+                    }
+                    renderOrders(data.orders || []);
+                } else {
+                    showToast('error', 'Error', data.message || 'Failed to load orders');
+                }
+            } catch(e) {
+                hideLoader();
+                console.error('Error:', e);
+                document.getElementById('ordersTableBody').innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load orders</p><button class="btn btn-primary" onclick="loadOrders()"><i class="fas fa-sync-alt"></i> Retry</button></div></td></tr>`;
+            }
+        }
+
+        function renderOrders(orders) {
+            const tbody = document.getElementById('ordersTableBody');
+            if (!orders.length) {
+                tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-shopping-cart"></i><p>No orders found</p><div style="display: flex; gap: 12px; justify-content: center; margin-top: 20px;"><button class="btn btn-primary" onclick="openOrderModal('employee')">Order Employee</button><button class="btn btn-primary" onclick="openOrderModal('furniture')">Order Furniture</button><button class="btn btn-primary" onclick="openOrderModal('product')">Order Product</button></div></div></td></tr>`;
+                return;
+            }
+            let html = '';
+            orders.forEach(order => {
+                const details = order.details || {};
+                let detailsHtml = '';
+                if (order.order_type === 'employee') {
+                    detailsHtml = `<div style="font-weight: 500;">${details.department ? details.department.replace('_', ' ').toUpperCase() : 'Department'}</div><div style="font-size: 11px; color: var(--text-dim);">${details.quantity || 1} employees • ${(details.urgency || 'medium').toUpperCase()} urgency</div>`;
+                } else if (order.order_type === 'furniture') {
+                    detailsHtml = `<div style="font-weight: 500;">${details.type ? details.type.replace('_', ' ').toUpperCase() : 'Furniture'}</div><div style="font-size: 11px; color: var(--text-dim);">${details.quantity || 1} units • ${(details.priority || 'medium').toUpperCase()} priority</div>`;
+                } else {
+                    detailsHtml = `<div style="font-weight: 500;">${details.product_name || 'Product'}</div><div style="font-size: 11px; color: var(--text-dim);">${details.quantity || 1} ${details.unit || 'pcs'} • ${(details.urgency || 'normal').toUpperCase()} urgency</div>`;
+                }
+                let statusClass = order.status === 'pending' ? 'badge-pending' : order.status === 'approved' ? 'badge-approved' : order.status === 'processing' ? 'badge-processing' : order.status === 'completed' ? 'badge-completed' : 'badge-cancelled';
+                html += `<tr><td style="font-family: monospace; color: var(--accent-blue);">${order.order_id || order.id}</td><td><span class="order-type"><i class="fas ${order.order_type === 'employee' ? 'fa-user-plus type-employee' : order.order_type === 'furniture' ? 'fa-chair type-furniture' : 'fa-box type-product'}"></i><span>${order.order_type ? order.order_type.charAt(0).toUpperCase() + order.order_type.slice(1) : 'Unknown'}</span></span></td><td>${detailsHtml}</td><td><span class="status-badge ${statusClass}">${order.status ? order.status.toUpperCase() : 'PENDING'}</span></td><td><div>${formatDate(order.created_at)}</div><div style="font-size: 10px; color: var(--text-dim);">${getTimeAgo(order.created_at)}</div></td><td><div class="action-buttons"><button class="action-btn" onclick="viewOrderDetails('${order.id}')"><i class="fas fa-eye"></i></button>${order.status === 'pending' ? `<button class="action-btn" onclick="editOrder('${order.id}')"><i class="fas fa-edit"></i></button><button class="action-btn cancel" onclick="confirmCancelOrder('${order.id}')"><i class="fas fa-times"></i></button>` : ''}</div></td></tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        async function viewOrderDetails(id) { showLoader('Loading...'); try { const res = await fetch(`/api/orders/${id}`); const data = await res.json(); hideLoader(); if (data.success && data.order) { displayOrderDetails(data.order); openModal('orderDetailsModal'); } else { showToast('error', 'Error', data.message || 'Order not found'); } } catch(e) { hideLoader(); showToast('error', 'Error', 'Failed to load order'); } }
+
+        function displayOrderDetails(order) {
+            const details = order.details || {};
+            let progress = order.status === 'pending' ? '20%' : order.status === 'approved' ? '40%' : order.status === 'processing' ? '70%' : order.status === 'completed' ? '100%' : '0%';
+            let statusClass = order.status === 'pending' ? 'badge-pending' : order.status === 'approved' ? 'badge-approved' : order.status === 'processing' ? 'badge-processing' : order.status === 'completed' ? 'badge-completed' : 'badge-cancelled';
+            let detailsHtml = `<div><div style="display: flex; justify-content: space-between; margin-bottom: 24px;"><div><div style="font-size: 20px; font-weight: 700; color: var(--accent-blue);">${order.order_id || order.id}</div><div style="margin-top: 8px;"><span class="status-badge ${statusClass}">${order.status.toUpperCase()}</span></div></div><div><div style="color: var(--text-dim);">Created</div><div>${formatDate(order.created_at)}</div><div style="font-size: 11px;">${getTimeAgo(order.created_at)}</div></div></div><div class="order-detail-section"><div class="order-detail-title"><i class="fas fa-clipboard-list"></i> Order Details</div><div class="order-detail-grid">`;
+            if (order.order_type === 'employee') {
+                detailsHtml += `<div class="detail-item"><span class="detail-label">Department</span><span class="detail-value highlight">${details.department ? details.department.replace('_', ' ').toUpperCase() : 'N/A'}</span></div><div class="detail-item"><span class="detail-label">Employees</span><span class="detail-value">${details.quantity || 1}</span></div><div class="detail-item"><span class="detail-label">Urgency</span><span class="detail-value">${(details.urgency || 'Medium').toUpperCase()}</span></div><div class="detail-item"><span class="detail-label">Needed By</span><span class="detail-value">${details.needed_by || 'ASAP'}</span></div>${details.skills ? `<div class="detail-item" style="grid-column: span 2;"><span class="detail-label">Skills</span><span class="detail-value">${details.skills}</span></div>` : ''}${details.requirements ? `<div class="detail-item" style="grid-column: span 2;"><span class="detail-label">Requirements</span><span class="detail-value">${details.requirements}</span></div>` : ''}`;
+            } else if (order.order_type === 'furniture') {
+                detailsHtml += `<div class="detail-item"><span class="detail-label">Type</span><span class="detail-value highlight">${details.type ? details.type.replace('_', ' ').toUpperCase() : 'N/A'}</span></div><div class="detail-item"><span class="detail-label">Quantity</span><span class="detail-value">${details.quantity || 1} units</span></div><div class="detail-item"><span class="detail-label">Material</span><span class="detail-value">${details.material ? details.material.toUpperCase() : 'Standard'}</span></div><div class="detail-item"><span class="detail-label">Color</span><span class="detail-value">${details.color || 'N/A'}</span></div><div class="detail-item"><span class="detail-label">Priority</span><span class="detail-value">${(details.priority || 'Medium').toUpperCase()}</span></div><div class="detail-item"><span class="detail-label">Location</span><span class="detail-value">${details.location || 'N/A'}</span></div>`;
+            } else {
+                detailsHtml += `<div class="detail-item"><span class="detail-label">Product</span><span class="detail-value highlight">${details.product_name || 'N/A'}</span></div><div class="detail-item"><span class="detail-label">Category</span><span class="detail-value">${details.category ? details.category.replace('_', ' ').toUpperCase() : 'General'}</span></div><div class="detail-item"><span class="detail-label">Quantity</span><span class="detail-value">${details.quantity || 1} ${details.unit || 'pcs'}</span></div><div class="detail-item"><span class="detail-label">Urgency</span><span class="detail-value">${(details.urgency || 'Normal').toUpperCase()}</span></div>${details.supplier ? `<div class="detail-item"><span class="detail-label">Supplier</span><span class="detail-value">${details.supplier}</span></div>` : ''}${details.specifications ? `<div class="detail-item" style="grid-column: span 2;"><span class="detail-label">Specifications</span><span class="detail-value">${details.specifications}</span></div>` : ''}`;
+            }
+            detailsHtml += `</div></div><div class="order-detail-section"><div class="order-detail-title"><i class="fas fa-chart-line"></i> Progress</div><div class="progress-tracker"><div class="progress-line"><div class="progress-line-fill" style="width: ${progress};"></div></div><div class="progress-step ${['pending', 'approved', 'processing', 'completed'].includes(order.status) ? 'completed' : ''} ${order.status === 'pending' ? 'active' : ''}"><div class="progress-icon"><i class="fas fa-paper-plane"></i></div><div class="progress-label">Submitted</div></div><div class="progress-step ${['approved', 'processing', 'completed'].includes(order.status) ? 'completed' : ''} ${order.status === 'approved' ? 'active' : ''}"><div class="progress-icon"><i class="fas fa-check-circle"></i></div><div class="progress-label">Approved</div></div><div class="progress-step ${['processing', 'completed'].includes(order.status) ? 'completed' : ''} ${order.status === 'processing' ? 'active' : ''}"><div class="progress-icon"><i class="fas fa-cogs"></i></div><div class="progress-label">Processing</div></div><div class="progress-step ${order.status === 'completed' ? 'completed active' : ''}"><div class="progress-icon"><i class="fas fa-check-double"></i></div><div class="progress-label">Completed</div></div></div></div></div>`;
+            document.getElementById('orderDetailsContent').innerHTML = detailsHtml;
+        }
+
+        async function editOrder(id) { try { const res = await fetch(`/api/orders/${id}`); const data = await res.json(); if (data.success && data.order) { if (data.order.status !== 'pending') { showToast('error', 'Cannot Edit', 'Only pending orders can be edited'); return; } const order = data.order; document.getElementById('edit_order_id').value = order.id; document.getElementById('edit_order_type').value = order.order_type; const details = order.details || {}; let fieldsHtml = ''; if (order.order_type === 'employee') { fieldsHtml = `<div class="form-group"><label class="form-label">Department</label><select class="form-control" name="department"><option value="manufacturing" ${details.department === 'manufacturing' ? 'selected' : ''}>Manufacturing</option><option value="research" ${details.department === 'research' ? 'selected' : ''}>R&D</option><option value="quality" ${details.department === 'quality' ? 'selected' : ''}>Quality</option><option value="logistics" ${details.department === 'logistics' ? 'selected' : ''}>Logistics</option><option value="sales" ${details.department === 'sales' ? 'selected' : ''}>Sales</option><option value="administration" ${details.department === 'administration' ? 'selected' : ''}>Admin</option><option value="it" ${details.department === 'it' ? 'selected' : ''}>IT</option></select></div><div class="form-row"><div class="form-group"><label class="form-label">Employees</label><input type="number" class="form-control" name="quantity" value="${details.quantity || 1}"></div><div class="form-group"><label class="form-label">Urgency</label><select class="form-control" name="urgency"><option value="low" ${details.urgency === 'low' ? 'selected' : ''}>Low</option><option value="medium" ${details.urgency === 'medium' || !details.urgency ? 'selected' : ''}>Medium</option><option value="high" ${details.urgency === 'high' ? 'selected' : ''}>High</option><option value="critical" ${details.urgency === 'critical' ? 'selected' : ''}>Critical</option></select></div></div><div class="form-group"><label class="form-label">Skills</label><textarea class="form-control" name="skills">${details.skills || ''}</textarea></div><div class="form-group"><label class="form-label">Requirements</label><textarea class="form-control" name="requirements">${details.requirements || ''}</textarea></div><div class="form-group"><label class="form-label">Needed By</label><input type="date" class="form-control" name="needed_by" value="${details.needed_by || ''}"></div>`; } else if (order.order_type === 'furniture') { fieldsHtml = `<div class="form-group"><label class="form-label">Type</label><select class="form-control" name="type"><option value="desk" ${details.type === 'desk' ? 'selected' : ''}>Desk</option><option value="chair" ${details.type === 'chair' ? 'selected' : ''}>Chair</option><option value="cabinet" ${details.type === 'cabinet' ? 'selected' : ''}>Cabinet</option><option value="shelf" ${details.type === 'shelf' ? 'selected' : ''}>Shelf</option><option value="table" ${details.type === 'table' ? 'selected' : ''}>Table</option><option value="sofa" ${details.type === 'sofa' ? 'selected' : ''}>Sofa</option><option value="other" ${details.type === 'other' ? 'selected' : ''}>Other</option></select></div><div class="form-row"><div class="form-group"><label class="form-label">Quantity</label><input type="number" class="form-control" name="quantity" value="${details.quantity || 1}"></div><div class="form-group"><label class="form-label">Priority</label><select class="form-control" name="priority"><option value="low" ${details.priority === 'low' ? 'selected' : ''}>Low</option><option value="medium" ${details.priority === 'medium' || !details.priority ? 'selected' : ''}>Medium</option><option value="high" ${details.priority === 'high' ? 'selected' : ''}>High</option></select></div></div><div class="form-group"><label class="form-label">Material</label><select class="form-control" name="material"><option value="any" ${details.material === 'any' || !details.material ? 'selected' : ''}>Any</option><option value="wood" ${details.material === 'wood' ? 'selected' : ''}>Wood</option><option value="metal" ${details.material === 'metal' ? 'selected' : ''}>Metal</option><option value="plastic" ${details.material === 'plastic' ? 'selected' : ''}>Plastic</option></select></div><div class="form-group"><label class="form-label">Color</label><input type="text" class="form-control" name="color" value="${details.color || ''}"></div><div class="form-group"><label class="form-label">Location</label><input type="text" class="form-control" name="location" value="${details.location || ''}"></div>`; } else { fieldsHtml = `<div class="form-group"><label class="form-label">Category</label><select class="form-control" name="category"><option value="raw_material" ${details.category === 'raw_material' ? 'selected' : ''}>Raw Materials</option><option value="components" ${details.category === 'components' ? 'selected' : ''}>Components</option><option value="tools" ${details.category === 'tools' ? 'selected' : ''}>Tools</option><option value="consumables" ${details.category === 'consumables' ? 'selected' : ''}>Consumables</option><option value="electronics" ${details.category === 'electronics' ? 'selected' : ''}>Electronics</option><option value="packaging" ${details.category === 'packaging' ? 'selected' : ''}>Packaging</option><option value="office_supplies" ${details.category === 'office_supplies' ? 'selected' : ''}>Office Supplies</option></select></div><div class="form-row"><div class="form-group"><label class="form-label">Product Name</label><input type="text" class="form-control" name="product_name" value="${details.product_name || ''}"></div><div class="form-group"><label class="form-label">Quantity</label><input type="number" class="form-control" name="quantity" value="${details.quantity || 1}"></div></div><div class="form-row"><div class="form-group"><label class="form-label">Unit</label><select class="form-control" name="unit"><option value="pieces" ${details.unit === 'pieces' || !details.unit ? 'selected' : ''}>Pieces</option><option value="kg" ${details.unit === 'kg' ? 'selected' : ''}>kg</option><option value="liters" ${details.unit === 'liters' ? 'selected' : ''}>Liters</option><option value="meters" ${details.unit === 'meters' ? 'selected' : ''}>Meters</option><option value="boxes" ${details.unit === 'boxes' ? 'selected' : ''}>Boxes</option></select></div><div class="form-group"><label class="form-label">Urgency</label><select class="form-control" name="urgency"><option value="normal" ${details.urgency === 'normal' || !details.urgency ? 'selected' : ''}>Normal</option><option value="urgent" ${details.urgency === 'urgent' ? 'selected' : ''}>Urgent</option><option value="emergency" ${details.urgency === 'emergency' ? 'selected' : ''}>Emergency</option></select></div></div><div class="form-group"><label class="form-label">Specifications</label><textarea class="form-control" name="specifications">${details.specifications || ''}</textarea></div><div class="form-group"><label class="form-label">Supplier</label><input type="text" class="form-control" name="supplier" value="${details.supplier || ''}"></div>`; } document.getElementById('editOrderFields').innerHTML = fieldsHtml; openModal('editOrderModal'); } } catch(e) { showToast('error', 'Error', 'Failed to load order'); } }
+
+        document.getElementById('editOrderForm')?.addEventListener('submit', async function(e) { e.preventDefault(); const id = document.getElementById('edit_order_id').value; const type = document.getElementById('edit_order_type').value; const formData = new FormData(this); const data = Object.fromEntries(formData.entries()); delete data.order_id; delete data.order_type; showLoader('Updating...'); try { const res = await fetch(`/api/orders/${id}/update`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() }, body: JSON.stringify({ order_type: type, details: data }) }); const result = await res.json(); hideLoader(); if (result.success) { showToast('success', 'Success', 'Order updated'); closeModal('editOrderModal'); loadOrders(); } else { showToast('error', 'Error', result.message || 'Update failed'); } } catch(e) { hideLoader(); showToast('error', 'Error', 'Network error'); } });
+
+        function confirmCancelOrder(id) { showConfirmation('Cancel Order', 'Cancel this order?', 'warning', () => cancelOrder(id)); }
+        async function cancelOrder(id) { showLoader('Cancelling...'); try { const res = await fetch(`/api/orders/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() }, body: JSON.stringify({ status: 'cancelled' }) }); const data = await res.json(); hideLoader(); if (data.success) { showToast('success', 'Cancelled', 'Order cancelled'); loadOrders(); } else { showToast('error', 'Error', data.message || 'Cancellation failed'); } } catch(e) { hideLoader(); showToast('error', 'Error', 'Network error'); } }
+
+        async function submitOrderForm(formId, orderType) { const form = document.getElementById(formId); const data = Object.fromEntries(new FormData(form)); data.order_type = orderType; let valid = true; form.querySelectorAll('[required]').forEach(f => { if (!f.value) { f.style.borderColor = 'var(--danger)'; valid = false; } else { f.style.borderColor = 'var(--border-color)'; } }); if (!valid) { showToast('error', 'Error', 'Fill required fields'); return; } showLoader('Submitting...'); try { const res = await fetch('/api/orders/create', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() }, body: JSON.stringify(data) }); const result = await res.json(); hideLoader(); if (result.success) { showToast('success', 'Success', 'Order submitted'); closeModal(formId.replace('Form', 'Modal')); form.reset(); loadOrders(); } else { showToast('error', 'Error', result.message || 'Submission failed'); } } catch(e) { hideLoader(); showToast('error', 'Error', 'Network error'); } }
+
+        document.getElementById('orderEmployeeForm')?.addEventListener('submit', e => { e.preventDefault(); submitOrderForm('orderEmployeeForm', 'employee'); });
+        document.getElementById('orderFurnitureForm')?.addEventListener('submit', e => { e.preventDefault(); submitOrderForm('orderFurnitureForm', 'furniture'); });
+        document.getElementById('orderProductForm')?.addEventListener('submit', e => { e.preventDefault(); submitOrderForm('orderProductForm', 'product'); });
+
+        function applyFilters() { const p = new URLSearchParams(); const s = document.getElementById('statusFilter')?.value; const t = document.getElementById('typeFilter')?.value; const q = document.getElementById('searchInput')?.value; if (s) p.set('status', s); if (t) p.set('type', t); if (q) p.set('search', q); window.location.href = `/orders?${p.toString()}`; }
+
+        // Initialization
+        document.addEventListener('DOMContentLoaded', function() {
+            initTheme(); loadOrders(); fetchMessages(); fetchNotifications();
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString();
+            document.getElementById('statusFilter')?.addEventListener('change', () => { clearTimeout(filterTimeout); filterTimeout = setTimeout(applyFilters, 300); });
+            document.getElementById('typeFilter')?.addEventListener('change', () => { clearTimeout(filterTimeout); filterTimeout = setTimeout(applyFilters, 300); });
+            document.getElementById('searchInput')?.addEventListener('input', () => { clearTimeout(filterTimeout); filterTimeout = setTimeout(applyFilters, 500); });
+            document.getElementById('confirmYesBtn')?.addEventListener('click', () => { if (pendingAction) { pendingAction(); pendingAction = null; } closeModal('confirmationModal'); });
+            document.addEventListener('click', e => { if (!e.target.closest('.theme-switcher')) closeThemeDropdown(); if (!e.target.closest('.messages-dropdown-container')) closeMessagesDropdown(); if (!e.target.closest('.notifications-dropdown-container')) closeNotificationsDropdown(); });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); closeThemeDropdown(); closeMessagesDropdown(); closeNotificationsDropdown(); } });
+            refreshInterval = setInterval(() => { fetchMessages(); fetchNotifications(); }, 30000);
+            setTimeout(() => hideLoader(), 500);
+        });
+        window.addEventListener('beforeunload', () => { if (refreshInterval) clearInterval(refreshInterval); });
+    </script>
+</body>
+</html>

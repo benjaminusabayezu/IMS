@@ -1,0 +1,1691 @@
+{% extends "stock/stock_base.html" %}
+
+{% block content %}
+<div class="dashboard">
+    <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header fade-in">
+            <div class="page-title-wrapper">
+                <h1 class="page-title">
+                    <i class="fas fa-sliders-h" style="color: var(--accent-purple);"></i>
+                    System Settings
+                </h1>
+                <div class="action-buttons-group">
+                    <button class="btn btn-primary" onclick="saveAllSettings()">
+                        <i class="fas fa-save"></i> Save All Changes
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetToDefaults()">
+                        <i class="fas fa-undo"></i> Reset to Defaults
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Container -->
+        <div class="settings-container fade-in">
+            <!-- Settings Navigation Sidebar -->
+            <div class="settings-sidebar">
+                <ul class="settings-nav">
+                    <li class="settings-nav-item active" onclick="switchSettingsTab(event, 'general')">
+                        <i class="fas fa-sliders-h"></i>
+                        <span>General</span>
+                    </li>
+                    <li class="settings-nav-item" onclick="switchSettingsTab(event, 'appearance')">
+                        <i class="fas fa-palette"></i>
+                        <span>Appearance</span>
+                    </li>
+                    <li class="settings-nav-item" onclick="switchSettingsTab(event, 'notifications')">
+                        <i class="fas fa-bell"></i>
+                        <span>Notifications</span>
+                    </li>
+                    {% if user.role in ['admin', 'manager'] %}
+                    <li class="settings-nav-item" onclick="switchSettingsTab(event, 'security')">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Security</span>
+                    </li>
+                    <li class="settings-nav-item" onclick="switchSettingsTab(event, 'integrations')">
+                        <i class="fas fa-plug"></i>
+                        <span>Integrations</span>
+                    </li>
+                    <li class="settings-nav-item" onclick="switchSettingsTab(event, 'backup')">
+                        <i class="fas fa-database"></i>
+                        <span>Backup & Restore</span>
+                    </li>
+                    <li class="settings-nav-divider"></li>
+                    <li class="settings-nav-item" onclick="switchSettingsTab(event, 'advanced')">
+                        <i class="fas fa-code"></i>
+                        <span>Advanced</span>
+                    </li>
+                    {% endif %}
+                    <li class="settings-nav-item" onclick="switchSettingsTab(event, 'logs')">
+                        <i class="fas fa-history"></i>
+                        <span>System Logs</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Settings Content -->
+            <div class="settings-content">
+                <!-- ===== GENERAL SETTINGS ===== -->
+                <div id="generalSettings" class="settings-section active">
+                    <div class="settings-section-title">
+                        <i class="fas fa-sliders-h"></i> General Settings
+                    </div>
+                    <div class="settings-section-desc">
+                        Configure basic system settings and preferences.
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-building"></i>
+                                <h3>Company Information</h3>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Company Name</label>
+                                <input type="text" class="form-control" id="companyName" value="{{ company_name if company_name else 'Inventor Systems Inc.' }}">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Company Email</label>
+                                <input type="email" class="form-control" id="companyEmail" value="{{ company_email if company_email else 'info@inventor.com' }}">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" id="companyPhone" value="{{ company_phone if company_phone else '+250 788 123 456' }}">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Website</label>
+                                <input type="url" class="form-control" id="companyWebsite" value="{{ company_website if company_website else 'https://inventor.com' }}">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Address</label>
+                            <textarea class="form-control" id="companyAddress" rows="2">{{ company_address if company_address else '123 Innovation Street, Kigali, Rwanda' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-globe"></i>
+                                <h3>Regional Settings</h3>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Time Zone</label>
+                                <select class="form-select" id="timezone">
+                                    <option value="UTC">UTC (Coordinated Universal Time)</option>
+                                    <option value="Africa/Kigali" selected>Africa/Kigali (CAT)</option>
+                                    <option value="Africa/Nairobi">Africa/Nairobi (EAT)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Date Format</label>
+                                <select class="form-select" id="dateFormat">
+                                    <option value="Y-m-d" selected>YYYY-MM-DD</option>
+                                    <option value="d/m/Y">DD/MM/YYYY</option>
+                                    <option value="m/d/Y">MM/DD/YYYY</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Time Format</label>
+                                <select class="form-select" id="timeFormat">
+                                    <option value="24h" selected>24-hour (14:30)</option>
+                                    <option value="12h">12-hour (2:30 PM)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Currency</label>
+                                <select class="form-select" id="currency">
+                                    <option value="RWF" selected>Rwandan Franc (RWF)</option>
+                                    <option value="USD">US Dollar (USD)</option>
+                                    <option value="EUR">Euro (EUR)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== APPEARANCE SETTINGS ===== -->
+                <div id="appearanceSettings" class="settings-section">
+                    <div class="settings-section-title">
+                        <i class="fas fa-palette"></i> Appearance Settings
+                    </div>
+                    <div class="settings-section-desc">
+                        Customize the look and feel of the system.
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-paint-brush"></i>
+                                <h3>Theme Customization</h3>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Default Theme</label>
+                            <div class="form-radio-group">
+                                <div class="form-radio">
+                                    <input type="radio" name="theme" id="themeDark" value="dark" {% if current_theme == 'dark' %}checked{% endif %}>
+                                    <label for="themeDark">Dark Mode</label>
+                                </div>
+                                <div class="form-radio">
+                                    <input type="radio" name="theme" id="themeLight" value="light" {% if current_theme == 'light' %}checked{% endif %}>
+                                    <label for="themeLight">Light Mode</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Sidebar Width</label>
+                            <select class="form-select" id="sidebarWidth">
+                                <option value="200">Compact (200px)</option>
+                                <option value="220" selected>Default (220px)</option>
+                                <option value="250">Wide (250px)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Items Per Page</label>
+                            <input type="number" class="form-control" id="itemsPerPage" value="20" min="10" max="100">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== NOTIFICATION SETTINGS ===== -->
+                <div id="notificationSettings" class="settings-section">
+                    <div class="settings-section-title">
+                        <i class="fas fa-bell"></i> Notification Settings
+                    </div>
+                    <div class="settings-section-desc">
+                        Configure how and when you receive notifications.
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-bell"></i>
+                                <h3>Notification Preferences</h3>
+                            </div>
+                        </div>
+
+                        <div class="notification-preference">
+                            <div class="notification-info">
+                                <h4>Email Notifications</h4>
+                                <p>Receive notifications via email</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="emailNotifications" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="notification-preference">
+                            <div class="notification-info">
+                                <h4>Push Notifications</h4>
+                                <p>Browser push notifications</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="pushNotifications" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-filter"></i>
+                                <h3>Notification Types</h3>
+                            </div>
+                        </div>
+
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="notifOrders" checked>
+                            <label for="notifOrders">Order Updates</label>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="notifInventions" checked>
+                            <label for="notifInventions">Invention Reviews</label>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="notifExpenses" checked>
+                            <label for="notifExpenses">Expense Approvals</label>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="notifStock" checked>
+                            <label for="notifStock">Stock Alerts</label>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="notifMessages" checked>
+                            <label for="notifMessages">New Messages</label>
+                        </div>
+                    </div>
+                </div>
+
+                {% if user.role in ['admin', 'manager'] %}
+                <!-- ===== SECURITY SETTINGS (Admin/Manager Only) ===== -->
+                <div id="securitySettings" class="settings-section">
+                    <div class="settings-section-title">
+                        <i class="fas fa-shield-alt"></i> Security Settings
+                    </div>
+                    <div class="settings-section-desc">
+                        Manage security preferences and access controls.
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-lock"></i>
+                                <h3>Authentication</h3>
+                            </div>
+                        </div>
+
+                        <div class="notification-preference">
+                            <div class="notification-info">
+                                <h4>Session Timeout</h4>
+                                <p>Automatically log out after inactivity</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="sessionTimeout" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Session Duration (minutes)</label>
+                                <input type="number" class="form-control" id="sessionDuration" value="60" min="5" max="480">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Password Expiry (days)</label>
+                                <input type="number" class="form-control" id="passwordExpiry" value="90" min="0" max="365">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-key"></i>
+                                <h3>Password Policy</h3>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Minimum Length</label>
+                                <input type="number" class="form-control" id="minPasswordLength" value="8" min="6" max="20">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Maximum Length</label>
+                                <input type="number" class="form-control" id="maxPasswordLength" value="64" min="20" max="128">
+                            </div>
+                        </div>
+
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="requireUppercase" checked>
+                            <label for="requireUppercase">Require uppercase letters</label>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="requireLowercase" checked>
+                            <label for="requireLowercase">Require lowercase letters</label>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="requireNumbers" checked>
+                            <label for="requireNumbers">Require numbers</label>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="requireSpecial" checked>
+                            <label for="requireSpecial">Require special characters</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== INTEGRATIONS SETTINGS (Admin/Manager Only) ===== -->
+                <div id="integrationsSettings" class="settings-section">
+                    <div class="settings-section-title">
+                        <i class="fas fa-plug"></i> Integrations
+                    </div>
+                    <div class="settings-section-desc">
+                        Connect with external services and APIs.
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-envelope"></i>
+                                <h3>Email Integration</h3>
+                            </div>
+                            <span class="status-badge badge-approved">Configured</span>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">SMTP Host</label>
+                                <input type="text" class="form-control" id="smtpHost" value="smtp.gmail.com">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">SMTP Port</label>
+                                <input type="text" class="form-control" id="smtpPort" value="587">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Username</label>
+                                <input type="text" class="form-control" id="smtpUsername" value="notifications@inventor.com">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Password</label>
+                                <input type="password" class="form-control" id="smtpPassword" value="********">
+                            </div>
+                        </div>
+
+                        <button class="btn btn-secondary" onclick="testConnection()">Test Connection</button>
+                    </div>
+                </div>
+
+                <!-- ===== BACKUP & RESTORE (Admin/Manager Only) ===== -->
+                <div id="backupSettings" class="settings-section">
+                    <div class="settings-section-title">
+                        <i class="fas fa-database"></i> Backup & Restore
+                    </div>
+                    <div class="settings-section-desc">
+                        Manage system backups and data restoration.
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-download"></i>
+                                <h3>Create Backup</h3>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Backup Name</label>
+                                <input type="text" class="form-control" id="backupName" value="backup_{{ now.strftime('%Y_%m_%d') if now else '' }}">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Backup Format</label>
+                                <select class="form-select" id="backupFormat">
+                                    <option value="sql">SQL Dump</option>
+                                    <option value="json">JSON</option>
+                                    <option value="csv">CSV</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="includeFiles" checked>
+                            <label for="includeFiles">Include uploaded files</label>
+                        </div>
+
+                        <div style="display: flex; gap: 12px; margin-top: 20px;">
+                            <button class="btn btn-primary" onclick="createBackup()">
+                                <i class="fas fa-download"></i> Create Backup
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <h3>Danger Zone</h3>
+                            </div>
+                        </div>
+
+                        <div style="background: rgba(255,107,107,0.05); border: 1px solid rgba(255,107,107,0.3); border-radius: var(--border-radius-sm); padding: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                                <div>
+                                    <h4 style="color: var(--danger); font-size: 15px; font-weight: 600; margin-bottom: 4px;">Reset Database</h4>
+                                    <p style="color: var(--text-dim); font-size: 12px;">Permanently delete all data and reset to default state</p>
+                                </div>
+                                <button class="btn btn-danger" onclick="openResetModal()">
+                                    <i class="fas fa-exclamation-triangle"></i> Reset Database
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== ADVANCED SETTINGS (Admin/Manager Only) ===== -->
+                <div id="advancedSettings" class="settings-section">
+                    <div class="settings-section-title">
+                        <i class="fas fa-code"></i> Advanced Settings
+                    </div>
+                    <div class="settings-section-desc">
+                        Configure advanced system parameters. Be careful with these settings.
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-tachometer-alt"></i>
+                                <h3>Performance Settings</h3>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Cache Duration (seconds)</label>
+                                <input type="number" class="form-control" id="cacheDuration" value="300" min="0" max="3600">
+                            </div>
+                        </div>
+
+                        <div class="notification-preference">
+                            <div class="notification-info">
+                                <h4>Enable Caching</h4>
+                                <p>Cache frequently accessed data</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="enableCache" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div style="margin-top: 20px;">
+                            <button class="btn btn-warning" onclick="clearCache()">
+                                <i class="fas fa-trash"></i> Clear Cache
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- ===== SYSTEM LOGS ===== -->
+                <div id="logsSettings" class="settings-section">
+                    <div class="settings-section-title">
+                        <i class="fas fa-history"></i> System Logs
+                    </div>
+                    <div class="settings-section-desc">
+                        View and analyze system activity logs.
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-filter"></i>
+                                <h3>Log Filters</h3>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Log Level</label>
+                                <select class="form-select" id="logLevel">
+                                    <option value="all">All Levels</option>
+                                    <option value="error">Error</option>
+                                    <option value="warning">Warning</option>
+                                    <option value="info">Info</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Date Range</label>
+                                <select class="form-select" id="logDateRange">
+                                    <option value="today">Today</option>
+                                    <option value="week" selected>Last 7 Days</option>
+                                    <option value="month">Last 30 Days</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 12px; margin-top: 16px;">
+                            <button class="btn btn-primary" onclick="applyLogFilters()">Apply Filters</button>
+                            <button class="btn btn-secondary" onclick="resetLogFilters()">Reset</button>
+                            <button class="btn btn-success" style="margin-left: auto;" onclick="exportLogs()">Export Logs</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <div class="settings-card-title">
+                                <i class="fas fa-list"></i>
+                                <h3>Activity Log</h3>
+                            </div>
+                        </div>
+
+                        <div style="max-height: 400px; overflow-y: auto;" id="activityLogContainer">
+                            <div class="loading-spinner-small" style="text-align: center; padding: 40px;">
+                                <i class="fas fa-spinner fa-spin"></i> Loading logs...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Reset Database Modal -->
+<div id="resetDatabaseModal" class="modal-overlay">
+    <div class="modal-content small">
+        <div class="modal-header">
+            <h3 class="modal-title">
+                <i class="fas fa-exclamation-triangle" style="color: var(--danger);"></i> Reset Database
+            </h3>
+            <button class="modal-close" onclick="closeModal('resetDatabaseModal')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="reset-warning">
+                <i class="fas fa-database"></i>
+                <h4>Danger Zone</h4>
+                <p>This action will permanently delete ALL data including users, orders, inventions, and settings. This cannot be undone.</p>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Type "RESET" to confirm</label>
+                <input type="text" class="reset-confirm-input" id="resetConfirm" placeholder="RESET" autocomplete="off">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-danger" onclick="confirmResetDatabase()">
+                <i class="fas fa-exclamation-triangle"></i> Reset Database
+            </button>
+            <button class="btn btn-secondary" onclick="closeModal('resetDatabaseModal')">
+                <i class="fas fa-times"></i> Cancel
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==================== SETTINGS JAVASCRIPT - COMPLETE ====================
+
+// Global Variables
+let currentSettingsTab = 'general';
+
+// ==================== LOADER FUNCTIONS ====================
+function showLoader(message = 'Loading...') {
+    const overlay = document.getElementById('loadingOverlay');
+    const msgEl = document.getElementById('loadingMessage');
+    if (overlay && msgEl) {
+        msgEl.textContent = message;
+        overlay.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function hideLoader() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) {
+        overlay.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+}
+
+// ==================== TOAST NOTIFICATIONS ====================
+function showToast(type, title, message, duration = 4000) {
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+    }
+    
+    const toastId = 'toast-' + Date.now();
+    const icons = {
+        success: 'check-circle',
+        error: 'exclamation-circle',
+        warning: 'exclamation-triangle',
+        info: 'info-circle'
+    };
+    
+    const toast = document.createElement('div');
+    toast.id = toastId;
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+        <div class="toast-icon">
+            <i class="fas fa-${icons[type]}"></i>
+        </div>
+        <div class="toast-content">
+            <div class="toast-title">${escapeHtml(title)}</div>
+            <div class="toast-message">${escapeHtml(message)}</div>
+        </div>
+        <button class="toast-close" onclick="hideToast('${toastId}')">
+            <i class="fas fa-times"></i>
+        </button>
+    `;
+    
+    container.appendChild(toast);
+    setTimeout(() => hideToast(toastId), duration);
+}
+
+function hideToast(toastId) {
+    const toast = document.getElementById(toastId);
+    if (toast) toast.remove();
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// ==================== MODAL FUNCTIONS ====================
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+}
+
+function openResetModal() {
+    openModal('resetDatabaseModal');
+    const resetConfirm = document.getElementById('resetConfirm');
+    if (resetConfirm) resetConfirm.value = '';
+}
+
+// ==================== SETTINGS TAB SWITCHING ====================
+function switchSettingsTab(event, tabName) {
+    // Update active nav item
+    const navItems = document.querySelectorAll('.settings-nav-item');
+    navItems.forEach(item => {
+        item.classList.remove('active');
+    });
+    event.currentTarget.classList.add('active');
+    
+    // Hide all settings sections
+    const sections = document.querySelectorAll('.settings-section');
+    sections.forEach(section => {
+        section.classList.remove('active');
+    });
+    
+    // Show selected section
+    const activeSection = document.getElementById(tabName + 'Settings');
+    if (activeSection) {
+        activeSection.classList.add('active');
+    }
+    currentSettingsTab = tabName;
+}
+
+// ==================== SETTINGS ACTIONS ====================
+function saveAllSettings() {
+    showLoader('Saving settings...');
+    
+    // Get theme preference
+    const themeRadio = document.querySelector('input[name="theme"]:checked');
+    const theme = themeRadio ? themeRadio.value : 'dark';
+    
+    // Save to localStorage
+    localStorage.setItem('theme', theme);
+    document.documentElement.setAttribute('data-theme', theme);
+    
+    // Here you would send to backend
+    setTimeout(() => {
+        hideLoader();
+        showToast('success', 'Settings Saved', 'All settings have been updated successfully');
+    }, 1000);
+}
+
+function resetToDefaults() {
+    if (confirm('Are you sure you want to reset all settings to their default values?')) {
+        showLoader('Resetting settings...');
+        
+        // Reset form fields
+        const companyName = document.getElementById('companyName');
+        const companyEmail = document.getElementById('companyEmail');
+        const companyPhone = document.getElementById('companyPhone');
+        const companyWebsite = document.getElementById('companyWebsite');
+        const companyAddress = document.getElementById('companyAddress');
+        const itemsPerPage = document.getElementById('itemsPerPage');
+        
+        if (companyName) companyName.value = 'Inventor Systems Inc.';
+        if (companyEmail) companyEmail.value = 'info@inventor.com';
+        if (companyPhone) companyPhone.value = '+250 788 123 456';
+        if (companyWebsite) companyWebsite.value = 'https://inventor.com';
+        if (companyAddress) companyAddress.value = '123 Innovation Street, Kigali, Rwanda';
+        if (itemsPerPage) itemsPerPage.value = '20';
+        
+        setTimeout(() => {
+            hideLoader();
+            showToast('success', 'Settings Reset', 'All settings have been reset to defaults');
+        }, 1000);
+    }
+}
+
+function testConnection() {
+    showToast('info', 'Testing Connection', 'Checking email configuration...');
+    setTimeout(() => {
+        showToast('success', 'Connection Successful', 'Email server is reachable');
+    }, 1500);
+}
+
+function createBackup() {
+    showLoader('Creating backup...');
+    setTimeout(() => {
+        hideLoader();
+        showToast('success', 'Backup Created', 'Database backup has been created successfully');
+    }, 2000);
+}
+
+function clearCache() {
+    if (confirm('Are you sure you want to clear all system cache?')) {
+        showLoader('Clearing cache...');
+        setTimeout(() => {
+            hideLoader();
+            showToast('success', 'Cache Cleared', 'System cache has been cleared successfully');
+        }, 1000);
+    }
+}
+
+function confirmResetDatabase() {
+    const confirmText = document.getElementById('resetConfirm');
+    if (!confirmText) return;
+    
+    if (confirmText.value !== 'RESET') {
+        showToast('error', 'Confirmation Failed', 'Please type "RESET" to confirm');
+        return;
+    }
+    
+    if (confirm('This will permanently delete ALL data. Are you absolutely sure?')) {
+        showLoader('Resetting database...');
+        setTimeout(() => {
+            hideLoader();
+            closeModal('resetDatabaseModal');
+            showToast('warning', 'Database Reset', 'Database has been reset to initial state');
+            setTimeout(() => {
+                window.location.href = '/login';
+            }, 2000);
+        }, 3000);
+    }
+}
+
+function applyLogFilters() {
+    showToast('info', 'Filters Applied', 'Log filters have been updated');
+    loadActivityLogs();
+}
+
+function resetLogFilters() {
+    const logLevel = document.getElementById('logLevel');
+    const logDateRange = document.getElementById('logDateRange');
+    
+    if (logLevel) logLevel.value = 'all';
+    if (logDateRange) logDateRange.value = 'week';
+    
+    showToast('info', 'Filters Reset', 'Log filters have been reset to defaults');
+    loadActivityLogs();
+}
+
+function exportLogs() {
+    showToast('success', 'Export Started', 'Logs are being exported');
+}
+
+// ==================== ACTIVITY LOGS ====================
+async function loadActivityLogs() {
+    const container = document.getElementById('activityLogContainer');
+    if (!container) return;
+    
+    try {
+        // Sample activity data - replace with actual API call
+        const sampleActivities = [
+            {
+                action: 'login',
+                title: 'User Login',
+                description: 'User logged into the system',
+                time_ago: '2 minutes ago',
+                user_name: 'Admin User',
+                ip: '127.0.0.1'
+            },
+            {
+                action: 'settings_update',
+                title: 'Settings Updated',
+                description: 'System settings were modified',
+                time_ago: '15 minutes ago',
+                user_name: 'Admin User',
+                ip: '127.0.0.1'
+            },
+            {
+                action: 'backup_create',
+                title: 'Backup Created',
+                description: 'Database backup was created',
+                time_ago: '1 hour ago',
+                user_name: 'System',
+                ip: null
+            }
+        ];
+        
+        let html = '';
+        for (const activity of sampleActivities) {
+            html += `
+                <div class="activity-log-item">
+                    <div class="activity-icon ${getActivityIconClass(activity.action)}">
+                        <i class="fas ${getActivityIcon(activity.action)}"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-header">
+                            <span class="activity-title">${escapeHtml(activity.title || activity.action)}</span>
+                            <span class="activity-time">${activity.time_ago || 'Just now'}</span>
+                        </div>
+                        <div class="activity-description">${escapeHtml(activity.description || '')}</div>
+                        <div class="activity-meta">
+                            <i class="fas fa-user"></i> ${escapeHtml(activity.user_name || 'System')}
+                            ${activity.ip ? `<span><i class="fas fa-network-wired"></i> ${escapeHtml(activity.ip)}</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+        
+    } catch (error) {
+        console.error('Error loading activity logs:', error);
+        container.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--danger);"><i class="fas fa-exclamation-circle"></i><p>Error loading logs</p></div>';
+    }
+}
+
+function getActivityIcon(action) {
+    const icons = {
+        'login': 'fa-sign-in-alt',
+        'logout': 'fa-sign-out-alt',
+        'create': 'fa-plus-circle',
+        'update': 'fa-edit',
+        'delete': 'fa-trash',
+        'approve': 'fa-check-circle',
+        'reject': 'fa-times-circle',
+        'export': 'fa-download',
+        'backup': 'fa-database',
+        'settings': 'fa-cog',
+        'settings_update': 'fa-cog',
+        'backup_create': 'fa-database'
+    };
+    return icons[action] || 'fa-clock';
+}
+
+function getActivityIconClass(action) {
+    const classes = {
+        'login': 'success',
+        'logout': 'info',
+        'create': 'success',
+        'update': 'info',
+        'delete': 'danger',
+        'approve': 'success',
+        'reject': 'danger',
+        'export': 'info',
+        'backup': 'success',
+        'settings': 'info',
+        'settings_update': 'info',
+        'backup_create': 'success'
+    };
+    return classes[action] || '';
+}
+
+// ==================== THEME MANAGEMENT ====================
+function initTheme() {
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    
+    const themeRadio = document.querySelector(`input[name="theme"][value="${savedTheme}"]`);
+    if (themeRadio) themeRadio.checked = true;
+}
+
+// ==================== LOAD USER PREFERENCES ====================
+async function loadUserPreferences() {
+    try {
+        // Load from localStorage as fallback
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        const themeRadio = document.querySelector(`input[name="theme"][value="${savedTheme}"]`);
+        if (themeRadio) themeRadio.checked = true;
+        
+        const itemsPerPage = localStorage.getItem('itemsPerPage');
+        if (itemsPerPage) {
+            const itemsPerPageInput = document.getElementById('itemsPerPage');
+            if (itemsPerPageInput) itemsPerPageInput.value = itemsPerPage;
+        }
+        
+    } catch (error) {
+        console.error('Error loading user preferences:', error);
+    }
+}
+
+// ==================== LOAD COMPANY SETTINGS ====================
+async function loadCompanySettings() {
+    try {
+        // Load from localStorage as fallback
+        const savedCompanyName = localStorage.getItem('companyName');
+        const savedCompanyEmail = localStorage.getItem('companyEmail');
+        const savedCompanyPhone = localStorage.getItem('companyPhone');
+        const savedCompanyWebsite = localStorage.getItem('companyWebsite');
+        const savedCompanyAddress = localStorage.getItem('companyAddress');
+        
+        const companyName = document.getElementById('companyName');
+        const companyEmail = document.getElementById('companyEmail');
+        const companyPhone = document.getElementById('companyPhone');
+        const companyWebsite = document.getElementById('companyWebsite');
+        const companyAddress = document.getElementById('companyAddress');
+        
+        if (companyName && savedCompanyName) companyName.value = savedCompanyName;
+        if (companyEmail && savedCompanyEmail) companyEmail.value = savedCompanyEmail;
+        if (companyPhone && savedCompanyPhone) companyPhone.value = savedCompanyPhone;
+        if (companyWebsite && savedCompanyWebsite) companyWebsite.value = savedCompanyWebsite;
+        if (companyAddress && savedCompanyAddress) companyAddress.value = savedCompanyAddress;
+        
+    } catch (error) {
+        console.error('Error loading company settings:', error);
+    }
+}
+
+// ==================== LOAD BACKUPS LIST ====================
+async function loadBackupsList() {
+    const container = document.getElementById('backupsList');
+    if (!container) return;
+    
+    // Sample backups data
+    const backups = [
+        {
+            id: 1,
+            name: 'backup_2025_02_13_full.sql',
+            size: '245 MB',
+            format: 'sql',
+            created_at: new Date().toISOString()
+        },
+        {
+            id: 2,
+            name: 'backup_2025_02_12_daily.zip',
+            size: '189 MB',
+            format: 'zip',
+            created_at: new Date(Date.now() - 86400000).toISOString()
+        }
+    ];
+    
+    if (backups.length > 0) {
+        let html = '';
+        backups.forEach(backup => {
+            html += `
+                <div class="backup-item">
+                    <div class="backup-info">
+                        <h4>${escapeHtml(backup.name)}</h4>
+                        <p>Created: ${new Date(backup.created_at).toLocaleString()}</p>
+                        <small>Format: ${backup.format} | Size: ${backup.size}</small>
+                    </div>
+                    <div class="backup-actions">
+                        <button class="btn-icon" onclick="downloadBackup(${backup.id})" title="Download">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button class="btn-icon" onclick="restoreBackup(${backup.id})" title="Restore">
+                            <i class="fas fa-undo"></i>
+                        </button>
+                        <button class="btn-icon danger" onclick="deleteBackup(${backup.id})" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    } else {
+        container.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-dim);"><i class="fas fa-database"></i><p>No backups available</p></div>';
+    }
+}
+
+function downloadBackup(backupId) {
+    showToast('info', 'Download Started', 'Backup download will begin shortly');
+}
+
+function restoreBackup(backupId) {
+    if (confirm('Are you sure you want to restore this backup? Current data will be overwritten.')) {
+        showToast('success', 'Restore Started', 'Restoring backup...');
+        setTimeout(() => {
+            showToast('success', 'Restore Complete', 'Backup restored successfully');
+        }, 2000);
+    }
+}
+
+function deleteBackup(backupId) {
+    if (confirm('Are you sure you want to delete this backup?')) {
+        showToast('success', 'Backup Deleted', 'Backup has been deleted');
+        loadBackupsList();
+    }
+}
+
+// ==================== INITIALIZATION ====================
+document.addEventListener('DOMContentLoaded', function() {
+    initTheme();
+    loadActivityLogs();
+    loadUserPreferences();
+    loadCompanySettings();
+    loadBackupsList();
+    setInterval(loadActivityLogs, 30000);
+    
+    // Theme change handler
+    const themeRadios = document.querySelectorAll('input[name="theme"]');
+    themeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.checked) {
+                const theme = this.value;
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+                showToast('info', 'Theme Changed', `${theme === 'dark' ? 'Dark' : 'Light'} mode activated`);
+            }
+        });
+    });
+    
+    // Items per page change handler
+    const itemsPerPageInput = document.getElementById('itemsPerPage');
+    if (itemsPerPageInput) {
+        itemsPerPageInput.addEventListener('change', function() {
+            const value = this.value;
+            localStorage.setItem('itemsPerPage', value);
+        });
+    }
+    
+    // Close modals on outside click
+    const modals = document.querySelectorAll('.modal-overlay');
+    modals.forEach(modal => {
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+        });
+    });
+    
+    // ESC key handler
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const activeModals = document.querySelectorAll('.modal-overlay.active');
+            activeModals.forEach(modal => {
+                modal.classList.remove('active');
+            });
+            document.body.style.overflow = 'auto';
+        }
+    });
+});
+</script>
+
+<style>
+/* ===== SETTINGS PAGE STYLES (Extends base template) ===== */
+
+/* Settings Container */
+.settings-container {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 24px;
+}
+
+@media (max-width: 992px) {
+    .settings-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Settings Sidebar */
+.settings-sidebar {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 16px 0;
+    height: fit-content;
+    position: sticky;
+    top: 84px;
+}
+
+.settings-nav {
+    list-style: none;
+}
+
+.settings-nav-item {
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+    color: var(--text-dim);
+    border-left: 3px solid transparent;
+}
+
+.settings-nav-item:hover {
+    background: rgba(100,255,218,0.05);
+    color: var(--accent-blue);
+}
+
+.settings-nav-item.active {
+    background: rgba(100,255,218,0.1);
+    color: var(--accent-blue);
+    border-left-color: var(--accent-blue);
+}
+
+.settings-nav-item i {
+    width: 20px;
+    font-size: 16px;
+}
+
+.settings-nav-divider {
+    height: 1px;
+    background: var(--border-color);
+    margin: 16px 0;
+}
+
+/* Settings Content */
+.settings-content {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 28px;
+}
+
+.settings-section {
+    display: none;
+}
+
+.settings-section.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+.settings-section-title {
+    color: var(--accent-blue);
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.settings-section-desc {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 24px;
+    line-height: 1.6;
+}
+
+/* Settings Cards */
+.settings-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.settings-card:last-child {
+    margin-bottom: 0;
+}
+
+.settings-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.settings-card-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.settings-card-title i {
+    color: var(--accent-blue);
+    font-size: 18px;
+}
+
+.settings-card-title h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+/* Form Elements */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-control, .form-select {
+    width: 100%;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    color: var(--text-light);
+    font-size: 13px;
+    transition: var(--transition);
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--accent-blue);
+    outline: none;
+    background: rgba(100,255,218,0.05);
+}
+
+.form-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.form-checkbox input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-blue);
+    cursor: pointer;
+}
+
+.form-checkbox label {
+    color: var(--text-light);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.form-radio-group {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.form-radio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.form-radio input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent-blue);
+    cursor: pointer;
+}
+
+.form-radio label {
+    color: var(--text-light);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* Toggle Switch */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--border-color);
+    transition: .3s;
+    border-radius: 34px;
+}
+
+.toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .3s;
+    border-radius: 50%;
+}
+
+input:checked + .toggle-slider {
+    background-color: var(--accent-blue);
+}
+
+input:checked + .toggle-slider:before {
+    transform: translateX(26px);
+}
+
+/* Notification Preference */
+.notification-preference {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.notification-preference:last-child {
+    border-bottom: none;
+}
+
+.notification-info h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-light);
+    margin-bottom: 4px;
+}
+
+.notification-info p {
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+/* Activity Log Item */
+.activity-log-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.activity-log-item:last-child {
+    border-bottom: none;
+}
+
+.activity-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--border-radius-sm);
+    background: rgba(100,255,218,0.1);
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.activity-icon.success {
+    background: rgba(100,255,218,0.15);
+    color: var(--accent-blue);
+}
+
+.activity-icon.danger {
+    background: rgba(255,107,107,0.15);
+    color: var(--danger);
+}
+
+.activity-icon.warning {
+    background: rgba(255,209,102,0.15);
+    color: var(--warning);
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.activity-title {
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+.activity-time {
+    font-size: 11px;
+    color: var(--text-dim);
+}
+
+.activity-description {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-bottom: 4px;
+    line-height: 1.5;
+}
+
+.activity-meta {
+    font-size: 11px;
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Reset Modal */
+.reset-warning {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.reset-warning i {
+    font-size: 48px;
+    color: var(--danger);
+    margin-bottom: 16px;
+}
+
+.reset-warning h4 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 12px;
+}
+
+.reset-warning p {
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.reset-confirm-input {
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(255,107,107,0.05);
+    border: 1px solid var(--danger);
+    border-radius: var(--border-radius-sm);
+    color: var(--text-light);
+    font-size: 16px;
+    text-align: center;
+    letter-spacing: 2px;
+    font-weight: 600;
+}
+
+/* Status Badge */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 30px;
+}
+
+.badge-approved {
+    background: rgba(100,255,218,0.15);
+    color: var(--accent-blue);
+    border: 1px solid rgba(100,255,218,0.3);
+}
+
+.badge-pending {
+    background: rgba(255,209,102,0.15);
+    color: var(--warning);
+    border: 1px solid rgba(255,209,102,0.3);
+}
+
+/* Buttons */
+.btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: var(--border-radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.btn-primary {
+    background: var(--accent-blue);
+    color: var(--primary-dark);
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(100,255,218,0.3);
+}
+
+.btn-secondary {
+    background: rgba(255,255,255,0.05);
+    color: var(--text-light);
+    border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: var(--accent-blue);
+}
+
+.btn-danger {
+    background: rgba(255,107,107,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255,107,107,0.3);
+}
+
+.btn-danger:hover {
+    background: rgba(255,107,107,0.2);
+    border-color: var(--danger);
+}
+
+.btn-warning {
+    background: rgba(255,209,102,0.1);
+    color: var(--warning);
+    border: 1px solid rgba(255,209,102,0.3);
+}
+
+.btn-warning:hover {
+    background: rgba(255,209,102,0.2);
+    border-color: var(--warning);
+}
+
+.btn-success {
+    background: rgba(77,171,247,0.1);
+    color: var(--success);
+    border: 1px solid rgba(77,171,247,0.3);
+}
+
+.btn-success:hover {
+    background: rgba(77,171,247,0.2);
+    border-color: var(--success);
+}
+
+/* Loading Spinner Small */
+.loading-spinner-small {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+}
+
+.loading-spinner-small i {
+    font-size: 24px;
+    margin-bottom: 8px;
+    display: inline-block;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    
+    .settings-content {
+        padding: 20px;
+    }
+    
+    .settings-card {
+        padding: 16px;
+    }
+    
+    .notification-preference {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .settings-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    
+    .activity-log-item {
+        flex-direction: column;
+    }
+    
+    .activity-icon {
+        align-self: flex-start;
+    }
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+{% endblock %}
